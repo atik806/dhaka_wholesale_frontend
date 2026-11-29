@@ -14,7 +14,9 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCategoryTree } from "@/src/hooks/useApi";
+import { useCategoryTree, useWhatsAppNumbers } from "@/src/hooks/useApi";
+import { WhatsAppIcon } from "@/src/components/layout/WhatsAppButton";
+import { formatWhatsAppNumber, whatsAppLink } from "@/src/lib/whatsapp";
 import { SiteLogo } from "@/src/components/brand/SiteLogo";
 import { SITE_NAME, MESSENGER_URL } from "@/src/lib/constants";
 import { OPEN_REPORT_EVENT } from "@/src/components/report/ReportButton";
@@ -66,6 +68,7 @@ const headingClass = "text-[15px] font-bold text-brand-fg mb-4";
 
 export const Footer = memo(function Footer() {
   const { data: categoryTree = [] } = useCategoryTree();
+  const { numbers: whatsAppNumbers } = useWhatsAppNumbers();
   // The home page already shows these promises right under the hero.
   const showReassurance = usePathname() !== "/";
 
@@ -108,6 +111,22 @@ export const Footer = memo(function Footer() {
                 <Phone className="w-4 h-4 text-accent shrink-0" />
                 <span className="tabular">+880 1302 228993</span>
               </a>
+              {whatsAppNumbers.map((entry) => (
+                <a
+                  key={entry.number}
+                  href={whatsAppLink(entry.number)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2.5 text-brand-fg/80 hover:text-accent transition-colors"
+                >
+                  <WhatsAppIcon className="w-4 h-4 text-accent shrink-0" />
+                  <span>
+                    <span className="sr-only">WhatsApp </span>
+                    <span className="tabular">{formatWhatsAppNumber(entry.number)}</span>
+                    {entry.label && <span className="text-brand-fg/60"> · {entry.label}</span>}
+                  </span>
+                </a>
+              ))}
               <a
                 href="mailto:atikrj8@gmail.com"
                 className="flex items-center gap-2.5 text-brand-fg/80 hover:text-accent transition-colors"
@@ -142,6 +161,17 @@ export const Footer = memo(function Footer() {
               >
                 <MessageCircle className="w-4 h-4" />
               </a>
+              {whatsAppNumbers[0] && (
+                <a
+                  href={whatsAppLink(whatsAppNumbers[0].number)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-10 h-10 rounded-md bg-brand-fg/10 ring-1 ring-brand-fg/15 text-brand-fg hover:bg-accent hover:text-accent-fg hover:ring-accent flex items-center justify-center transition-colors"
+                  aria-label="WhatsApp"
+                >
+                  <WhatsAppIcon className="w-4 h-4" />
+                </a>
+              )}
               <a
                 href="mailto:atikrj8@gmail.com"
                 className="w-10 h-10 rounded-md bg-brand-fg/10 ring-1 ring-brand-fg/15 text-brand-fg hover:bg-accent hover:text-accent-fg hover:ring-accent flex items-center justify-center transition-colors"
