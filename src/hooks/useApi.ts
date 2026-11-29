@@ -11,6 +11,7 @@ import {
   fetchReviewsByProduct,
   fetchPromoBanner,
   fetchRecentReviews,
+  fetchWhatsAppNumbers,
   type ProductListResult,
   type ProductQueryParams,
   type PromoBannerData,
@@ -116,6 +117,31 @@ export function usePromoBanner(fallbackData?: PromoBannerData | null) {
     return () => window.removeEventListener('storage', refresh);
   }, [mutate]);
   return result;
+}
+
+/** Storage key the admin page bumps so open storefront tabs refetch. */
+export const WHATSAPP_UPDATED_KEY = 'dw:whatsapp-numbers-updated';
+
+/**
+ * Admin-managed WhatsApp support numbers. Not polled (each poll is a backend
+ * invocation); refreshed on focus, on reconnect and when an admin saves in
+ * another tab.
+ */
+export function useWhatsAppNumbers() {
+  const result = useSWR('/site-settings/whatsapp_numbers', () => fetchWhatsAppNumbers(), {
+    ...SWR_CONFIG,
+    revalidateOnFocus: true,
+    dedupingInterval: 30_000,
+  });
+  const { mutate } = result;
+  useEffect(() => {
+    const refresh = (event: StorageEvent) => {
+      if (event.key === WHATSAPP_UPDATED_KEY) void mutate();
+    };
+    window.addEventListener('storage', refresh);
+    return () => window.removeEventListener('storage', refresh);
+  }, [mutate]);
+  return { ...result, numbers: result.data?.numbers ?? [] };
 }
 
 export function useRecentReviews(fallbackData?: RecentReview[]) {

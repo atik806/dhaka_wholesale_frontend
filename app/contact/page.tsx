@@ -9,6 +9,9 @@ import { Card, CardHeader } from "@/src/components/ui/Card";
 import { Input } from "@/src/components/ui/Input";
 import { Textarea } from "@/src/components/ui/Field";
 import { API_BASE } from "@/src/lib/constants";
+import { useWhatsAppNumbers } from "@/src/hooks/useApi";
+import { WhatsAppIcon } from "@/src/components/layout/WhatsAppButton";
+import { formatWhatsAppNumber, whatsAppLink } from "@/src/lib/whatsapp";
 
 const contactDetails = [
   { icon: Mail, label: "Email", lines: ["atikrj8@gmail.com"] },
@@ -30,6 +33,7 @@ export default function ContactPage() {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState("");
+  const { numbers: whatsAppNumbers } = useWhatsAppNumbers();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
@@ -191,6 +195,28 @@ export default function ContactPage() {
                     </div>
                   </li>
                 ))}
+                {whatsAppNumbers.length > 0 && (
+                  <li className="flex items-start gap-3">
+                    <span className="w-9 h-9 rounded-md bg-accent-soft text-accent-hover flex items-center justify-center shrink-0">
+                      <WhatsAppIcon className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="label-caps text-subtle mb-1">WhatsApp</p>
+                      {whatsAppNumbers.map((entry) => (
+                        <a
+                          key={entry.number}
+                          href={whatsAppLink(entry.number)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block text-sm text-fg break-words hover:text-link"
+                        >
+                          <span className="tabular">{formatWhatsAppNumber(entry.number)}</span>
+                          {entry.label && <span className="text-muted"> · {entry.label}</span>}
+                        </a>
+                      ))}
+                    </div>
+                  </li>
+                )}
               </ul>
             </Card>
 

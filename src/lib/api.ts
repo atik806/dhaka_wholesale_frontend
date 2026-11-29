@@ -1,4 +1,5 @@
 import type { Product, Category } from '@/src/types/product';
+import { normalizeWhatsAppSettings, type WhatsAppSettings } from './whatsapp';
 import type { FlashSale } from './offers';
 
 import { API_BASE } from './constants';
@@ -293,6 +294,15 @@ export async function fetchPromoBanner(signal?: AbortSignal): Promise<PromoBanne
   if (!res.ok) throw new Error('Failed to load promo banner');
   const json = await res.json();
   return json.data ?? json;
+}
+
+export async function fetchWhatsAppNumbers(signal?: AbortSignal): Promise<WhatsAppSettings> {
+  const res = await fetch(`${API_BASE}/site-settings/whatsapp_numbers`, { signal });
+  // 404 = no numbers saved yet; the storefront simply hides WhatsApp.
+  if (res.status === 404) return { numbers: [] };
+  if (!res.ok) throw new Error('Failed to load WhatsApp numbers');
+  const json = await res.json();
+  return normalizeWhatsAppSettings(json.data ?? json);
 }
 
 export async function fetchRecentReviews(signal?: AbortSignal): Promise<RecentReview[]> {

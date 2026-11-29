@@ -19,6 +19,7 @@ import {
   validatePromoBanner,
   type PromoBannerSettings,
 } from "@/src/lib/promo-banner";
+import { WhatsAppNumbersSettings } from "@/src/components/admin/WhatsAppNumbersSettings";
 
 export default function SiteSettingsPage() {
   const { addToast } = useToast();
@@ -167,11 +168,12 @@ export default function SiteSettingsPage() {
   }
 
   return (
+    <div className="space-y-8">
     <form onSubmit={handleSave} className="max-w-2xl space-y-8">
       <div>
         <h1 className="text-2xl font-bold font-serif">Site Settings</h1>
         <p className="text-muted text-sm mt-1">
-          Manage homepage content and banners
+          Manage the homepage banner and WhatsApp numbers
         </p>
       </div>
 
@@ -404,5 +406,7 @@ export default function SiteSettingsPage() {
         )}
       </div>
     </form>
+    <WhatsAppNumbersSettings />
+    </div>
   );
 }
