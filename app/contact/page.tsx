@@ -208,7 +208,7 @@ export default function ContactPage() {
                           href={whatsAppLink(entry.number)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="block text-sm text-fg break-words hover:text-link"
+                          className="flex min-h-8 items-center gap-1 text-sm text-fg break-words hover:text-link"
                         >
                           <span className="tabular">{formatWhatsAppNumber(entry.number)}</span>
                           {entry.label && <span className="text-muted"> · {entry.label}</span>}

@@ -161,7 +161,7 @@ export function ProductDescription({ description, productName }: { description: 
         switch (block.kind) {
           case "heading":
             return (
-              <h3 key={i} className="label-caps pt-2 text-accent-hover first:pt-0">
+              <h3 key={i} className="label-caps pt-2 text-accent-text first:pt-0">
                 {block.text}
               </h3>
             );
@@ -176,7 +176,7 @@ export function ProductDescription({ description, productName }: { description: 
               <ul key={i} className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
                 {block.items.map((item, j) => (
                   <li key={j} className="flex items-start gap-2.5 text-fg/85">
-                    <span className="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-hover">
+                    <span className="mt-0.5 flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-text">
                       <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />
                     </span>
                     <span>{listItem(item)}</span>

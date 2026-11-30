@@ -72,8 +72,8 @@ export function SiteLogo({
           }`}
         >
           DHAKA
-        </span>
-        <span className="block label-caps text-accent mt-1">WHOLESALE</span>
+        </span>{" "}
+        <span className={`block label-caps mt-1 ${onDark ? "text-accent" : "text-accent-text"}`}>WHOLESALE</span>
       </span>
     </span>
   ) : (

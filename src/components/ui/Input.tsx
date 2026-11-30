@@ -19,7 +19,7 @@ interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ label, error, hint, leadingIcon, trailingIcon, className, id, ...props }, ref) => {
+  ({ label, error, hint, leadingIcon, trailingIcon, className, id, "aria-describedby": describedBy, ...props }, ref) => {
     const generatedId = useId();
     const inputId = id ?? generatedId;
 
@@ -41,7 +41,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             aria-invalid={!!error}
-            aria-describedby={error ? `${inputId}-error` : undefined}
+            aria-describedby={[describedBy, error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined].filter(Boolean).join(" ") || undefined}
             {...props}
             className={cn(
               fieldBase,
@@ -59,11 +59,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           )}
         </div>
         {error ? (
-          <p id={`${inputId}-error`} className="text-[12px] font-medium text-danger mt-1.5">
+          <p id={`${inputId}-error`} role="alert" className="text-[12px] font-medium text-danger mt-1.5">
             {error}
           </p>
         ) : hint ? (
-          <p className="text-[12px] text-muted mt-1.5">{hint}</p>
+          <p id={`${inputId}-hint`} className="text-[12px] text-muted mt-1.5">{hint}</p>
         ) : null}
       </div>
     );

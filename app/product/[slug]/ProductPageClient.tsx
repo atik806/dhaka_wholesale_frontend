@@ -122,7 +122,11 @@ export function ProductPageClient({ initialProduct }: { initialProduct?: Product
 
   const wishlisted = isInWishlist(product.id);
   const isOutOfStock = product.stock === "out-of-stock";
-  const inCart = items.some((i) => i.product.id === product.id);
+  const inCart = items.some((i) =>
+    i.product.id === product.id &&
+    (i.selectedSize ?? null) === (selectedSize ?? null) &&
+    (i.selectedColor ?? null) === (selectedColor ?? null),
+  );
   const showAdded = justAdded || inCart;
   const discountPercent = product.originalPrice
     ? Math.round((1 - product.price / product.originalPrice) * 100)
@@ -245,7 +249,7 @@ export function ProductPageClient({ initialProduct }: { initialProduct?: Product
                     isOutOfStock
                       ? "text-danger"
                       : product.stock === "low-stock"
-                      ? "text-accent-hover"
+                      ? "text-accent-text"
                       : "text-success",
                   )}
                 >

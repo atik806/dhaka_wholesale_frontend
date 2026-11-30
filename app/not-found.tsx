@@ -10,7 +10,7 @@ export default function NotFound() {
         <div className="mx-auto w-16 h-16 rounded-full bg-surface-2 border border-line flex items-center justify-center mb-5">
           <FileQuestion className="w-7 h-7 text-subtle" aria-hidden="true" />
         </div>
-        <p className="label-caps text-accent mb-2">404</p>
+        <p className="label-caps text-accent-text mb-2">404</p>
         <h1 className="text-3xl sm:text-4xl font-bold font-serif text-fg mb-3">
           Page not found
         </h1>

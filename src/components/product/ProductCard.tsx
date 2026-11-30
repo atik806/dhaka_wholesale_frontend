@@ -163,7 +163,7 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
                   <Link
                     key={i}
                     href={`/product/${product.slug}`}
-                    aria-label={`See all ${images.length} photos of ${product.name}`}
+                    aria-label={`+${extra + 1} more photos; see all ${images.length} photos of ${product.name}`}
                     className={tileClass}
                   >
                     {thumb}

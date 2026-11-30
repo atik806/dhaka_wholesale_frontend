@@ -88,6 +88,7 @@ export function ShippingForm({
       <div className="space-y-4">
         <Input
           label="Your name / আপনার নাম"
+          required
           autoComplete="name"
           placeholder="e.g. Nusrat Jahan"
           value={values.firstName}
@@ -96,6 +97,7 @@ export function ShippingForm({
         />
         <Input
           label="Mobile number / মোবাইল নম্বর"
+          required
           type="tel"
           inputMode="tel"
           autoComplete="tel"
@@ -107,6 +109,7 @@ export function ShippingForm({
         />
         <Input
           label="Full address / পুরো ঠিকানা"
+          required
           autoComplete="street-address"
           placeholder="House/Road, Area, Thana, District"
           value={values.address}

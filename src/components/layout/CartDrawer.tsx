@@ -6,6 +6,7 @@ import { X, ShoppingBag, Plus, Minus, Trash2 } from "lucide-react";
 import Image from "@/src/components/ui/Image";
 import Link from "next/link";
 import { useCartStore } from "@/src/store/useCartStore";
+import { useDialogFocus } from "@/src/hooks/useDialogFocus";
 import { buttonClasses } from "@/src/components/ui/Button";
 import { formatPrice, IMAGE_BLUR_PLACEHOLDER, variantImage } from "@/src/lib/utils";
 
@@ -30,31 +31,7 @@ export const CartDrawer = memo(function CartDrawer() {
     return () => window.removeEventListener("open-cart", handler);
   }, []);
 
-  useEffect(() => {
-    if (!open) return;
-    document.body.style.overflow = "hidden";
-    const prev = document.activeElement as HTMLElement;
-    const focusable = drawerRef.current?.querySelectorAll<HTMLElement>(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    );
-    focusable?.[0]?.focus();
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Tab" || !focusable?.length) return;
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (e.shiftKey) {
-        if (document.activeElement === first) { e.preventDefault(); last.focus(); }
-      } else {
-        if (document.activeElement === last) { e.preventDefault(); first.focus(); }
-      }
-    };
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "";
-      prev?.focus();
-    };
-  }, [open]);
+  useDialogFocus(open, () => setOpen(false), drawerRef);
 
   return (
     <>
@@ -73,6 +50,7 @@ export const CartDrawer = memo(function CartDrawer() {
               role="dialog"
               aria-modal="true"
               aria-label="Shopping cart"
+              tabIndex={-1}
               initial={{ x: "100%" }}
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
