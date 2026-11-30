@@ -103,6 +103,9 @@ async function harness(fetcher) {
           polling = options;
         },
       },
+      "@/src/components/admin/WhatsAppNumbersSettings": {
+        WhatsAppNumbersSettings: () => null,
+      },
       "@/src/lib/promo-banner": await loadTypeScriptModule(
         new URL("../src/lib/promo-banner.ts", import.meta.url),
       ),
@@ -121,7 +124,7 @@ async function harness(fetcher) {
     const queued = effects;
     effects = [];
     queued.forEach((effect) => effect());
-    return tree;
+    return find(tree, (node) => node.type === "form")[0];
   };
   const settle = async () => {
     await new Promise(setImmediate);
