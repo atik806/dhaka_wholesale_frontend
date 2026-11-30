@@ -25,7 +25,7 @@ export function CartNavButton({
     <Link
       href="/cart"
       className={`group flex min-h-[48px] items-center gap-2.5 rounded-md px-1 py-1.5 sm:px-2 text-brand-fg transition-colors hover:bg-white/10 focus-visible:ring-offset-0 ${className}`}
-      aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}
+      aria-label={`Your Cart, ${count} ${count === 1 ? "item" : "items"}`}
     >
       <span className="relative flex h-10 w-10 items-center justify-center">
         <ShoppingCart
@@ -44,7 +44,7 @@ export function CartNavButton({
         )}
       </span>
       <span className="hidden flex-col justify-center sm:flex">
-        <span className="text-[11px] leading-none text-white/60">Your</span>
+        <span className="text-[11px] leading-none text-white/60">Your</span>{" "}
         <span className="text-[13px] font-semibold leading-tight">Cart</span>
       </span>
     </Link>

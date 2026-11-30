@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useId, useRef } from "react";
+import { useDialogFocus } from "@/src/hooks/useDialogFocus";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
@@ -34,18 +35,10 @@ export function Modal({
   size = "md",
   className,
 }: ModalProps) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  }, [open, onClose]);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+  useDialogFocus(open, onClose, dialogRef);
 
   if (typeof document === "undefined") return null;
 
@@ -61,8 +54,13 @@ export function Modal({
             className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
           />
           <motion.div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
+            aria-labelledby={title ? titleId : undefined}
+            aria-describedby={description ? descriptionId : undefined}
+            aria-label={title ? undefined : "Dialog"}
+            tabIndex={-1}
             initial={{ opacity: 0, y: 24, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 24, scale: 0.98 }}
@@ -77,9 +75,9 @@ export function Modal({
             {(title || description) && (
               <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-4 border-b border-line shrink-0">
                 <div className="min-w-0">
-                  {title && <h2 className="text-lg font-bold text-fg">{title}</h2>}
+                  {title && <h2 id={titleId} className="text-lg font-bold text-fg">{title}</h2>}
                   {description && (
-                    <p className="text-[13px] text-muted mt-0.5">{description}</p>
+                    <p id={descriptionId} className="text-[13px] text-muted mt-0.5">{description}</p>
                   )}
                 </div>
                 <button

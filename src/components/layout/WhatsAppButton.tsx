@@ -57,7 +57,7 @@ export function WhatsAppButton() {
   if (numbers.length === 0) return null;
 
   const buttonClass = cn(
-    "items-center justify-center gap-2 rounded-full bg-[#25d366] text-white shadow-lg shadow-black/20 ring-1 ring-white/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1ebe5b] hover:shadow-xl active:scale-95",
+    "items-center justify-center gap-2 rounded-full bg-[#25d366] text-[#062e16] shadow-lg shadow-black/20 ring-1 ring-white/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1ebe5b] hover:shadow-xl active:scale-95",
     "h-12 w-12 md:w-auto md:px-4 flex",
   );
   const single = numbers.length === 1 ? numbers[0] : null;

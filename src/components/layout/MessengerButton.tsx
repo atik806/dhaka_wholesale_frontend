@@ -32,7 +32,7 @@ export function MessengerButton() {
       href={MESSENGER_URL}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Chat with us on Messenger, 24/7"
+      aria-label="Chat 24/7 with us on Messenger"
       className={cn(
         "group fixed right-4 z-30 items-center gap-2 rounded-full bg-[#0866ff] text-white shadow-lg shadow-black/20 ring-1 ring-white/15 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#0756d6] hover:shadow-xl active:scale-95",
         "h-12 w-12 justify-center md:bottom-6 md:right-6 md:h-12 md:w-auto md:px-4",

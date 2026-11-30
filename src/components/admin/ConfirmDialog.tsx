@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useCallback, useEffect, useRef } from "react";
+import { useState, useCallback, useRef } from "react";
+import { useDialogFocus } from "@/src/hooks/useDialogFocus";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle, X } from "lucide-react";
 import { Button } from "@/src/components/ui/Button";
@@ -29,21 +30,7 @@ export function ConfirmDialog({
   const [loading, setLoading] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCancel();
-    };
-    document.addEventListener("keydown", handler);
-    return () => document.removeEventListener("keydown", handler);
-  }, [open, onCancel]);
-
-  useEffect(() => {
-    if (open && dialogRef.current) {
-      const focusable = dialogRef.current.querySelector<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])");
-      focusable?.focus();
-    }
-  }, [open]);
+  useDialogFocus(open, onCancel, dialogRef);
 
   const handleConfirm = useCallback(async () => {
     setLoading(true);
@@ -76,7 +63,7 @@ export function ConfirmDialog({
             aria-labelledby="confirm-title"
             aria-describedby="confirm-message"
           >
-            <div ref={dialogRef} className="bg-surface rounded-2xl border border-line shadow-2xl w-full max-w-md p-6">
+            <div ref={dialogRef} tabIndex={-1} className="bg-surface rounded-2xl border border-line shadow-2xl w-full max-w-md p-6">
               <div className="flex items-start gap-4">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${danger ? "bg-red-100 dark:bg-red-900/30" : "bg-amber-100 dark:bg-amber-900/30"}`}>
                   <AlertTriangle className={`w-5 h-5 ${danger ? "text-red-500" : "text-amber-500"}`} />

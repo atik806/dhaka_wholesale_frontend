@@ -196,7 +196,7 @@ export function HeroSection() {
               onClick={() => setIndex(i)}
               aria-label={`Go to slide ${i + 1}`}
               aria-current={i === index}
-              className="group relative h-8 px-1 flex items-center justify-center"
+              className="group relative h-11 min-w-11 px-1 flex items-center justify-center"
             >
               <span
                 className={`rounded-full transition-all duration-300 ${
