@@ -97,11 +97,15 @@ export default function AdminProductsPage() {
   };
 
   const handleDelete = useCallback(async (product: Product) => {
-    const ok = await confirm(`Delete "${product.name}"?`, "This cannot be undone.", { confirmLabel: "Delete", danger: true });
+    const ok = await confirm(
+      `Delete "${product.name}"?`,
+      "This removes the product from the catalog and saved carts. Order and stock history are preserved.",
+      { confirmLabel: "Delete", danger: true },
+    );
     if (!ok) return;
     try {
-      await adminFetcher(`/products/${product.id}`, { method: "DELETE" });
-      addToast("Product deleted successfully", "success");
+      const result = await adminFetcher<{ message: string }>(`/products/${product.id}`, { method: "DELETE" });
+      addToast(result.data.message, "success");
       await refreshAll();
     } catch (err) {
       addToast(err instanceof Error ? err.message : "Failed to delete product", "error");
@@ -177,6 +181,7 @@ export default function AdminProductsPage() {
             <Edit className="w-4 h-4 text-muted" />
           </Link>
           <button
+            aria-label={`Delete ${p.name}`}
             onClick={(e) => {
               e.stopPropagation();
               handleDelete(p);
@@ -274,6 +279,7 @@ export default function AdminProductsPage() {
                 <Edit className="w-4 h-4 text-muted" />
               </Link>
               <button
+                aria-label={`Delete ${p.name}`}
                 onClick={(e) => { e.stopPropagation(); handleDelete(p); }}
                 className="p-2 rounded-lg hover:bg-danger-soft transition-colors"
               >
