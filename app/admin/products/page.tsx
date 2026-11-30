@@ -97,11 +97,16 @@ export default function AdminProductsPage() {
   };
 
   const handleDelete = useCallback(async (product: Product) => {
-    const ok = await confirm(`Delete "${product.name}"?`, "This cannot be undone.", { confirmLabel: "Delete", danger: true });
+    const ok = await confirm(
+      `Delete "${product.name}"?`,
+      "It is removed from the shop and from customers' carts. If it was ever sold or its stock was adjusted, it is archived instead so past orders keep it.",
+      { confirmLabel: "Delete", danger: true },
+    );
     if (!ok) return;
     try {
-      await adminFetcher(`/products/${product.id}`, { method: "DELETE" });
-      addToast("Product deleted successfully", "success");
+      // The backend deletes, or archives a product with order/stock history.
+      const res = await adminFetcher<{ message?: string; archived?: boolean }>(`/products/${product.id}`, { method: "DELETE" });
+      addToast(res?.data?.message || "Product deleted successfully", "success");
       await refreshAll();
     } catch (err) {
       addToast(err instanceof Error ? err.message : "Failed to delete product", "error");

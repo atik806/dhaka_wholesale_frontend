@@ -103,6 +103,10 @@ async function harness(fetcher) {
           polling = options;
         },
       },
+      // Separate settings card with its own API calls; not under test here.
+      "@/src/components/admin/WhatsAppNumbersSettings": {
+        WhatsAppNumbersSettings: () => null,
+      },
       "@/src/lib/promo-banner": await loadTypeScriptModule(
         new URL("../src/lib/promo-banner.ts", import.meta.url),
       ),
@@ -115,13 +119,25 @@ async function harness(fetcher) {
       Error,
     },
   );
+  // The page wraps the promo <form> and the WhatsApp card in a <div>;
+  // tests drive the form, so return that subtree.
+  const formOf = (node) => {
+    if (!node || typeof node !== "object") return null;
+    if (node.props?.onSubmit) return node;
+    const kids = [].concat(node.props?.children ?? []);
+    for (const kid of kids) {
+      const found = formOf(kid);
+      if (found) return found;
+    }
+    return null;
+  };
   const render = () => {
     cursor = 0;
     const tree = Page();
     const queued = effects;
     effects = [];
     queued.forEach((effect) => effect());
-    return tree;
+    return formOf(tree) ?? tree;
   };
   const settle = async () => {
     await new Promise(setImmediate);
