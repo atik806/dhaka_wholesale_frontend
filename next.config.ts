@@ -68,6 +68,21 @@ const nextConfig: NextConfig = {
   // (Facebook posts, shared carts) landing on the product that replaced them.
   async redirects() {
     return [
+      // Consolidate the indexed legacy Vercel URL and www alias into the
+      // public production domain. Exact host matches keep preview deployments
+      // and local development available. Next preserves the path and query.
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "cholo-kini-omega\\.vercel\\.app" }],
+        destination: "https://dhakawholesale.com/:path*",
+        permanent: true,
+      },
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www\\.dhakawholesale\\.com" }],
+        destination: "https://dhakawholesale.com/:path*",
+        permanent: true,
+      },
       // Electronics became the "Others" department, now hidden from shoppers.
       { source: "/shop/electronics", destination: "/shop", permanent: false },
       { source: "/shop/others", destination: "/shop", permanent: false },
