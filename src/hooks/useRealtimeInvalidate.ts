@@ -1,5 +1,6 @@
 import { useEffect, useRef, useCallback } from "react";
 import { getAdminSupabase } from "@/src/lib/admin-supabase";
+import { startVisiblePoll } from "@/src/lib/visible-poll";
 
 /** M1 fallback: sessions moved to httpOnly cookies, so realtime can't
  *  authenticate. Pages that only invalidate (e.g. the dashboard) instead
@@ -11,6 +12,10 @@ interface InvalidateOptions {
   onInvalidate: () => void;
   filter?: string;
   enabled?: boolean;
+  /** Run the 30s polling fallback. Turn it off when another hook on the
+   *  same page already polls the same `onInvalidate`, so the page does not
+   *  fetch the same data once per table. Default true. */
+  poll?: boolean;
 }
 
 export function useRealtimeInvalidate({
@@ -18,6 +23,7 @@ export function useRealtimeInvalidate({
   onInvalidate,
   filter,
   enabled = true,
+  poll = true,
 }: InvalidateOptions) {
   const onInvalidateRef = useRef(onInvalidate);
   useEffect(() => { onInvalidateRef.current = onInvalidate; });
@@ -52,14 +58,17 @@ export function useRealtimeInvalidate({
       }
     })();
 
-    // 30s polling fallback — realtime no longer authenticates (M1).
-    const poll = setInterval(() => {
-      if (active) stableInvalidate();
-    }, POLL_INTERVAL_MS);
+    // 30s polling fallback — realtime no longer authenticates (M1). Paused
+    // while the tab is hidden.
+    const stopPoll = poll
+      ? startVisiblePoll(() => {
+          if (active) stableInvalidate();
+        }, POLL_INTERVAL_MS)
+      : () => {};
 
     return () => {
       active = false;
-      clearInterval(poll);
+      stopPoll();
       if (channel) {
         (async () => {
           try {
@@ -69,5 +78,5 @@ export function useRealtimeInvalidate({
         })();
       }
     };
-  }, [table, filter, enabled, stableInvalidate]);
+  }, [table, filter, enabled, poll, stableInvalidate]);
 }

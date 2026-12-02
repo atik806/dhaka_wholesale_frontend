@@ -81,7 +81,8 @@ async function renderSidebar({
       "@/src/providers/ThemeProvider": {
         useTheme: () => ({ theme: "dark", toggleTheme() {} }),
       },
-      "@/src/lib/admin-api": { fetchDashboard: async () => ({}) },
+      "@/src/lib/admin-api": { fetchBadgeCounts: async () => ({}) },
+      "@/src/lib/visible-poll": { startVisiblePoll: () => () => {} },
       "@/src/lib/constants": { API_BASE: "/api" },
       "@/src/components/brand/SiteLogo": { SiteLogo },
     },
