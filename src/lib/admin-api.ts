@@ -111,6 +111,20 @@ export async function fetchDashboard(params?: { from?: string; to?: string }): P
   return res.data;
 }
 
+export type BadgeCounts = Pick<DashboardStats["stats"], "pendingOrders" | "unreadMessages" | "pendingBugs">;
+
+/** Sidebar badge counts. Falls back to the full dashboard while a backend
+ *  without GET /admin/badges is still deployed. */
+export async function fetchBadgeCounts(): Promise<BadgeCounts> {
+  try {
+    const res = await adminFetcher<BadgeCounts>("/admin/badges");
+    return res.data;
+  } catch {
+    const { stats } = await fetchDashboard();
+    return { pendingOrders: stats.pendingOrders, unreadMessages: stats.unreadMessages, pendingBugs: stats.pendingBugs };
+  }
+}
+
 // Orders
 export interface OrderItem {
   id: string; product_id: string; product_name: string; product_image: string; price: number; quantity: number; selected_size?: string; selected_color?: string;

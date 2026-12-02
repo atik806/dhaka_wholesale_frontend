@@ -3,6 +3,9 @@ import { fetchCategories, fetchProducts } from "@/src/lib/api";
 import { SITE_URL } from "@/src/lib/constants";
 
 // Rebuilt daily so new products reach the sitemap without a redeploy.
+// No lastModified on static or category routes: stamping them with the build
+// time told crawlers every page changed daily, and each recrawl of a stale
+// page rebuilds it and wakes the backend. Products keep their real date.
 // Route segment config must be a literal.
 export const revalidate = 86400;
 
@@ -11,14 +14,14 @@ const PAGE_LIMIT = 100;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes: MetadataRoute.Sitemap = [
-    { url: SITE_URL, lastModified: new Date(), changeFrequency: "daily", priority: 1 },
-    { url: `${SITE_URL}/shop`, lastModified: new Date(), changeFrequency: "daily", priority: 0.9 },
-    { url: `${SITE_URL}/about`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.6 },
-    { url: `${SITE_URL}/contact`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.6 },
-    { url: `${SITE_URL}/faq`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.5 },
-    { url: `${SITE_URL}/shipping-returns`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.5 },
-    { url: `${SITE_URL}/privacy-policy`, lastModified: new Date(), changeFrequency: "yearly", priority: 0.3 },
-    { url: `${SITE_URL}/size-guide`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.4 },
+    { url: SITE_URL, changeFrequency: "daily", priority: 1 },
+    { url: `${SITE_URL}/shop`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${SITE_URL}/about`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE_URL}/contact`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${SITE_URL}/faq`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${SITE_URL}/shipping-returns`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${SITE_URL}/privacy-policy`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${SITE_URL}/size-guide`, changeFrequency: "monthly", priority: 0.4 },
   ];
 
   let categoryRoutes: MetadataRoute.Sitemap = [];
@@ -28,7 +31,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const categories = await fetchCategories();
     categoryRoutes = categories.map((c) => ({
       url: `${SITE_URL}/shop/${c.slug}`,
-      lastModified: new Date(),
       changeFrequency: "weekly" as const,
       priority: 0.8,
     }));
@@ -46,7 +48,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const products = [first, ...rest].flatMap((r) => r.products);
     productRoutes = products.map((p) => ({
       url: `${SITE_URL}/product/${p.slug}`,
-      lastModified: p.createdAt ? new Date(p.createdAt) : new Date(),
+      lastModified: p.createdAt ? new Date(p.createdAt) : undefined,
       changeFrequency: "weekly" as const,
       priority: 0.7,
     }));

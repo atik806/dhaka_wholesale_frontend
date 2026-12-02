@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { getAdminSupabase } from "@/src/lib/admin-supabase";
+import { startVisiblePoll } from "@/src/lib/visible-poll";
 import type { SupabaseClient, RealtimePostgresChangesPayload } from "@supabase/supabase-js";
 
 /** M1 fallback: sessions moved to httpOnly cookies, so realtime can't
@@ -128,11 +129,12 @@ export function useRealtimeData<T>({
       }
     })();
 
-    const poll = setInterval(() => { refreshData(); }, POLL_INTERVAL_MS);
+    // Paused while the tab is hidden.
+    const stopPoll = startVisiblePoll(() => { refreshData(); }, POLL_INTERVAL_MS);
 
     return () => {
       active = false;
-      clearInterval(poll);
+      stopPoll();
       if (channel) {
         (async () => {
           try {

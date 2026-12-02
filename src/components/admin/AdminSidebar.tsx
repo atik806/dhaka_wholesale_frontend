@@ -12,7 +12,8 @@ import { useAdminAccess } from './operations/AccessContext';
 import { can, routePermission } from '@/src/lib/operations-api';
 import { Truck, ClipboardCheck, Undo2, History, Warehouse, Bell, ChartColumn, KeyRound } from 'lucide-react';
 import { useTheme } from "@/src/providers/ThemeProvider";
-import { fetchDashboard } from "@/src/lib/admin-api";
+import { fetchBadgeCounts } from "@/src/lib/admin-api";
+import { startVisiblePoll } from "@/src/lib/visible-poll";
 import { API_BASE } from "@/src/lib/constants";
 import { SiteLogo } from "@/src/components/brand/SiteLogo";
 
@@ -63,21 +64,16 @@ export function AdminSidebar({ open = false, onClose }: AdminSidebarProps) {
     let active = true;
     async function loadBadges() {
       try {
-        const data = await fetchDashboard();
-        if (active) {
-          setBadges({
-            pendingOrders: data.stats.pendingOrders,
-            unreadMessages: data.stats.unreadMessages,
-            pendingBugs: data.stats.pendingBugs,
-          });
-        }
+        const counts = await fetchBadgeCounts();
+        if (active) setBadges(counts);
       } catch {
         // silently fail
       }
     }
     loadBadges();
-    const interval = setInterval(loadBadges, 30000);
-    return () => { active = false; clearInterval(interval); };
+    // Badges are a hint, not live data: once a minute, and not while hidden.
+    const stopPoll = startVisiblePoll(loadBadges, 60_000);
+    return () => { active = false; stopPoll(); };
   }, []);
 
   useEffect(() => {
