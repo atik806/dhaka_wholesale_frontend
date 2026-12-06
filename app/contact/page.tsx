@@ -15,7 +15,7 @@ import { formatWhatsAppNumber, whatsAppLink } from "@/src/lib/whatsapp";
 
 const contactDetails = [
   { icon: Mail, label: "Email", lines: ["atikrj8@gmail.com"] },
-  { icon: Phone, label: "Phone", lines: ["01302228993", "01761931958"] },
+  { icon: Phone, label: "Phone", lines: ["01761931958"] },
   { icon: MapPin, label: "Address", lines: ["Kuril, Koylabari, Tushar Villa, Dhaka"] },
   {
     icon: Clock,
