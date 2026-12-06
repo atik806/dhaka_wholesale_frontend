@@ -3,7 +3,6 @@
 import { memo } from "react";
 import {
   Mail,
-  Phone,
   MapPin,
   ShieldCheck,
   Truck,
@@ -104,13 +103,6 @@ export const Footer = memo(function Footer() {
             </p>
 
             <div className="space-y-2.5 mt-5 text-[13px]">
-              <a
-                href="tel:01302228993"
-                className="flex items-center gap-2.5 text-brand-fg/80 hover:text-accent transition-colors"
-              >
-                <Phone className="w-4 h-4 text-accent shrink-0" />
-                <span className="tabular">+880 1302 228993</span>
-              </a>
               {whatsAppNumbers.map((entry) => (
                 <a
                   key={entry.number}
@@ -178,13 +170,6 @@ export const Footer = memo(function Footer() {
                 aria-label="Email"
               >
                 <Mail className="w-4 h-4" />
-              </a>
-              <a
-                href="tel:01302228993"
-                className="w-10 h-10 rounded-md bg-brand-fg/10 ring-1 ring-brand-fg/15 text-brand-fg hover:bg-accent hover:text-accent-fg hover:ring-accent flex items-center justify-center transition-colors"
-                aria-label="Phone Call"
-              >
-                <Phone className="w-4 h-4" />
               </a>
             </div>
           </div>
