@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { isSteadfast, steadfastSummary, syncSteadfast } from "@/src/lib/steadfast";
 import Link from "next/link";
 import useSWR, { mutate } from "swr";
 import {
@@ -166,6 +167,7 @@ export function DeliveryPage() {
         title="Deliveries"
         description="Track dispatches, delivery attempts, and parcels coming back."
       />
+      <SteadfastSyncBar onSynced={list.refresh} />
       <Panel title="Shipments">
         <Field label="Shipment status">
           <select
@@ -217,11 +219,70 @@ export function DeliveryPage() {
                   : ""}
               </p>
               {s.reason && <p className="mt-2 text-sm">{s.reason}</p>}
+              {isSteadfast(s) && s.tracking_url && (
+                <p className="mt-1 text-xs text-link">Live tracking on the order page</p>
+              )}
             </Link>
           ))}
         <Pager meta={list.meta} onPage={setPage} />
       </Panel>
     </>
+  );
+}
+/** Steadfast status bar: connection, balance and a sync of all live parcels. */
+function SteadfastSyncBar({ onSynced }: { onSynced: () => void }) {
+  const summary = useSWR("steadfast-summary", steadfastSummary, { revalidateOnFocus: false });
+  const [busy, setBusy] = useState(false),
+    [note, setNote] = useState("");
+  const sync = useCallback(async () => {
+    setBusy(true);
+    setNote("");
+    try {
+      const r = await syncSteadfast();
+      setNote(
+        r.checked
+          ? `Checked ${r.checked} parcel${r.checked === 1 ? "" : "s"} · ${r.updated} updated${r.failed ? ` · ${r.failed} failed` : ""}`
+          : "No Steadfast parcels on the road.",
+      );
+      onSynced();
+    } catch (e) {
+      setNote((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }, [onSynced]);
+  // Opening Deliveries pulls fresh statuses once.
+  const synced = useRef(false);
+  useEffect(() => {
+    if (!summary.data?.connected || synced.current) return;
+    synced.current = true;
+    const t = window.setTimeout(() => void sync(), 0);
+    return () => window.clearTimeout(t);
+  }, [summary.data?.connected, sync]);
+  if (!summary.data) return null;
+  return (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4">
+      <div className="text-sm">
+        <strong>Steadfast Courier</strong>{" "}
+        {summary.data.connected ? (
+          <span className="text-success">connected</span>
+        ) : (
+          <span className="text-muted">not connected (add the API keys in the backend settings)</span>
+        )}
+        {summary.data.balance !== null && (
+          <span className="text-muted"> · balance {formatPrice(summary.data.balance)}</span>
+        )}
+        {summary.data.connected && !summary.data.webhook && (
+          <span className="text-muted"> · instant updates off (webhook not set)</span>
+        )}
+        {note && <p className="mt-1 text-muted">{note}</p>}
+      </div>
+      {summary.data.connected && (
+        <button type="button" className={secondaryClass} disabled={busy} onClick={() => void sync()}>
+          {busy ? "Syncing…" : "Sync with Steadfast"}
+        </button>
+      )}
+    </div>
   );
 }
 export function ActivityPage() {

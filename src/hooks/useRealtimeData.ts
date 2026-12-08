@@ -148,5 +148,5 @@ export function useRealtimeData<T>({
     // `onDelete` prop can't force a resubscribe + refetch on every render.
   }, [table, filter, enabled, primaryKey]);
 
-  return { data, loading, error };
+  return { data, loading, error, setData };
 }
