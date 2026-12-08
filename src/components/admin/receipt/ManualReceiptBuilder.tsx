@@ -5,16 +5,21 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { createPortal } from "react-dom";
 import {
   Copy,
+  ExternalLink,
   History,
   Loader2,
   MessageCircle,
+  PackageCheck,
   Plus,
   Printer,
   RotateCcw,
   Search,
   Trash2,
 } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/src/components/ui/Button";
+import { adminFetcher } from "@/src/lib/admin-api";
+import { createCheckoutKeyStore } from "@/src/lib/order-pricing";
 import { fetchProducts, fetchWhatsAppNumbers } from "@/src/lib/api";
 import { DELIVERY_CHARGES, SHOP_ADDRESS, SHOP_EMAIL, SHOP_PHONE, SITE_NAME } from "@/src/lib/constants";
 import {
@@ -27,6 +32,8 @@ import {
   customerWhatsAppLink,
   formatReceiptDate,
   lineAmount,
+  manualOrderPayload,
+  orderProblems,
   parseRecentReceipts,
   receiptMessage,
   receiptProblems,
@@ -200,6 +207,22 @@ function CatalogueSearch({ onPick }: { onPick: (product: Product) => void }) {
   );
 }
 
+/** A receipt line linked to a shop product; a single option is pre-chosen. */
+function shopItem(product: Product): ReceiptItem {
+  const sizes = product.variants?.sizes?.filter(Boolean) ?? [];
+  const colors = product.variants?.colors?.map((c) => c.name).filter(Boolean) ?? [];
+  return {
+    ...blankItem(),
+    name: product.name,
+    unitPrice: product.price,
+    productId: product.id,
+    sizes,
+    colors,
+    size: sizes.length === 1 ? sizes[0] : undefined,
+    color: colors.length === 1 ? colors[0] : undefined,
+  };
+}
+
 function ItemRow({
   item,
   index,
@@ -228,10 +251,36 @@ function ItemRow({
           <input
             value={item.variant}
             onChange={(e) => onChange({ variant: e.target.value })}
-            placeholder="Colour / size (optional)"
-            aria-label={`Product ${index + 1} colour or size`}
+            placeholder={item.productId ? "Extra detail (optional)" : "Colour / size (optional)"}
+            aria-label={`Product ${index + 1} ${item.productId ? "extra detail" : "colour or size"}`}
             className={`${input} col-span-2 sm:col-span-1`}
           />
+          {!!item.colors?.length && (
+            <select
+              value={item.color ?? ""}
+              onChange={(e) => onChange({ color: e.target.value || undefined })}
+              aria-label={`Product ${index + 1} colour`}
+              className={`${input} col-span-2 sm:col-span-1 ${item.color ? "" : "text-muted"}`}
+            >
+              <option value="">Choose colour…</option>
+              {item.colors.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          )}
+          {!!item.sizes?.length && (
+            <select
+              value={item.size ?? ""}
+              onChange={(e) => onChange({ size: e.target.value || undefined })}
+              aria-label={`Product ${index + 1} size`}
+              className={`${input} col-span-2 sm:col-span-1 ${item.size ? "" : "text-muted"}`}
+            >
+              <option value="">Choose size…</option>
+              {item.sizes.map((size) => (
+                <option key={size} value={size}>{size}</option>
+              ))}
+            </select>
+          )}
           <div className="flex items-center gap-1.5">
             <span className="text-[12px] text-muted">Qty</span>
             <input
@@ -262,8 +311,18 @@ function ItemRow({
           <Trash2 className="h-4 w-4" />
         </button>
       </div>
-      <p className="mt-1.5 text-right text-[12px] text-muted">
+      <p className="mt-1.5 flex items-center justify-between gap-2 text-[12px] text-muted">
+        <span
+          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
+            item.productId ? "bg-success/10 text-success" : "bg-surface-2 text-muted"
+          }`}
+          title={item.productId ? "Stock is updated when saved as an order" : "Printed on the receipt only"}
+        >
+          {item.productId ? "Shop product" : "Custom item"}
+        </span>
+        <span>
         Amount <span className="font-semibold tabular-nums text-fg">{formatPrice(lineAmount(item))}</span>
+        </span>
       </p>
     </div>
   );
@@ -279,6 +338,11 @@ export function ManualReceiptBuilder() {
   const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const recent = savedList ?? (mounted ? parseRecentReceipts(localStorage.getItem(RECENT_RECEIPTS_KEY)) : []);
   const [showErrors, setShowErrors] = useState(false);
+  const [showOrderErrors, setShowOrderErrors] = useState(false);
+  const [saving, setSaving] = useState(false);
+  // One key per save attempt: a retry of the same receipt replays the first
+  // order instead of recording the sale twice.
+  const [orderKeys] = useState(() => createCheckoutKeyStore());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -294,6 +358,8 @@ export function ManualReceiptBuilder() {
   );
   const totals = receiptTotals(receipt);
   const problems = receiptProblems(receipt);
+  const saveProblems = orderProblems(receipt);
+  const alertList = showOrderErrors ? saveProblems : showErrors ? problems : [];
 
   const set = useCallback(<K extends keyof ManualReceipt>(key: K, value: ManualReceipt[K]) => {
     setReceipt((r) => ({ ...r, [key]: value }));
@@ -356,15 +422,48 @@ export function ManualReceiptBuilder() {
     }
   };
 
+  const handleSaveOrder = async () => {
+    if (receipt.orderId || saving) return;
+    if (saveProblems.length > 0) {
+      setShowOrderErrors(true);
+      addToast(saveProblems[0], "error");
+      return;
+    }
+    setShowOrderErrors(false);
+    setSaving(true);
+    try {
+      const body = manualOrderPayload(receipt, "");
+      const key = orderKeys.keyFor(JSON.stringify(body));
+      const res = await adminFetcher<{ id: string }>("/admin/orders/manual", {
+        method: "POST",
+        body: JSON.stringify({ ...body, idempotency_key: key }),
+      });
+      const orderId = res.data?.id;
+      if (!orderId) throw new Error("The server didn't return the new order.");
+      orderKeys.reset();
+      setReceipt((r) => ({ ...r, orderId }));
+      remember({ ...clean(receipt), orderId });
+      addToast(`Saved as order #${orderId.slice(0, 8).toUpperCase()}`, "success");
+    } catch (err) {
+      addToast(err instanceof Error ? err.message : "Couldn't save the order. Try again.", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleNew = () => {
     setReceipt(blankReceipt(new Date(), AREA_CHARGE.inside));
+    orderKeys.reset();
     setShowErrors(false);
+    setShowOrderErrors(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const openRecent = (saved: ManualReceipt) => {
     setReceipt({ ...saved, items: saved.items.length ? saved.items : [blankItem()] });
+    orderKeys.reset();
     setShowErrors(false);
+    setShowOrderErrors(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -468,7 +567,7 @@ export function ManualReceiptBuilder() {
           >
             <CatalogueSearch
               onPick={(product) =>
-                addItem({ ...blankItem(), name: product.name, unitPrice: product.price })
+                addItem(shopItem(product))
               }
             />
             <p className="mt-1.5 text-[12px] text-muted">Pick from the shop to fill the name and price, then change the price if you agreed another one.</p>
@@ -534,9 +633,9 @@ export function ManualReceiptBuilder() {
             </div>
           </Card>
 
-          {showErrors && problems.length > 0 && (
+          {alertList.length > 0 && (
             <ul className="space-y-1 rounded-lg border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger" role="alert">
-              {problems.map((p) => (
+              {alertList.map((p) => (
                 <li key={p}>• {p}</li>
               ))}
             </ul>
@@ -572,6 +671,34 @@ export function ManualReceiptBuilder() {
               </Button>
             </div>
           </div>
+          {receipt.orderId ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm" role="status">
+              <span className="flex items-start gap-2 text-fg">
+                <PackageCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                <span>
+                  <span className="font-semibold">Saved as order #{receipt.orderId.slice(0, 8).toUpperCase()}</span>
+                  <span className="block text-[12px] text-muted">
+                    It&apos;s in Orders, the dashboard and stock. Edits here only change the printed receipt.
+                  </span>
+                </span>
+              </span>
+              <Link
+                href={`/admin/orders/${receipt.orderId}`}
+                className="inline-flex items-center gap-1 text-[13px] font-semibold text-link hover:text-link-hover"
+              >
+                Open order <ExternalLink className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
+              <p className="text-[12px] text-muted">
+                Save it as an order to add it to Orders, the dashboard and reports, and take the items out of stock.
+              </p>
+              <Button size="sm" onClick={handleSaveOrder} loading={saving} disabled={saving}>
+                <PackageCheck className="h-4 w-4" /> Save as order
+              </Button>
+            </div>
+          )}
           <div className="rounded-xl bg-surface-2 p-3 ring-1 ring-line sm:p-4">
             <ReceiptDocument receipt={receipt} shop={shop} className="mx-auto max-w-[560px] rounded-md shadow-lg ring-1 ring-black/5" />
           </div>
@@ -606,7 +733,12 @@ export function ManualReceiptBuilder() {
               <tbody>
                 {recent.map((saved) => (
                   <tr key={saved.number} className="border-b border-line/60 last:border-0">
-                    <td className="py-2 pr-3 font-mono text-[12px]">{saved.number}</td>
+                    <td className="py-2 pr-3 font-mono text-[12px]">
+                      {saved.number}
+                      {saved.orderId && (
+                        <span className="ml-2 rounded-full bg-success/10 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-success">Order</span>
+                      )}
+                    </td>
                     <td className="py-2 pr-3 whitespace-nowrap text-muted">{formatReceiptDate(saved.date)}</td>
                     <td className="py-2 pr-3">
                       <span className="font-medium text-fg">{saved.customerName}</span>

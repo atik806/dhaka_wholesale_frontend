@@ -12,6 +12,7 @@ import {
   Download,
   Trash2,
   MessageSquareText,
+  ReceiptText,
 } from "lucide-react";
 import {
   fetchOrder,
@@ -23,6 +24,7 @@ import { useConfirm } from "@/src/components/admin/ConfirmDialog";
 import { useToast } from "@/src/providers/ToastProvider";
 import { formatPrice, formatDate, safeImage, cn } from "@/src/lib/utils";
 import { orderDiscountLines } from "@/src/lib/order-pricing";
+import { manualOrderInfo } from "@/src/lib/manual-receipt";
 import { SITE_NAME } from "@/src/lib/constants";
 import type { Order } from "@/src/lib/admin-api";
 import { nextPaymentStatuses } from "@/src/lib/order-status";
@@ -299,6 +301,7 @@ export default function OrderDetailPage() {
   }
 
   const address = order.shipping_address || {};
+  const manual = manualOrderInfo(order.shipping_address);
 
   return (
     <div>
@@ -422,6 +425,36 @@ export default function OrderDetailPage() {
           </div>
         </div>
       )}
+      {manual && (
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-line bg-surface p-5">
+          <div className="flex items-start gap-3">
+            <ReceiptText className="mt-0.5 h-5 w-5 shrink-0 text-muted" />
+            <div>
+              <h2 className="text-sm font-semibold text-fg">
+                Manual order · via {manual.source}
+              </h2>
+              <p className="mt-1 text-sm text-muted">
+                Entered from Manual Receipt
+                {manual.receiptNumber && <> · Receipt {manual.receiptNumber}</>}
+                {manual.area && <> · {manual.area}</>}
+              </p>
+            </div>
+          </div>
+          {manual.advance > 0 && (
+            <div className="text-right text-sm">
+              <p className="text-muted">
+                Paid in advance <span className="font-semibold tabular-nums text-fg">{formatPrice(manual.advance)}</span>
+              </p>
+              <p className="text-muted">
+                Collect on delivery{" "}
+                <span className="font-semibold tabular-nums text-fg">
+                  {formatPrice(Math.max(0, Number(order.total) - manual.advance))}
+                </span>
+              </p>
+            </div>
+          )}
+        </div>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         {/* Customer Info */}
         <div className="bg-surface rounded-2xl border border-line p-6">
@@ -432,9 +465,10 @@ export default function OrderDetailPage() {
               {(() => {
                 const a = order.shipping_address as
                   Record<string, string> | undefined;
-                if (a?.firstName && a?.lastName)
-                  return `${a.firstName} ${a.lastName}`;
-                return order.profiles?.name || "—";
+                const name = [a?.firstName, a?.lastName]
+                  .filter(Boolean)
+                  .join(" ");
+                return name || order.profiles?.name || "—";
               })()}
             </p>
             <p>
@@ -454,7 +488,16 @@ export default function OrderDetailPage() {
           <div className="space-y-1 text-sm">
             {Object.keys(address).length > 0 ? (
               Object.entries(address)
-                .filter(([key]) => key !== "order_note")
+                // Notes and the manual-order details have their own cards;
+                // nested values can't be printed as text.
+                .filter(
+                  ([key, val]) =>
+                    key !== "order_note" &&
+                    key !== "manual_order" &&
+                    val !== null &&
+                    val !== "" &&
+                    typeof val !== "object",
+                )
                 .map(([key, val]) => (
                   <p key={key}>
                     <span className="text-muted capitalize">
