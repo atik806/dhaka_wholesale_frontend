@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { useAdminAccess } from './operations/AccessContext';
 import { can, routePermission } from '@/src/lib/operations-api';
-import { Truck, ClipboardCheck, Undo2, History, Warehouse, Bell, ChartColumn, KeyRound } from 'lucide-react';
+import { Truck, ClipboardCheck, Undo2, History, Warehouse, Bell, ChartColumn, KeyRound, ReceiptText } from 'lucide-react';
 import { useTheme } from "@/src/providers/ThemeProvider";
 import { fetchDashboard } from "@/src/lib/admin-api";
 import { API_BASE } from "@/src/lib/constants";
@@ -36,6 +36,7 @@ const navItems = [
   { href: "/admin/reports", label: "Reports", icon: ChartColumn },
   { href: "/admin/notifications", label: "Notifications", icon: Bell },
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart, badge: "pendingOrders" as const },
+  { href: "/admin/receipt", label: "Manual Receipt", icon: ReceiptText },
   { href: "/admin/users", label: "Users", icon: Users },
   { href: "/admin/staff", label: "Staff", icon: BriefcaseBusiness },
   { href: "/admin/reviews", label: "Reviews", icon: Star },

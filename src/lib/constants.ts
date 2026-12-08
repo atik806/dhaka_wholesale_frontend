@@ -1,4 +1,9 @@
 export const SITE_NAME = "Dhaka Wholesale";
+
+/** Official shop contact, shown in the footer, contact page and receipts. */
+export const SHOP_EMAIL = "contact@dhakawholesale.com";
+export const SHOP_PHONE = "01761931958";
+export const SHOP_ADDRESS = "Bashundhara R/A, Dhaka";
 export const SITE_DESCRIPTION = "Bangladesh's trusted online store. Quality products, cash on delivery, and fast shipping nationwide.";
 export const SITE_URL = "https://dhakawholesale.com";
 

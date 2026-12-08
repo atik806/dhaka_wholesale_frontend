@@ -2,6 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Breadcrumbs } from "@/src/components/ui/Breadcrumbs";
+import { SHOP_EMAIL } from "@/src/lib/constants";
 
 const sections = [
   {
@@ -42,7 +43,7 @@ const sections = [
   },
   {
     title: "Contact Us",
-    content: "If you have any questions or concerns about this privacy policy or our data practices, please contact us at support@dhakawholesale.com or through our contact page.",
+    content: `If you have any questions or concerns about this privacy policy or our data practices, please contact us at ${SHOP_EMAIL} or through our contact page.`,
   },
 ];
 

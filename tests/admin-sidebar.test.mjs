@@ -52,6 +52,7 @@ async function renderSidebar({
       "Bell",
       "ChartColumn",
       "KeyRound",
+      "ReceiptText",
     ].map((name) => [name, "svg"]),
   );
   let stateIndex = 0;
