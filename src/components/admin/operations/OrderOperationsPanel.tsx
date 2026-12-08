@@ -12,6 +12,8 @@ import {
 } from "@/src/lib/operations-api";
 import type { Order } from "@/src/lib/admin-api";
 import { useAdminAccess } from "./AccessContext";
+import { SteadfastPanel } from "./SteadfastPanel";
+import { manualOrderInfo } from "@/src/lib/manual-receipt";
 import {
   Panel,
   Field,
@@ -381,6 +383,25 @@ export function OrderOperationsPanel({
               )}
             </Panel>
             <Panel title="Delivery tracking">
+              <SteadfastPanel
+                orderId={order.id}
+                orderStatus={order.status}
+                shipment={ops.shipment}
+                canManage={can(permissions, "shipments.manage")}
+                dueOnDelivery={
+                  order.payment_status === "paid"
+                    ? 0
+                    : Math.max(
+                        0,
+                        Number(order.total) -
+                          (manualOrderInfo(order.shipping_address)?.advance ?? 0),
+                      )
+                }
+                onChanged={() => {
+                  void mutate();
+                  onChanged();
+                }}
+              />
               {can(permissions, "shipments.manage") &&
               ["confirmed", "shipped", "delivered"].includes(order.status) ? (
                 <ShipmentForm
