@@ -60,9 +60,11 @@ export default function AdminDashboard() {
     };
   }, [dateRange]);
 
+  // All three reload the same dashboard, so only the first one polls;
+  // otherwise every 30s tick fetched the whole dashboard three times.
   useRealtimeInvalidate({ table: "orders", onInvalidate: () => loadData(dateRange) });
-  useRealtimeInvalidate({ table: "products", onInvalidate: () => loadData(dateRange) });
-  useRealtimeInvalidate({ table: "contact_messages", onInvalidate: () => loadData(dateRange) });
+  useRealtimeInvalidate({ table: "products", onInvalidate: () => loadData(dateRange), poll: false });
+  useRealtimeInvalidate({ table: "contact_messages", onInvalidate: () => loadData(dateRange), poll: false });
 
   if (loading && !data) {
     return (
