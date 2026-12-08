@@ -6,6 +6,7 @@ import {
   amountInWords,
   formatBdPhone,
   formatReceiptDate,
+  itemDetail,
   lineAmount,
   receiptTotals,
   type ManualReceipt,
@@ -170,7 +171,7 @@ export function ReceiptDocument({
                   <td className="py-2 pl-3 align-top text-[#9ca3af]">{index + 1}</td>
                   <td className="py-2 pl-1 pr-2 align-top">
                     <p className="font-semibold text-[#111827]">{item.name.trim()}</p>
-                    {item.variant.trim() && <p className="text-[10.5px] text-[#6b7280]">{item.variant.trim()}</p>}
+                    {itemDetail(item) && <p className="text-[10.5px] text-[#6b7280]">{itemDetail(item)}</p>}
                   </td>
                   <td className="py-2 text-center align-top">{item.quantity}</td>
                   <td className="py-2 text-right align-top">{taka(item.unitPrice || 0)}</td>

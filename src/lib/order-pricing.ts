@@ -30,7 +30,8 @@ export function orderDiscountLines(order: OrderPricingSnapshot): OrderPriceLine[
   if (combo > 0) lines.push({ label: "Combo discount", amount: -combo });
   if (coupon > 0) {
     lines.push({
-      label: order.coupon_code ? `Coupon (${order.coupon_code})` : "Coupon",
+      // Without a code it is a discount the shop gave by hand (manual order).
+      label: order.coupon_code ? `Coupon (${order.coupon_code})` : "Discount",
       amount: -coupon,
     });
   }

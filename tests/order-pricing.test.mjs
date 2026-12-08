@@ -44,7 +44,7 @@ test("numeric strings from the API are treated as numbers", () => {
     }),
     [
       { label: "Items", amount: 100 },
-      { label: "Coupon", amount: -10 },
+      { label: "Discount", amount: -10 },
     ],
   );
 });

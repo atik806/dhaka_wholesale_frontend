@@ -31,6 +31,13 @@ export interface ReceiptItem {
   variant: string;
   quantity: number;
   unitPrice: number;
+  /** Set when the item was picked from the shop; needed to save an order. */
+  productId?: string;
+  /** The product's options; a choice is required when there are any. */
+  sizes?: string[];
+  colors?: string[];
+  size?: string;
+  color?: string;
 }
 
 export interface ManualReceipt {
@@ -48,6 +55,8 @@ export interface ManualReceipt {
   /** Money already received (bKash, cash, …) before delivery. */
   advance: number;
   note: string;
+  /** Set once the receipt was saved as a real order. */
+  orderId?: string;
 }
 
 export type PaymentState = "paid" | "partial" | "due";
@@ -195,7 +204,8 @@ export function receiptMessage(receipt: ManualReceipt, shopName: string): string
   if (receipt.address.trim()) lines.push(`Address: ${receipt.address.trim()}`);
   lines.push("");
   for (const item of receipt.items.filter((i) => i.name.trim())) {
-    const variant = item.variant.trim() ? ` (${item.variant.trim()})` : "";
+    const detail = itemDetail(item);
+    const variant = detail ? ` (${detail})` : "";
     lines.push(
       `• ${item.name.trim()}${variant}: ${item.quantity} × ${taka(money(item.unitPrice))} = ${taka(lineAmount(item))}`,
     );
@@ -287,4 +297,85 @@ export function amountInWords(amount: number): string {
   if (thousand) parts.push(`${belowHundred(thousand)} Thousand`);
   if (n) parts.push(belowThousand(n));
   return `Taka ${parts.join(" ")} Only`;
+}
+
+/** Colour, size and any extra detail, as printed under the item name. */
+export function itemDetail(item: ReceiptItem): string {
+  return [item.color, item.size, item.variant.trim()].filter(Boolean).join(" · ");
+}
+
+/**
+ * What stops this receipt from being saved as an order: everything a
+ * printable receipt needs, plus a shop product (and its size/colour) for
+ * every line, because stock is tracked per shop product.
+ */
+export function orderProblems(receipt: ManualReceipt): string[] {
+  const problems = receiptProblems(receipt);
+  for (const item of receipt.items.filter((i) => i.name.trim())) {
+    const name = item.name.trim();
+    if (!item.productId) {
+      problems.push(
+        `"${name}" is a custom item. Pick it from the shop search to save an order.`,
+      );
+      continue;
+    }
+    if (item.colors?.length && !item.color) problems.push(`Choose a colour for "${name}"`);
+    if (item.sizes?.length && !item.size) problems.push(`Choose a size for "${name}"`);
+  }
+  return problems;
+}
+
+/** Body for POST /admin/orders/manual. */
+export function manualOrderPayload(receipt: ManualReceipt, idempotencyKey: string) {
+  const note = receipt.note.trim();
+  return {
+    idempotency_key: idempotencyKey,
+    receipt_number: receipt.number.trim().slice(0, 40) || undefined,
+    source: receipt.source,
+    area: receipt.area,
+    customer: {
+      name: receipt.customerName.trim(),
+      phone: receipt.phone.trim(),
+      address: receipt.address.trim(),
+    },
+    items: receipt.items
+      .filter((item) => item.name.trim() && item.productId)
+      .map((item) => ({
+        product_id: item.productId as string,
+        quantity: Math.floor(item.quantity),
+        unit_price: Math.max(0, Math.round((item.unitPrice || 0) * 100) / 100),
+        selected_size: item.size || null,
+        selected_color: item.color || null,
+      })),
+    delivery_charge: Math.max(0, receipt.delivery || 0),
+    discount: Math.max(0, receipt.discount || 0),
+    advance: Math.max(0, receipt.advance || 0),
+    ...(note ? { note } : {}),
+  };
+}
+
+export interface ManualOrderInfo {
+  source: string;
+  area: string;
+  receiptNumber: string | null;
+  advance: number;
+}
+
+/**
+ * The manual-order details the backend keeps on an order's address snapshot
+ * (`manual_order`), or null for website orders.
+ */
+export function manualOrderInfo(address: unknown): ManualOrderInfo | null {
+  const raw = (address as { manual_order?: unknown } | null | undefined)?.manual_order;
+  if (!raw || typeof raw !== "object") return null;
+  const m = raw as Record<string, unknown>;
+  const source = RECEIPT_SOURCES[m.source as ReceiptSource] ?? "Manual";
+  const area = DELIVERY_AREAS[m.area as DeliveryArea] ?? "";
+  const advance = Number(m.advance);
+  return {
+    source,
+    area,
+    receiptNumber: typeof m.receipt_number === "string" && m.receipt_number ? m.receipt_number : null,
+    advance: Number.isFinite(advance) && advance > 0 ? advance : 0,
+  };
 }

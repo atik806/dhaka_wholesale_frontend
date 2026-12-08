@@ -116,3 +116,88 @@ test("recent receipts keep the newest copy of each number and survive bad storag
   assert.deepEqual(r.parseRecentReceipts('[{"number":1},null]'), []);
   assert.equal(r.parseRecentReceipts(JSON.stringify(list)).length, 2);
 });
+
+const shop = (patch = {}) => ({
+  ...item("Pearl Earrings", 2, 400),
+  productId: "00000000-0000-4000-8000-000000000002",
+  colors: ["Gold", "Silver"],
+  sizes: [],
+  color: "Gold",
+  ...patch,
+});
+
+test("items print their chosen colour, size and extra detail", () => {
+  assert.equal(r.itemDetail(shop({ size: "M", variant: " gift wrap " })), "Gold · M · gift wrap");
+  assert.equal(r.itemDetail(item("Clip", 1, 10, "Red")), "Red");
+  assert.match(
+    r.receiptMessage(receipt({ items: [shop()] }), "Dhaka Wholesale"),
+    /• Pearl Earrings \(Gold\): 2 × ৳400 = ৳800/,
+  );
+});
+
+test("only shop products with their options chosen can become an order", () => {
+  assert.deepEqual(r.orderProblems(receipt({ items: [shop()] })), []);
+  assert.deepEqual(r.orderProblems(receipt()), [
+    '"Claw Clip" is a custom item. Pick it from the shop search to save an order.',
+    '"Pearl Earrings" is a custom item. Pick it from the shop search to save an order.',
+  ]);
+  assert.deepEqual(r.orderProblems(receipt({ items: [shop({ color: undefined, sizes: ["S", "M"] })] })), [
+    'Choose a colour for "Pearl Earrings"',
+    'Choose a size for "Pearl Earrings"',
+  ]);
+  // Missing customer details come first, exactly as for printing.
+  assert.equal(r.orderProblems(receipt({ customerName: "", items: [shop()] }))[0], "Add the customer's name");
+});
+
+test("the order request carries the agreed prices and skips empty rows", () => {
+  const body = r.manualOrderPayload(
+    receipt({
+      items: [shop({ unitPrice: 399.999, quantity: 2.6 }), item("", 1, 0)],
+      discount: 50,
+      advance: 300,
+      note: "  Call first ",
+      source: "messenger",
+    }),
+    "manual-key-0123456789",
+  );
+  assert.deepEqual(body, {
+    idempotency_key: "manual-key-0123456789",
+    receipt_number: body.receipt_number,
+    source: "messenger",
+    area: "inside",
+    customer: { name: "Rahim Uddin", phone: "01712345678", address: "House 4, Road 2, Mirpur" },
+    items: [
+      {
+        product_id: "00000000-0000-4000-8000-000000000002",
+        quantity: 2,
+        unit_price: 400,
+        selected_size: null,
+        selected_color: "Gold",
+      },
+    ],
+    delivery_charge: 80,
+    discount: 50,
+    advance: 300,
+    note: "Call first",
+  });
+  assert.match(body.receipt_number, /^DW-261208-/);
+  assert.equal("note" in r.manualOrderPayload(receipt({ items: [shop()] }), "k"), false);
+});
+
+test("manual order details are read back from an order's address", () => {
+  assert.deepEqual(
+    r.manualOrderInfo({
+      firstName: "Rahima",
+      manual_order: { source: "whatsapp", area: "pickup", receipt_number: "DW-261208-K7P4", advance: "250" },
+    }),
+    { source: "WhatsApp", area: "Store pickup", receiptNumber: "DW-261208-K7P4", advance: 250 },
+  );
+  assert.equal(r.manualOrderInfo({ firstName: "Web" }), null);
+  assert.equal(r.manualOrderInfo(null), null);
+  assert.deepEqual(r.manualOrderInfo({ manual_order: { source: "x", advance: -5 } }), {
+    source: "Manual",
+    area: "",
+    receiptNumber: null,
+    advance: 0,
+  });
+});
