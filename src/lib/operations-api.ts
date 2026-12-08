@@ -215,7 +215,8 @@ export function routePermission(path: string): string {
   if (
     path.startsWith("/admin/orders") ||
     path.startsWith("/admin/order-review") ||
-    path.startsWith("/admin/deliveries")
+    path.startsWith("/admin/deliveries") ||
+    path.startsWith("/admin/receipt")
   )
     return "orders.read";
   if (path.startsWith("/admin/inventory")) return "inventory.read";

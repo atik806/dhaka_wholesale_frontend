@@ -8,15 +8,15 @@ import { Button } from "@/src/components/ui/Button";
 import { Card, CardHeader } from "@/src/components/ui/Card";
 import { Input } from "@/src/components/ui/Input";
 import { Textarea } from "@/src/components/ui/Field";
-import { API_BASE } from "@/src/lib/constants";
+import { API_BASE, SHOP_ADDRESS, SHOP_EMAIL, SHOP_PHONE } from "@/src/lib/constants";
 import { useWhatsAppNumbers } from "@/src/hooks/useApi";
 import { WhatsAppIcon } from "@/src/components/layout/WhatsAppButton";
 import { formatWhatsAppNumber, whatsAppLink } from "@/src/lib/whatsapp";
 
 const contactDetails = [
-  { icon: Mail, label: "Email", lines: ["atikrj8@gmail.com"] },
-  { icon: Phone, label: "Phone", lines: ["01761931958"] },
-  { icon: MapPin, label: "Address", lines: ["Kuril, Koylabari, Tushar Villa, Dhaka"] },
+  { icon: Mail, label: "Email", lines: [SHOP_EMAIL] },
+  { icon: Phone, label: "Phone", lines: [SHOP_PHONE] },
+  { icon: MapPin, label: "Address", lines: [SHOP_ADDRESS] },
   {
     icon: Clock,
     label: "Hours",
@@ -225,7 +225,7 @@ export default function ContactPage() {
                 <MapPin className="w-3.5 h-3.5" /> Location
               </p>
               <p className="text-sm leading-relaxed opacity-90">
-                Central Dhaka Hub • Kuril Koylabari Tushar Villa, Dhaka, Bangladesh
+                {SHOP_ADDRESS}, Bangladesh
               </p>
             </div>
           </div>

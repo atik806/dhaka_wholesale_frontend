@@ -17,7 +17,7 @@ import { useCategoryTree, useWhatsAppNumbers } from "@/src/hooks/useApi";
 import { WhatsAppIcon } from "@/src/components/layout/WhatsAppButton";
 import { formatWhatsAppNumber, whatsAppLink } from "@/src/lib/whatsapp";
 import { SiteLogo } from "@/src/components/brand/SiteLogo";
-import { SITE_NAME, MESSENGER_URL } from "@/src/lib/constants";
+import { SITE_NAME, MESSENGER_URL, SHOP_ADDRESS, SHOP_EMAIL } from "@/src/lib/constants";
 import { OPEN_REPORT_EVENT } from "@/src/components/report/ReportButton";
 
 const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61588527085764";
@@ -120,15 +120,15 @@ export const Footer = memo(function Footer() {
                 </a>
               ))}
               <a
-                href="mailto:atikrj8@gmail.com"
+                href={`mailto:${SHOP_EMAIL}`}
                 className="flex items-center gap-2.5 text-brand-fg/80 hover:text-accent transition-colors"
               >
                 <Mail className="w-4 h-4 text-accent shrink-0" />
-                <span>atikrj8@gmail.com</span>
+                <span>{SHOP_EMAIL}</span>
               </a>
               <p className="flex items-start gap-2.5 text-brand-fg/70">
                 <MapPin className="w-4 h-4 text-accent mt-0.5 shrink-0" />
-                <span>Kuril, Koylabari, Tushar Villa, Dhaka, Bangladesh</span>
+                <span>{SHOP_ADDRESS}, Bangladesh</span>
               </p>
             </div>
 
@@ -165,7 +165,7 @@ export const Footer = memo(function Footer() {
                 </a>
               )}
               <a
-                href="mailto:atikrj8@gmail.com"
+                href={`mailto:${SHOP_EMAIL}`}
                 className="w-10 h-10 rounded-md bg-brand-fg/10 ring-1 ring-brand-fg/15 text-brand-fg hover:bg-accent hover:text-accent-fg hover:ring-accent flex items-center justify-center transition-colors"
                 aria-label="Email"
               >
