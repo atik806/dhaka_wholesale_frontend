@@ -10,7 +10,7 @@ import { fetchFlashSale, type PromoBannerData } from "@/src/lib/api";
 import { OFFER_POLL_MS } from "@/src/lib/constants";
 import { getCountdownParts, getOfferStatus } from "@/src/lib/offers";
 import { safePromoLink } from "@/src/lib/utils";
-import { normalizePromoBanner } from "@/src/lib/promo-banner";
+import { normalizePromoBanner, saleEndBadge } from "@/src/lib/promo-banner";
 
 interface PromoBannerProps {
   /** Server-rendered data so the banner paints instantly; SWR revalidates in the background. */
@@ -56,6 +56,10 @@ export function PromoBanner({ fallbackData }: PromoBannerProps) {
     getOfferStatus(sale, now) === "live"
       ? getCountdownParts(sale.ends_at, now)
       : null;
+  // A live sale states its own end date, so the badge never goes stale when
+  // the sale is extended in Offers.
+  const badge =
+    (countdown && sale && saleEndBadge(sale.ends_at, promo)) || promo.badge;
   const countdownUnits = countdown
     ? ([
         [countdown.days, "days"],
@@ -86,10 +90,10 @@ export function PromoBanner({ fallbackData }: PromoBannerProps) {
       <div className="container relative py-12 sm:py-16">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:gap-16">
           <div className="max-w-2xl">
-            {promo.badge && (
+            {badge && (
               <p className="label-caps text-accent mb-3 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5" />
-                {promo.badge}
+                {badge}
               </p>
             )}
 

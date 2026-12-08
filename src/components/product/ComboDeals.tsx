@@ -77,11 +77,12 @@ export function ComboDeals({ compact = false }: { compact?: boolean }) {
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 1_000); return () => window.clearInterval(timer); }, []);
   const active = (deals.data ?? []).filter((combo) => getOfferStatus(combo, now) === 'live');
   if (compact && (!active.length || deals.error || catalog.error)) return null;
+  // Nothing to show: leave the space to the sale itself instead of an empty box.
+  if (!deals.isLoading && !deals.error && !active.length) return null;
   return <section className={compact ? "container py-10 sm:py-14" : "mb-10"}>
     <div className="mb-5 flex items-center justify-between gap-3"><div><p className="mb-1 text-xs font-bold uppercase tracking-widest text-accent-text">Buy together & save</p><h2 className="text-2xl font-bold">Combo deals</h2></div>{compact && <Link href="/offers" className="text-sm font-semibold text-link">All offers →</Link>}</div>
     {deals.error || catalog.error ? <div role="alert" className="space-y-3 rounded-xl border border-line p-5 text-center"><p className="text-sm text-muted">Combo deals could not be loaded.</p><Button variant="outline" onClick={() => { void deals.mutate(); void catalog.mutate(); }}>Try again</Button></div>
       : deals.isLoading || (ids.length > 0 && catalog.isLoading) ? <p className="py-8 text-center text-sm text-muted">Loading combo deals…</p>
-      : !active.length ? <p className="rounded-xl border border-line bg-surface p-6 text-center text-sm text-muted">No live combo deals right now.</p>
       : <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{(compact ? active.slice(0, 3) : active).map((combo) => <ComboCard key={combo.id} combo={combo} products={catalog.data ?? new Map()} />)}</div>}
   </section>;
 }

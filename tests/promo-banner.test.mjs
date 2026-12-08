@@ -66,3 +66,13 @@ test("turning off the promo banner hides it even when a flash sale exists", asyn
   });
   assert.equal(PromoBanner({}), null);
 });
+
+test("a live sale's banner badge shows the sale's real end date", async () => {
+  const { saleEndBadge } = await loadTypeScriptModule(new URL("../src/lib/promo-banner.ts", import.meta.url));
+  // 23:59 in Dhaka on 16 December, even though it is still the 16th in UTC.
+  const end = "2026-12-16T17:59:00.000Z";
+  assert.equal(saleEndBadge(end, { badge: "১ ডিসেম্বর পর্যন্ত", title: "২০% ছাড়" }), "১৬ ডিসেম্বর পর্যন্ত");
+  assert.equal(saleEndBadge("2026-12-31T18:30:00Z", { badge: "", title: "২০% ছাড়" }), "১ জানুয়ারি পর্যন্ত");
+  assert.equal(saleEndBadge(end, { badge: "Limited time", title: "Winter sale" }), "Until 16 December");
+  assert.equal(saleEndBadge("soon", { badge: "x", title: "y" }), null);
+});

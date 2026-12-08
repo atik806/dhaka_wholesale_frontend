@@ -69,3 +69,22 @@ export function validatePromoBanner(promo: PromoBannerSettings): string | null {
   }
   return null;
 }
+
+const BENGALI = /[ঀ-৿]/;
+
+/**
+ * Badge for a banner tied to a live sale: the sale's real end date, so
+ * extending the sale in Offers updates the banner too. Written in Bengali
+ * when the banner is ("১৬ ডিসেম্বর পর্যন্ত"), otherwise in English.
+ */
+export function saleEndBadge(endsAt: string, promo: Pick<PromoBannerSettings, "badge" | "title">): string | null {
+  const end = new Date(endsAt);
+  if (Number.isNaN(end.getTime())) return null;
+  const bengali = BENGALI.test(promo.badge + promo.title);
+  const date = new Intl.DateTimeFormat(bengali ? "bn-BD" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    timeZone: "Asia/Dhaka",
+  }).format(end);
+  return bengali ? `${date} পর্যন্ত` : `Until ${date}`;
+}
