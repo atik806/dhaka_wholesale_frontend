@@ -139,7 +139,7 @@ export default function AdminLayout({
           open={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
         />
-        <div className="flex-1 lg:ml-64">
+        <div className="flex-1 min-w-0 lg:ml-64">
           <div className="flex justify-end px-4 pt-4 sm:px-6">
             <NotificationBell />
           </div>

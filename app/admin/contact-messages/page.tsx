@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Mail, Eye, EyeOff, Trash2, X, Loader2 } from "lucide-react";
+import { Mail, MailOpen, Reply, Trash2, X, Loader2 } from "lucide-react";
 import { DataTable, type Column } from "@/src/components/admin/DataTable";
 import { formatDate } from "@/src/lib/utils";
 import {
@@ -20,7 +20,7 @@ export default function AdminContactMessagesPage() {
   const [deleting, setDeleting] = useState(false);
   const [search, setSearch] = useState("");
 
-  const { data: messages, loading } = useRealtimeData<ContactMessage>({
+  const { data: messages, loading, setData } = useRealtimeData<ContactMessage>({
     table: "contact_messages",
     initialFetch: useCallback(async () => {
       const res = await fetchContactMessages({ page: 1, limit: 1000 });
@@ -32,26 +32,37 @@ export default function AdminContactMessagesPage() {
   // new fields) are always reflected without an effect syncing state.
   const selected = messages.find((m) => m.id === selectedId) ?? null;
 
-  const handleMarkRead = useCallback(async (msg: ContactMessage) => {
+  // Opening a message reads it: mark it read straight away (optimistically),
+  // and quietly put it back to unread if the server refuses.
+  const markRead = useCallback(async (msg: ContactMessage) => {
     if (msg.is_read) return;
+    const flip = (is_read: boolean) =>
+      setData((list) => list.map((m) => (m.id === msg.id ? { ...m, is_read } : m)));
+    flip(true);
     try {
       await markMessageRead(msg.id);
-      addToast("Message marked as read", "success");
     } catch {
-      addToast("Failed to mark as read", "error");
+      flip(false);
+      addToast("Couldn't mark the message as read", "error");
     }
-  }, [addToast]);
+  }, [addToast, setData]);
+
+  const openMessage = useCallback((msg: ContactMessage) => {
+    setSelectedId(msg.id);
+    void markRead(msg);
+  }, [markRead]);
 
   const handleDelete = useCallback(async (selectedMsg: ContactMessage) => {
     setDeleting(true);
     try {
       await deleteContactMessage(selectedMsg.id);
       setSelectedId(null);
+      setData((list) => list.filter((m) => m.id !== selectedMsg.id));
       addToast("Message deleted", "success");
     } catch {
       addToast("Failed to delete message", "error");
     } finally { setDeleting(false); }
-  }, [addToast]);
+  }, [addToast, setData]);
 
   const filtered = search
     ? messages.filter(
@@ -68,17 +79,14 @@ export default function AdminContactMessagesPage() {
       key: "status",
       label: "",
       render: (msg) => (
-        <button
-          onClick={(e) => { e.stopPropagation(); handleMarkRead(msg); }}
-          className={`p-1.5 rounded-lg transition-colors ${
-            msg.is_read
-              ? "text-muted dark:text-zinc-600"
-              : "text-link hover:bg-primary/10"
-          }`}
-          title={msg.is_read ? "Read" : "Mark as read"}
+        <span
+          className={`relative inline-flex p-1.5 ${msg.is_read ? "text-muted" : "text-link"}`}
+          title={msg.is_read ? "Read" : "Unread"}
+          aria-label={msg.is_read ? "Read" : "Unread"}
         >
-          {msg.is_read ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-        </button>
+          {msg.is_read ? <MailOpen className="w-4 h-4" /> : <Mail className="w-4 h-4" />}
+          {!msg.is_read && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-danger" />}
+        </span>
       ),
     },
     {
@@ -121,7 +129,7 @@ export default function AdminContactMessagesPage() {
         <span className="text-muted text-sm">{formatDate(msg.created_at)}</span>
       ),
     },
-  ], [handleMarkRead]);
+  ], []);
 
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
@@ -139,7 +147,7 @@ export default function AdminContactMessagesPage() {
         columns={columns}
         data={filtered}
         keyExtractor={(m) => m.id}
-        onRowClick={(msg) => setSelectedId(msg.id)}
+        onRowClick={openMessage}
         searchable
         searchValue={search}
         onSearchChange={setSearch}
@@ -216,7 +224,7 @@ export default function AdminContactMessagesPage() {
 
                 <div>
                   <p className="text-xs font-medium text-muted dark:text-zinc-500 uppercase tracking-wider">Message</p>
-                  <p className="text-sm text-zinc-700 dark:text-muted mt-1 whitespace-pre-wrap leading-relaxed">
+                  <p className="text-sm text-fg mt-1 whitespace-pre-wrap break-words leading-relaxed">
                     {selected.message}
                   </p>
                 </div>
@@ -235,7 +243,7 @@ export default function AdminContactMessagesPage() {
                         selected.is_read ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
                       }`}
                     >
-                      {selected.is_read ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                      {selected.is_read ? <MailOpen className="w-3.5 h-3.5" /> : <Mail className="w-3.5 h-3.5" />}
                       {selected.is_read ? "Read" : "Unread"}
                     </span>
                   </div>
@@ -243,15 +251,13 @@ export default function AdminContactMessagesPage() {
               </div>
 
               <div className="flex items-center justify-between gap-3 p-5 border-t border-line">
-                {!selected.is_read && (
-                  <button
-                    onClick={() => handleMarkRead(selected)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-primary/10 text-link hover:bg-accent/20 transition-colors"
-                  >
-                    <Eye className="w-4 h-4" />
-                    Mark as Read
-                  </button>
-                )}
+                <a
+                  href={`mailto:${selected.email}?subject=${encodeURIComponent("Re: " + selected.subject)}`}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-primary/10 text-link hover:bg-accent/20 transition-colors"
+                >
+                  <Reply className="w-4 h-4" />
+                  Reply by email
+                </a>
                 <button
                   onClick={() => handleDelete(selected!)}
                   disabled={deleting}
