@@ -78,7 +78,7 @@ test("home metadata and structured data identify Dhaka Wholesale on the canonica
   assert.equal(webpage.isPartOf["@id"], website["@id"]);
 });
 
-for (const path of ["about", "contact", "faq", "offers", "privacy-policy", "shipping-returns", "size-guide"]) {
+for (const path of ["about", "contact", "faq", "offers", "privacy-policy", "shipping-returns", "size-guide", "terms"]) {
   test(`/${path} declares its own canonical URL`, async () => {
     const { metadata } = await loadTypeScriptModule(new URL(`../app/${path}/layout.tsx`, import.meta.url));
     assert.equal(new URL(metadata.alternates.canonical, SITE_URL).href, `${SITE_URL}/${path}`);

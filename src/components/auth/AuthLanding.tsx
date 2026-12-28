@@ -163,7 +163,7 @@ export function AuthShell({
         <div className="p-10 xl:p-14">
           <p lang="bn" className="enter font-serif text-4xl font-semibold leading-relaxed text-accent xl:text-5xl xl:leading-relaxed">{SITE_MOTTO}</p>
           <p className="enter mt-3 max-w-[40ch] text-lg leading-relaxed text-brand-fg/80" style={later(100)}>
-            {staff ? "Orders, stock and the shop window, all in one place." : "Wholesale prices, delivered anywhere in Bangladesh. Check the parcel, then pay in cash."}
+            {staff ? "Manage orders, stock and your storefront in one place." : "Wholesale prices, delivered anywhere in Bangladesh. Check the parcel, then pay in cash."}
           </p>
         </div>
       </aside>
@@ -276,16 +276,12 @@ export function AuthLanding({
 
         <p className={authFinePrintClass}>
           By continuing, you agree to our{" "}
-          <Link href="/privacy-policy" className={authLinkClass}>
-            Terms
-          </Link>
-          ,{" "}
-          <Link href="/privacy-policy" className={authLinkClass}>
-            Privacy Policy
+          <Link href="/terms" className={authLinkClass}>
+            Terms of Service
           </Link>{" "}
           and{" "}
-          <Link href="/faq" className={authLinkClass}>
-            Cookie Use
+          <Link href="/privacy-policy" className={authLinkClass}>
+            Privacy Policy
           </Link>
           .
         </p>

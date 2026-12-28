@@ -64,7 +64,7 @@ function ForgotPasswordForm() {
       }
       footer={
         <>
-          Remembered it?{" "}
+          Remembered your password?{" "}
           <Link href={isAdmin ? "/admin/login" : "/login"} className={authLinkClass}>
             {isAdmin ? "Admin login" : "Log in"}
           </Link>

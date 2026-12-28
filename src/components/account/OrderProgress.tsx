@@ -3,9 +3,9 @@ import { cn } from "@/src/lib/utils";
 
 const STEPS = [
   { status: "pending", title: "Received", text: "We will call to confirm", staffText: "Call the customer", icon: Phone },
-  { status: "confirmed", title: "Confirmed", text: "We are packing it", staffText: "Pack it and book the courier", icon: PackageCheck },
-  { status: "shipped", title: "On its way", text: "The courier has it", staffText: "The parcel left the shop", icon: Truck },
-  { status: "delivered", title: "Delivered", text: "Enjoy", staffText: "Done", icon: Home },
+  { status: "confirmed", title: "Confirmed", text: "Being packed", staffText: "Pack it and book the courier", icon: PackageCheck },
+  { status: "shipped", title: "On its way", text: "Handed to the courier", staffText: "The parcel left the shop", icon: Truck },
+  { status: "delivered", title: "Delivered", text: "Thank you for your order", staffText: "Done", icon: Home },
 ];
 
 const stepOf = (status: string) => Math.max(0, STEPS.findIndex((step) => step.status === status.toLowerCase()));

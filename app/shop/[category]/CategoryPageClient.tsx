@@ -84,7 +84,7 @@ function CategoryPageContent({
     return (
       <div className="container py-10">
         {categoryError ? (
-          <EmptyState page title="This category did not load" description="The connection dropped on the way. Please try again." actionLabel="Try again" onAction={() => void reloadCategory()} />
+          <EmptyState page title="This category could not be loaded" description="Please check your connection and try again." actionLabel="Try again" onAction={() => void reloadCategory()} />
         ) : (
           <EmptyState drawing="search" page title="Category not found" description="It may have been renamed or removed. Everything we sell is on the shop page." actionLabel="Go to the shop" actionHref="/shop" />
         )}

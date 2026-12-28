@@ -1,10 +1,11 @@
 import { Truck } from "lucide-react";
 import { Reveal } from "@/src/components/motion/Reveal";
 import { InfoRow, PageHeader } from "@/src/components/ui/PageHeader";
+import { DELIVERY_TIMES } from "@/src/lib/constants";
 
 const zones = [
-  { zone: "Inside Dhaka", charge: "৳80", time: "24–48 hours", duration: "2.6s" },
-  { zone: "Outside Dhaka", charge: "৳120", time: "48–72 hours", duration: "4.2s" },
+  { zone: "Inside Dhaka", charge: "৳80", time: DELIVERY_TIMES.inside_dhaka, duration: "2.6s" },
+  { zone: "Outside Dhaka", charge: "৳120", time: DELIVERY_TIMES.outside_dhaka, duration: "4.2s" },
 ];
 
 const policies = [
@@ -40,7 +41,7 @@ const policies = [
   {
     title: "Processing times",
     content: [
-      "Orders are processed Monday through Friday, excluding holidays.",
+      "Orders are processed on business days, excluding public holidays.",
       "Peak season may take a little longer — check My Account for the latest status.",
       "COD orders may be confirmed by phone before dispatch.",
     ],

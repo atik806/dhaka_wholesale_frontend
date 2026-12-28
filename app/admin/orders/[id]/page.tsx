@@ -293,7 +293,7 @@ export default function OrderDetailPage() {
   }
 
   if (error || !order) {
-    return <Nothing title="This order did not load" description={error || "It may have been archived."}><Link href="/admin/orders" className={buttonClasses({ variant: "outline" })}>Back to orders</Link></Nothing>;
+    return <Nothing title="This order could not be loaded" description={error || "It may have been archived."}><Link href="/admin/orders" className={buttonClasses({ variant: "outline" })}>Back to orders</Link></Nothing>;
   }
 
   const address = order.shipping_address || {};

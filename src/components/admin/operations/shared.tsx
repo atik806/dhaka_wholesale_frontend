@@ -364,7 +364,7 @@ export function NotLoaded({ message, onRetry }: { message: string; onRetry?: () 
   };
   return (
     <div role="alert">
-      <Nothing title="This did not load" description={message}>
+      <Nothing title="This could not be loaded" description={message}>
         {onRetry && <Button variant="outline" onClick={() => void retry()} loading={busy}>Try again</Button>}
       </Nothing>
     </div>

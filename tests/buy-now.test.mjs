@@ -37,6 +37,7 @@ async function harness(cartColor, selectedColor = "Blue") {
     "@/src/components/motion/Reveal": { Reveal: "div" },
     "@/src/components/motion/RollingNumber": { RollingNumber: "span" },
     "@/src/hooks/useAddToCart": { useAddToCart: () => (item) => added.push(item) },
+    "@/src/lib/constants": { DELIVERY_TIMES: {} },
     "@/src/lib/motion": { burstGlints() {}, nudge() {} },
     "@/src/lib/analytics": { trackViewContent() {} },
   };

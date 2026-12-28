@@ -70,14 +70,14 @@ function SearchPage() {
         {!query ? <Drawing name="search" className="mx-auto mt-16" /> : loading ? (
           <ProductGrid products={[]} loading />
         ) : error ? (
-          <EmptyState title="Search did not answer" description="The connection dropped on the way. Please try again." actionLabel="Try again" onAction={() => void mutate()} />
+          <EmptyState title="Search is not available right now" description="Please check your connection and try again." actionLabel="Try again" onAction={() => void mutate()} />
         ) : displayResults.length > 0 ? (
           <>
             <h2 className="sr-only">Products</h2>
             <ProductGrid products={displayResults} />
           </>
         ) : (
-          <EmptyState drawing="search" title="Nothing matches that" description="Try a shorter word, or look through everything we have." actionLabel="See all products" actionHref="/shop" />
+          <EmptyState drawing="search" title="No products found" description="Check the spelling, try a shorter word, or browse the full range." actionLabel="See all products" actionHref="/shop" />
         )}
       </div>
     </div>

@@ -7,16 +7,12 @@ import { PageHeader } from "@/src/components/ui/PageHeader";
 import { Button } from "@/src/components/ui/Button";
 import { Input } from "@/src/components/ui/Input";
 import { Textarea } from "@/src/components/ui/Field";
-import { API_BASE, SHOP_ADDRESS, SHOP_EMAIL, SHOP_PHONE } from "@/src/lib/constants";
+import { API_BASE, SHOP_ADDRESS, SHOP_EMAIL, SHOP_PHONE, SUPPORT_HOURS } from "@/src/lib/constants";
 import { useWhatsAppNumbers } from "@/src/hooks/useApi";
 import { WhatsAppIcon } from "@/src/components/layout/ChatButtons";
 import { formatWhatsAppNumber, whatsAppLink } from "@/src/lib/whatsapp";
 
-const hours = [
-  "Messenger chat: 24/7",
-  "Phone, Sun – Thu: 9:00 AM – 7:00 PM",
-  "Phone, Fri – Sat: 10:00 AM – 5:00 PM",
-];
+const hours = [`Phone: ${SUPPORT_HOURS.toLowerCase()}`, "Messenger: 24/7"];
 
 export default function ContactPage() {
   const [form, setForm] = useState({ first_name: "", last_name: "", email: "", subject: "", message: "" });
@@ -56,16 +52,16 @@ export default function ContactPage() {
 
   return (
     <div className="bg-canvas pb-16">
-      <PageHeader title="Talk to us" crumb="Contact">Questions about a product, an order or a bulk price. A real person answers.</PageHeader>
+      <PageHeader title="Contact us" crumb="Contact">Questions about a product, an order or a bulk price? Our team is happy to help.</PageHeader>
 
       <div className="container grid gap-10 pt-9 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-16">
         <section aria-label="Send a message" className="rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--line)] sm:p-8">
           {success ? (
             <div role="status" className="flex flex-col items-center px-4 py-14 text-center">
               <span className="pop flex h-20 w-20 items-center justify-center rounded-full bg-success-soft text-success"><DrawnCheck className="h-10 w-10" /></span>
-              <h2 className="enter mt-6 text-3xl font-semibold text-fg" style={{ "--d": "120ms" } as React.CSSProperties}>Your message is with us</h2>
-              <p className="enter mt-2 max-w-sm text-base text-muted" style={{ "--d": "180ms" } as React.CSSProperties}>We usually answer within one business day.</p>
-              <Button variant="outline" className="mt-7" onClick={() => setSuccess(false)}>Send another</Button>
+              <h2 className="enter mt-6 text-3xl font-semibold text-fg" style={{ "--d": "120ms" } as React.CSSProperties}>Message received</h2>
+              <p className="enter mt-2 max-w-sm text-base text-muted" style={{ "--d": "180ms" } as React.CSSProperties}>Thank you. We usually reply within one business day.</p>
+              <Button variant="outline" className="mt-7" onClick={() => setSuccess(false)}>Send another message</Button>
             </div>
           ) : (
             <form className="space-y-5" onSubmit={handleSubmit}>

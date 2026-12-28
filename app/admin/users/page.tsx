@@ -61,7 +61,7 @@ export default function AdminUsersPage() {
       })
       .catch((err) => {
         if (active)
-          setError(err instanceof Error ? err.message : "The accounts did not load");
+          setError(err instanceof Error ? err.message : "The accounts could not be loaded");
       })
       .finally(() => {
         if (active) setLoading(false);

@@ -239,7 +239,7 @@ export default function OffersPage() {
   if (loading) return <LoadingRows rows={5} className="h-24" />;
 
   if (loadError) return (
-    <Nothing title="The offers did not load" drawing="search">
+    <Nothing title="The offers could not be loaded" drawing="search">
       <p role="alert" className="mb-5 text-sm font-medium text-danger">{loadError}</p>
       <Button onClick={loadOffer}>Try again</Button>
     </Nothing>

@@ -126,7 +126,7 @@ export default function EditProductPage() {
 
   if (notFound || !product) {
     return (
-      <Nothing title="This product is not here" description="It may have been deleted, or the server did not answer." drawing="search">
+      <Nothing title="Product not found" description="It may have been deleted, or the server is not responding." drawing="search">
         <Link href="/admin/products" className={buttonClasses({ variant: "outline" })}>All products</Link>
       </Nothing>
     );

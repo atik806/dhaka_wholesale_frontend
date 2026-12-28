@@ -30,6 +30,7 @@ import { DrawnCheck } from "@/src/components/motion/DrawnCheck";
 import { Reveal } from "@/src/components/motion/Reveal";
 import { RollingNumber } from "@/src/components/motion/RollingNumber";
 import { useAddToCart } from "@/src/hooks/useAddToCart";
+import { DELIVERY_TIMES } from "@/src/lib/constants";
 import { burstGlints, nudge } from "@/src/lib/motion";
 import { useCartStore } from "@/src/store/useCartStore";
 import { useToast } from "@/src/providers/ToastProvider";
@@ -105,9 +106,9 @@ export function ProductPageClient({ initialProduct }: { initialProduct?: Product
     return (
       <div className="container py-10">
         {error ? (
-          <EmptyState page title="This product did not load" description="The connection dropped on the way. Please try again." actionLabel="Try again" onAction={() => mutate()} />
+          <EmptyState page title="This product could not be loaded" description="Please check your connection and try again." actionLabel="Try again" onAction={() => mutate()} />
         ) : (
-          <EmptyState page title="Product not found" description="It may have sold out for good, or the link is old." actionLabel="Back to the shop" actionHref="/shop" />
+          <EmptyState page title="Product not found" description="It may no longer be available, or the link is out of date." actionLabel="Back to the shop" actionHref="/shop" />
         )}
       </div>
     );
@@ -314,8 +315,8 @@ export function ProductPageClient({ initialProduct }: { initialProduct?: Product
               <ul className="enter mt-7 divide-y divide-line border-y border-line text-sm" style={{ "--d": "310ms" } as React.CSSProperties}>
                 {[
                   { icon: ShieldCheck, title: "Cash on delivery", detail: "anywhere in Bangladesh" },
-                  { icon: Truck, title: "24–48 hours", detail: "to your door inside Dhaka" },
-                  { icon: RefreshCw, title: "7-day exchange", detail: "if something is not right" },
+                  { icon: Truck, title: DELIVERY_TIMES.inside_dhaka, detail: "delivery inside Dhaka" },
+                  { icon: RefreshCw, title: "7-day exchange", detail: "for damaged or wrong items" },
                 ].map(({ icon: Icon, title, detail }) => (
                   <li key={title} className="flex items-center gap-3 py-3">
                     <Icon className="h-5 w-5 shrink-0 text-accent-text" strokeWidth={1.8} aria-hidden="true" />

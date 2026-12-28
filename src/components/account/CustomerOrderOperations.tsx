@@ -136,7 +136,7 @@ function ReturnForm({ order, onSent }: { order: UserOrder; onSent: () => void })
       photos.forEach((photo) => URL.revokeObjectURL(photo.url));
       setPhotos([]);
       form.reset();
-      addToast("Request sent. The answer will show up here.", "success");
+      addToast("Request sent. Our reply will appear here.", "success");
       onSent();
     } catch (e) {
       setError((e as Error).message);
@@ -146,7 +146,7 @@ function ReturnForm({ order, onSent }: { order: UserOrder; onSent: () => void })
   };
 
   return (
-    <Panel title="Return or exchange something" description="For damaged or wrong items, within 7 days of delivery. Our answer shows up on this page.">
+    <Panel title="Return or exchange" description="For damaged or wrong items, within 7 days of delivery. Our reply will appear on this page.">
       <form className="space-y-5" onSubmit={submit}>
         <Field label="Item">
           <select value={itemId} onChange={(e) => setItemId(e.target.value)} className={inputClass}>
@@ -161,14 +161,14 @@ function ReturnForm({ order, onSent }: { order: UserOrder; onSent: () => void })
           <Field label="Quantity" hint={`You bought ${bought}.`}>
             <input key={itemId} name="quantity" className={inputClass} type="number" inputMode="numeric" min="1" max={bought} defaultValue="1" required />
           </Field>
-          <Field label="What would you like?">
+          <Field label="Preferred solution">
             <select name="kind" className={inputClass}>
-              <option value="refund">My money back</option>
-              <option value="exchange">Another one</option>
+              <option value="refund">Refund</option>
+              <option value="exchange">Exchange</option>
             </select>
           </Field>
         </div>
-        <Field label="What is wrong with it?">
+        <Field label="What is wrong with the item?">
           <textarea name="reason" className={inputClass} rows={3} maxLength={2000} required />
         </Field>
         <div className="space-y-1.5">

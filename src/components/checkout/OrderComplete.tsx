@@ -6,6 +6,7 @@ import Link from "next/link";
 import { ParcelRoute } from "@/src/components/checkout/ParcelRoute";
 import { DrawnCheck } from "@/src/components/motion/DrawnCheck";
 import { buttonClasses } from "@/src/components/ui/Button";
+import { DELIVERY_TIMES } from "@/src/lib/constants";
 import { burstGlints } from "@/src/lib/motion";
 
 interface OrderCompleteProps {
@@ -15,9 +16,9 @@ interface OrderCompleteProps {
 }
 
 const nextSteps = [
-  { title: "We call you", description: "Our team calls your number to confirm the order and the address." },
-  { title: "Your parcel ships", description: "Inside Dhaka it usually takes 1–2 days, outside Dhaka 2–4 days." },
-  { title: "You pay at the door", description: "Check the parcel, then hand the cash to the delivery agent." },
+  { title: "We confirm by phone", description: "Our team will call you to confirm the order and the address." },
+  { title: "Your parcel ships", description: `Delivery usually takes ${DELIVERY_TIMES.inside_dhaka} inside Dhaka and ${DELIVERY_TIMES.outside_dhaka} outside.` },
+  { title: "You pay on delivery", description: "Check the parcel, then pay the delivery agent in cash." },
 ];
 
 export function OrderComplete({ orderId, guest = false }: OrderCompleteProps) {
@@ -61,10 +62,10 @@ export function OrderComplete({ orderId, guest = false }: OrderCompleteProps) {
             Thank you — your order is placed
           </h1>
           <p className="enter mx-auto mt-3 max-w-[46ch] text-base leading-relaxed text-brand-fg/80" style={later(240)}>
-            There is nothing to pay now. Keep your phone close, we will call to confirm the delivery.
+            There is nothing to pay now. We will call you to confirm the delivery.
           </p>
           <div className="enter mx-auto mt-10 max-w-md" style={later(320)}>
-            <ParcelRoute progress={1} driving label="Your parcel is on its way soon" />
+            <ParcelRoute progress={1} driving label="Your order is being prepared" />
           </div>
           {orderId && (
             <div className="enter mx-auto mt-9 flex w-fit items-center gap-3 rounded-full border border-brand-fg/20 py-1.5 pl-5 pr-1.5" style={later(400)}>

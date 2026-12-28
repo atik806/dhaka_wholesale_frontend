@@ -7,6 +7,7 @@ import { AskOnWhatsApp } from "@/src/components/layout/ChatButtons";
 import { EmptyState } from "@/src/components/ui/EmptyState";
 import { Input } from "@/src/components/ui/Input";
 import { PageHeader } from "@/src/components/ui/PageHeader";
+import { DELIVERY_TIMES } from "@/src/lib/constants";
 import { cn } from "@/src/lib/utils";
 
 const faqData = [
@@ -30,7 +31,7 @@ const faqData = [
     category: "Shipping",
     questions: [
       { q: "How much is delivery?", a: "Inside Dhaka: ৳80. Outside Dhaka: ৳120. Rates are calculated at checkout based on your delivery zone." },
-      { q: "How long does shipping take?", a: "Inside Dhaka: usually 24–48 hours. Outside Dhaka: usually 48–72 hours. Orders are typically dispatched within 1–2 business days." },
+      { q: "How long does shipping take?", a: `Inside Dhaka: usually ${DELIVERY_TIMES.inside_dhaka}. Outside Dhaka: usually ${DELIVERY_TIMES.outside_dhaka}. Orders are typically dispatched within 1–2 business days.` },
       { q: "How can I track my order?", a: "Sign in and open My Account to see live order status (pending, confirmed, shipped, delivered). You can also contact support with your order details." },
     ],
   },
@@ -75,7 +76,7 @@ export default function FAQPage() {
 
   return (
     <div className="bg-canvas pb-16">
-      <PageHeader title="Questions, answered" crumb="FAQ">Ordering, delivery, returns and your account.</PageHeader>
+      <PageHeader title="Frequently asked questions" crumb="FAQ">Ordering, delivery, returns and your account.</PageHeader>
 
       <div className="container pt-8 sm:pt-10">
         <div className="max-w-xl">
@@ -83,7 +84,7 @@ export default function FAQPage() {
         </div>
 
         {totalDisplayed === 0 ? (
-          <EmptyState drawing="search" title="No question like that yet" description={`Nothing here mentions “${search.trim()}”. Ask us directly and we will help.`} actionLabel="Contact us" actionHref="/contact" />
+          <EmptyState drawing="search" title="No matching questions" description={`We found nothing for “${search.trim()}”. Contact us and we will be glad to help.`} actionLabel="Contact us" actionHref="/contact" />
         ) : (
           <div className="mt-6 sm:mt-10">
             {filtered.map((category) => (
@@ -114,7 +115,7 @@ export default function FAQPage() {
               </section>
             ))}
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-8">
-              <p className="text-lg font-semibold text-fg">Still wondering about something?</p>
+              <p className="text-lg font-semibold text-fg">Still have a question?</p>
               <AskOnWhatsApp>Chat with us</AskOnWhatsApp>
               <Link href="/contact" className="link-draw pb-0.5 text-[15px] font-semibold text-link">Send a message</Link>
             </div>

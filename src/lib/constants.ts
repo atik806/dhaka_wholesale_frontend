@@ -7,6 +7,8 @@ export const SITE_MOTTO = "সততাই ব্যবসার মূলধন
 export const SHOP_EMAIL = "contact@dhakawholesale.com";
 export const SHOP_PHONE = "01761931958";
 export const SHOP_ADDRESS = "Bashundhara R/A, Dhaka";
+/** When the phone is answered. Messenger is open all day. */
+export const SUPPORT_HOURS = "Every day, 10am – 8pm";
 export const SITE_DESCRIPTION = "Bangladesh's trusted online store. Quality products, cash on delivery, and fast shipping nationwide.";
 export const SITE_URL = "https://dhakawholesale.com";
 
@@ -47,6 +49,12 @@ export const sortOptions = [
 export const DELIVERY_CHARGES = {
   inside_dhaka: 80,
   outside_dhaka: 120,
+} as const;
+
+/** Usual delivery time after dispatch, quoted wherever the shop promises one. */
+export const DELIVERY_TIMES = {
+  inside_dhaka: "24–48 hours",
+  outside_dhaka: "48–72 hours",
 } as const;
 
 export type DeliveryZone = keyof typeof DELIVERY_CHARGES;

@@ -320,7 +320,7 @@ function Checkout() {
       <div className="min-h-[70vh] bg-canvas">
         <div className="container py-5 sm:py-8">
           <Breadcrumbs items={[{ label: "Checkout" }]} />
-          <EmptyState drawing="bag" page title="Your cart is empty" description="Add a few pieces first, then come back here to order them." actionLabel="Browse products" actionHref="/shop" />
+          <EmptyState drawing="bag" page title="Your cart is empty" description="Add products to your cart before checking out." actionLabel="Browse products" actionHref="/shop" />
         </div>
       </div>
     );
@@ -369,13 +369,13 @@ function Checkout() {
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-12">
           <div className="min-w-0 space-y-9 rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--line)] sm:p-8">
             <section aria-labelledby="where">
-              <h2 id="where" className="mb-5 text-2xl font-semibold text-fg">Where should it go?</h2>
+              <h2 id="where" className="mb-5 text-2xl font-semibold text-fg">Delivery details</h2>
               <ShippingForm values={shipping} onChange={setShipping} errors={errors} deliveryZone={deliveryZone} onDeliveryZoneChange={setDeliveryZone} />
             </section>
             <section aria-labelledby="extra">
-              <h2 id="extra" className="mb-4 text-2xl font-semibold text-fg">Anything we should know?</h2>
+              <h2 id="extra" className="mb-4 text-2xl font-semibold text-fg">Order notes</h2>
               <Textarea
-                label="Message for us (optional)"
+                label="Notes for this order (optional)"
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={ORDER_NOTE_MAX}
@@ -386,7 +386,7 @@ function Checkout() {
               />
             </section>
             <section aria-labelledby="pay">
-              <h2 id="pay" className="mb-4 text-2xl font-semibold text-fg">How you pay</h2>
+              <h2 id="pay" className="mb-4 text-2xl font-semibold text-fg">Payment method</h2>
               <PaymentForm />
             </section>
           </div>

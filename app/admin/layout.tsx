@@ -111,7 +111,7 @@ export default function AdminLayout({
       <main id="main-content" className="flex min-h-dvh items-center justify-center bg-canvas">
         <EmptyState
           page
-          title="The server did not answer"
+          title="The server is not responding"
           description="You are still signed in. Check your connection and try again."
           actionLabel="Try again"
           onAction={() => window.location.reload()}

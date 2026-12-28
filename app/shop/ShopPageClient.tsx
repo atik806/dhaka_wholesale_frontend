@@ -259,7 +259,7 @@ function ShopPage({ initialProducts }: ShopPageProps) {
           {isLoading ? (
             <ProductGrid products={[]} loading />
           ) : error && !data ? (
-            <EmptyState title="The products did not load" description="The connection dropped on the way. Please try again." actionLabel="Try again" onAction={() => void mutate()} />
+            <EmptyState title="The products could not be loaded" description="Please check your connection and try again." actionLabel="Try again" onAction={() => void mutate()} />
           ) : (
             <div className={cn("transition-opacity duration-300", isValidating && swrKey !== DEFAULT_LIST_KEY && "opacity-60")}>
               <ProductGrid products={products} />

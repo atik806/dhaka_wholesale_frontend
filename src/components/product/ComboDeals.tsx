@@ -52,7 +52,7 @@ function ComboCard({ combo, products }: { combo: ComboDeal; products: Map<string
     for (const line of combo.products) {
       addItem({ product: products.get(line.product_id)!, quantity: line.quantity, selectedSize: choices[line.product_id]?.size, selectedColor: choices[line.product_id]?.color });
     }
-    addToast(`${combo.title} added. The saving comes off in the cart.`, "success", { action: { label: "View cart", onClick: openCart } });
+    addToast(`${combo.title} added. The discount is applied in the cart.`, "success", { action: { label: "View cart", onClick: openCart } });
   };
   return (
     <article className="flex flex-col rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--line)] sm:p-6">
@@ -99,7 +99,7 @@ function ComboCard({ combo, products }: { combo: ComboDeal; products: Map<string
         {normal > lowerPrice && <><span className="tabular text-[15px] text-muted line-through">{formatPrice(normal)}</span><Badge variant="sale">Save {formatPrice(normal - lowerPrice)}</Badge></>}
       </div>
       <Button size="lg" onClick={addCombo} disabled={!complete} className="sheen">{complete ? "Add combo to cart" : "Choose the options above"}</Button>
-      <p className="mt-3 text-[13px] text-muted">{normal <= combo.price && normal > 0 ? "Bought separately these cost less today, so you pay the lower total." : "The saving comes off by itself in the cart."}</p>
+      <p className="mt-3 text-[13px] text-muted">{normal <= combo.price && normal > 0 ? "Bought separately these cost less today, so you pay the lower total." : "The discount is applied automatically in the cart."}</p>
     </article>
   );
 }
@@ -119,7 +119,7 @@ export function ComboDeals({ compact = false }: { compact?: boolean }) {
   if (!deals.error && !active.length) return null;
   const list = (
     deals.error || catalog.error ? (
-      <EmptyState title="Combo deals did not load" description="The connection dropped on the way. Please try again." actionLabel="Try again" onAction={() => { void deals.mutate(); void catalog.mutate(); }} />
+      <EmptyState title="Combo deals could not be loaded" description="Please check your connection and try again." actionLabel="Try again" onAction={() => { void deals.mutate(); void catalog.mutate(); }} />
     ) : (
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {ids.length > 0 && catalog.isLoading

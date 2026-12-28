@@ -116,7 +116,7 @@ export function OfferProductPicker({ selectedIds, onAdd, onClose, maxProducts = 
           {loading ? (
             <LoadingRows rows={6} className="h-18" />
           ) : error ? (
-            <div role="alert" className="space-y-3 py-10 text-center"><p className="text-sm text-danger">The products did not load.</p><Button variant="outline" onClick={() => void mutate()}>Try again</Button></div>
+            <div role="alert" className="space-y-3 py-10 text-center"><p className="text-sm text-danger">The products could not be loaded.</p><Button variant="outline" onClick={() => void mutate()}>Try again</Button></div>
           ) : !data?.products.length ? (
             <Nothing drawing="search" title={debouncedSearch ? "No match" : "The shop has no products yet"} description={debouncedSearch ? "Try a shorter word." : undefined} />
           ) : (

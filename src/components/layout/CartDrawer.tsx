@@ -67,7 +67,7 @@ export const CartDrawer = memo(function CartDrawer() {
                 <div className="flex h-full flex-col items-center justify-center pb-10 text-center">
                   <div className="pop"><Drawing name="bag" /></div>
                   <p className="mt-5 font-serif text-2xl font-semibold text-fg">Your cart is empty</p>
-                  <p className="mt-1.5 max-w-[18rem] text-[15px] text-muted">Pick a few pieces and they will show up here.</p>
+                  <p className="mt-1.5 max-w-[18rem] text-[15px] text-muted">Products you add to your cart will appear here.</p>
                   <Link href="/shop" onClick={close} className={buttonClasses({ className: "sheen mt-6" })}>Start Shopping</Link>
                 </div>
               ) : (

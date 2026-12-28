@@ -41,7 +41,7 @@ export function ReportModal({ open, onClose }: ReportModalProps) {
 
   const handleFile = useCallback((f: File) => {
     if (!f.type.startsWith("image/")) {
-      setError("Choose a picture, please");
+      setError("Please choose an image file");
       return;
     }
     setFile(f);
@@ -91,9 +91,9 @@ export function ReportModal({ open, onClose }: ReportModalProps) {
       open={open}
       onClose={onClose}
       size="sm"
-      title="Report a Bug"
+      title="Report a problem"
       description={
-        success ? undefined : "Tell us what went wrong, and we will fix it."
+        success ? undefined : "Tell us what went wrong and we will look into it."
       }
       footer={
         success ? undefined : (
@@ -108,7 +108,7 @@ export function ReportModal({ open, onClose }: ReportModalProps) {
               disabled={loading || !message.trim()}
               loading={loading}
             >
-              {loading ? "Sending" : "Submit Report"}
+              {loading ? "Sending" : "Send report"}
             </Button>
           </div>
         )
@@ -118,13 +118,13 @@ export function ReportModal({ open, onClose }: ReportModalProps) {
         <div role="status" className="flex flex-col items-center py-8 text-center">
           <span className="pop flex h-16 w-16 items-center justify-center rounded-full bg-success-soft text-success"><DrawnCheck className="h-8 w-8" /></span>
           <p className="enter mt-4 font-serif text-2xl font-semibold text-fg">Thank you</p>
-          <p className="enter mt-1 text-[15px] text-muted">We look into every report.</p>
+          <p className="enter mt-1 text-[15px] text-muted">We review every report.</p>
         </div>
       ) : (
         <div className="space-y-5">
           <div>
             <Textarea
-              label="Describe the bug"
+              label="Describe the problem"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="What happened? What did you expect?"
@@ -135,7 +135,7 @@ export function ReportModal({ open, onClose }: ReportModalProps) {
           </div>
 
           <fieldset>
-            <legend className={fieldLabel}>How bad is it?</legend>
+            <legend className={fieldLabel}>How serious is it?</legend>
             <div className="flex flex-wrap gap-2">
               {priorities.map((p) => {
                 const selected = priority === p.value;

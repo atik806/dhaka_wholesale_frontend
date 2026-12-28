@@ -16,7 +16,7 @@ import type { Product } from "@/src/types/product";
 const HIGHLIGHTS = [
   { icon: Wallet, label: "Cash on delivery", detail: "Inspect first, then pay" },
   { icon: Truck, label: "Flat shipping", detail: "৳80 in Dhaka · ৳120 outside" },
-  { icon: RefreshCw, label: "7-day exchange", detail: "Hassle-free exchanges" },
+  { icon: RefreshCw, label: "7-day exchange", detail: "For damaged or wrong items" },
   { icon: ShieldCheck, label: "Genuine products", detail: "Sourced direct from suppliers" },
 ];
 
@@ -144,7 +144,7 @@ export function HeroSection({ fallbackData }: HeroSectionProps = {}) {
               <Words now>Hair clips, brooches and earrings at wholesale prices</Words>
             </h1>
             <p className="enter mt-5 max-w-[42ch] text-base leading-relaxed text-brand-fg/80 sm:text-[17px]" style={{ "--d": "380ms" } as React.CSSProperties}>
-              Straight from the market{lowest ? <>, from <span className="tabular font-semibold text-accent">{formatPrice(lowest)}</span> a piece</> : null}. Order online and pay cash when the parcel reaches your door.
+              Sourced direct from suppliers{lowest ? <>, from <span className="tabular font-semibold text-accent">{formatPrice(lowest)}</span> a piece</> : null}. Order online and pay cash when the parcel reaches your door.
             </p>
             <div className="enter mt-7 flex flex-wrap items-center gap-x-6 gap-y-4" style={{ "--d": "480ms" } as React.CSSProperties}>
               <Link href="/shop" className={buttonClasses({ size: "lg", className: "sheen group" })}>

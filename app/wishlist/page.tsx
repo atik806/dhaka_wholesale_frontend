@@ -49,9 +49,9 @@ export default function WishlistPage() {
         </div>
 
         {wishlistIds.length === 0 ? (
-          <EmptyState drawing="heart" title="Nothing saved yet" description="Tap the heart on any product and it waits for you here." actionLabel="Find something you like" actionHref="/shop" />
+          <EmptyState drawing="heart" title="Your wishlist is empty" description="Tap the heart on any product to save it here." actionLabel="Browse products" actionHref="/shop" />
         ) : !loading && shown.length === 0 ? (
-          <EmptyState drawing="heart" title="Your saved items did not load" description="They may have sold out for good. Please try again in a moment." actionLabel="Go to the shop" actionHref="/shop" />
+          <EmptyState drawing="heart" title="Your saved items could not be loaded" description="They may no longer be available. Please try again in a moment." actionLabel="Go to the shop" actionHref="/shop" />
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
             {loading ? (

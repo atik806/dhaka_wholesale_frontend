@@ -106,7 +106,7 @@ export default function AdminDashboard() {
       />
 
       {error && !data ? (
-        <Nothing title="The numbers did not load" description={error}>
+        <Nothing title="The numbers could not be loaded" description={error}>
           <Button variant="outline" onClick={() => { setLoading(true); void loadData(dateRange); }}>Try again</Button>
         </Nothing>
       ) : (

@@ -77,7 +77,7 @@ export default function AdminStaffPage() {
       setStaff(result);
       setError("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The staff list did not load");
+      setError(err instanceof Error ? err.message : "The staff list could not be loaded");
     } finally {
       setLoading(false);
     }

@@ -6,7 +6,7 @@ import { EmptyState } from "./EmptyState";
 export function ErrorScreen({ onRetry }: { onRetry: () => void }) {
   return (
     <div className="flex min-h-[70vh] items-center justify-center bg-canvas">
-      <EmptyState page title="This page came apart" description="Something broke on our side while it was loading. Trying again usually fixes it." actionLabel="Try again" onAction={onRetry} secondaryLabel="Back to the home page" secondaryHref="/" />
+      <EmptyState page title="Something went wrong" description="This page could not be loaded. Please try again in a moment." actionLabel="Try again" onAction={onRetry} secondaryLabel="Back to the home page" secondaryHref="/" />
     </div>
   );
 }

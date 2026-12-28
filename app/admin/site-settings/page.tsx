@@ -66,7 +66,7 @@ export default function SiteSettingsPage() {
       setLoadError("");
     } catch (err) {
       setLoadError(
-        err instanceof Error ? err.message : "The settings did not load",
+        err instanceof Error ? err.message : "The settings could not be loaded",
       );
     } finally {
       setLoading(false);

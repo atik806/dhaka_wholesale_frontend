@@ -39,7 +39,7 @@ export default function SaleProductsPage() {
       <Breadcrumbs items={[{ label: "Offers" }]} />
 
       {sale.error ? (
-        <EmptyState page title="The offers did not load" description="The connection dropped on the way. Please try again." actionLabel="Try again" onAction={retry} />
+        <EmptyState page title="The offers could not be loaded" description="Please check your connection and try again." actionLabel="Try again" onAction={retry} />
       ) : sale.isLoading || combos.isLoading ? (
         <div role="status" aria-label="Loading offers">
           <h1 className="sr-only">Offers</h1>
@@ -59,7 +59,7 @@ export default function SaleProductsPage() {
                 <Words now>{status === 'scheduled' ? 'A new sale starts soon' : 'No sale right now'}</Words>
               </h1>
               <p className="enter mt-3 max-w-[52ch] text-base text-muted sm:text-lg" style={{ "--d": "200ms" } as React.CSSProperties}>
-                {status === 'scheduled' ? 'Come back in a bit. Until then, these are what people buy most.' : 'Our everyday prices are wholesale prices. These are what people buy most.'}
+                {status === 'scheduled' ? 'Please check back soon. Until then, these are our most popular products.' : 'Our everyday prices are wholesale prices. These are our most popular products.'}
               </p>
             </header>
           )}
@@ -67,7 +67,7 @@ export default function SaleProductsPage() {
           <ComboDeals />
 
           {products.error ? (
-            <EmptyState title="The products did not load" description="The connection dropped on the way. Please try again." actionLabel="Try again" onAction={retry} />
+            <EmptyState title="The products could not be loaded" description="Please check your connection and try again." actionLabel="Try again" onAction={retry} />
           ) : (
             <>
               <h2 className="sr-only">Products</h2>

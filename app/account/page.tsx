@@ -138,7 +138,7 @@ function Account({ user }: { user: AuthUser }) {
             {ordersLoading ? (
               <div className="space-y-3" aria-label="Loading your orders">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-28 rounded-2xl" />)}</div>
             ) : ordersError ? (
-              <EmptyState title="Your orders did not load" description="The connection dropped on the way. Please try again." actionLabel="Try again" onAction={() => window.location.reload()} />
+              <EmptyState title="Your orders could not be loaded" description="Please check your connection and try again." actionLabel="Try again" onAction={() => window.location.reload()} />
             ) : orders.length === 0 ? (
               <EmptyState drawing="bag" title="No orders yet" description="Your first order will show up here, and you can follow it to your door." actionLabel="Start shopping" actionHref="/shop" />
             ) : (

@@ -77,7 +77,7 @@ export function WhatsAppNumbersSettings() {
       setBaseline(snapshot(loaded));
       setLoadError("");
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : "The numbers did not load");
+      setLoadError(err instanceof Error ? err.message : "The numbers could not be loaded");
     }
   }, []);
 

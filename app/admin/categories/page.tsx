@@ -62,7 +62,7 @@ export default function CategoriesPage() {
         { revalidate: true },
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The categories did not load");
+      setError(err instanceof Error ? err.message : "The categories could not be loaded");
     } finally {
       setLoading(false);
     }
@@ -75,7 +75,7 @@ export default function CategoriesPage() {
         const tree = await fetchCategoryTree(undefined, true);
         if (active) setCategories(tree);
       } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : "The categories did not load");
+        if (active) setError(err instanceof Error ? err.message : "The categories could not be loaded");
       } finally {
         if (active) setLoading(false);
       }

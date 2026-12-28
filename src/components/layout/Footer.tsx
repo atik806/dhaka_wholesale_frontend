@@ -11,7 +11,7 @@ import { formatWhatsAppNumber, whatsAppLink } from "@/src/lib/whatsapp";
 import { SiteLogo } from "@/src/components/brand/SiteLogo";
 import { Reveal, Words } from "@/src/components/motion/Reveal";
 import { Glint } from "@/src/components/motion/Glint";
-import { SITE_MOTTO, SITE_NAME, MESSENGER_URL, SHOP_ADDRESS, SHOP_EMAIL } from "@/src/lib/constants";
+import { SITE_MOTTO, SITE_NAME, MESSENGER_URL, SHOP_ADDRESS, SHOP_EMAIL, SUPPORT_HOURS } from "@/src/lib/constants";
 import { OPEN_REPORT_EVENT } from "@/src/components/report/ReportButton";
 
 const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61588527085764";
@@ -20,14 +20,13 @@ const reassurance = [
   { icon: Truck, title: "Nationwide delivery", detail: "All 64 districts of Bangladesh" },
   { icon: Banknote, title: "Cash on delivery", detail: "Pay when your parcel arrives" },
   { icon: ShieldCheck, title: "Genuine products", detail: "Sourced direct from suppliers" },
-  { icon: Headphones, title: "Customer support", detail: "Every day, 10am – 8pm" },
+  { icon: Headphones, title: "Customer support", detail: SUPPORT_HOURS },
 ];
 
 const supportLinks = [
   { label: "Contact us", href: "/contact" },
   { label: "Shipping & returns", href: "/shipping-returns" },
   { label: "FAQ", href: "/faq" },
-  { label: "Size guide", href: "/size-guide" },
 ];
 
 const companyLinks = [
@@ -35,7 +34,7 @@ const companyLinks = [
   // Orders and their status are listed on the account page.
   { label: "Track your order", href: "/account" },
   { label: "Privacy policy", href: "/privacy-policy" },
-  { label: "Terms of service", href: "/privacy-policy" },
+  { label: "Terms of service", href: "/terms" },
 ];
 
 const linkClass = "link-draw inline-block py-1 text-sm text-brand-fg/75 hover:text-accent";

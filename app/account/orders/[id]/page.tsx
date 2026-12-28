@@ -112,7 +112,7 @@ export default function CustomerOrderDetailPage() {
             <Skeleton className="h-72 rounded-2xl" />
           </div>
         ) : error ? (
-          <EmptyState page title="This order did not load" description={error} actionLabel="Back to your account" actionHref="/account" />
+          <EmptyState page title="This order could not be loaded" description={error} actionLabel="Back to your account" actionHref="/account" />
         ) : order ? (
           <div className="space-y-6">
             <div className="flex flex-wrap items-end justify-between gap-4">

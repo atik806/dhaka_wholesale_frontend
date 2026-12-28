@@ -134,7 +134,7 @@ export default function CartPage() {
       <div className="min-h-[70vh] bg-canvas">
         <div className="container py-5 sm:py-8">
           <Breadcrumbs items={[{ label: "Cart" }]} />
-          <EmptyState drawing="bag" page title="Your cart is empty" description="Pick a few pieces and they will show up here, ready to order." actionLabel="Browse products" actionHref="/shop" />
+          <EmptyState drawing="bag" page title="Your cart is empty" description="Products you add to your cart will appear here." actionLabel="Browse products" actionHref="/shop" />
         </div>
       </div>
     );
@@ -173,14 +173,14 @@ export default function CartPage() {
           </ul>
 
           <section aria-label="Order summary" className="rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--line)] sm:p-6 lg:sticky lg:top-32">
-            <p className="mb-2.5 text-[15px] font-semibold text-fg">Where is it going?</p>
+            <p className="mb-2.5 text-[15px] font-semibold text-fg">Delivery area</p>
             <ZonePicker id="cart" zone={deliveryZone} onChange={setDeliveryZone} />
             <div className={cn("mt-6 transition-opacity duration-200", quoteLoading && "opacity-60")} aria-busy={quoteLoading}>
               <OrderTotals quote={orderSummary} zone={deliveryZone} />
             </div>
             {problem && <p role="alert" className="enter mt-4 break-words rounded-lg bg-danger-soft px-3.5 py-3 text-sm font-medium text-danger">{problem}</p>}
             <div className="mt-6 max-lg:hidden">{checkoutLink("Go to checkout", "h-14 w-full")}</div>
-            <p className="mt-4 flex items-center justify-center gap-2 text-sm text-muted"><ShieldCheck className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />Check the parcel first, then pay in cash</p>
+            <p className="mt-4 flex items-center justify-center gap-2 text-sm text-muted"><ShieldCheck className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />Check your parcel, then pay in cash</p>
             <AskOnWhatsApp className="mx-auto mt-3">Need help? Message us</AskOnWhatsApp>
           </section>
         </div>
