@@ -70,6 +70,11 @@ export function validatePromoBanner(promo: PromoBannerSettings): string | null {
   return null;
 }
 
+/** Whether a banner's button opens this shop's Offers page, so it announces the sale. */
+export function announcesSale(link: string): boolean {
+  return /^(https?:\/\/(www\.)?dhakawholesale\.com)?\/offers\/?([?#].*)?$/i.test(link.trim());
+}
+
 const BENGALI = /[ঀ-৿]/;
 
 /**

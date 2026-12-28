@@ -16,7 +16,7 @@ const settings = {
   enabled: true,
 };
 
-async function loadBanner(promo, now = "2026-10-21T10:00:00Z", saleEnabled = true) {
+async function loadBanner(promo, now = "2026-10-21T10:00:00Z", saleEnabled = true, saleKnown = true) {
   return loadComponentWithMocks(
     new URL("../src/components/home/PromoBanner.tsx", import.meta.url),
     {
@@ -28,12 +28,12 @@ async function loadBanner(promo, now = "2026-10-21T10:00:00Z", saleEnabled = tru
       swr: {
         __esModule: true,
         default: () => ({
-          data: {
+          data: saleKnown ? {
             title: "Flash sale overrides",
             enabled: saleEnabled,
             starts_at: "2026-10-21T00:00:00Z",
             ends_at: "2026-10-22T00:00:00Z",
-          },
+          } : undefined,
         }),
       },
       "lucide-react": { ArrowRight: "span" },
@@ -76,6 +76,22 @@ test("a banner that announces a finished sale hides itself", async () => {
   assert.equal(over.PromoBanner({}), null);
   const endedEarly = await loadBanner({ data: live }, "2026-10-21T10:00:00Z", false);
   assert.equal(endedEarly.PromoBanner({}), null);
+});
+
+test("an offer card shows only between the first and the last second of its sale", async () => {
+  const promo = { data: { ...settings, button_link: "/offers" } };
+  const shown = async (...args) => (await loadBanner(promo, ...args)).PromoBanner({}) !== null;
+  assert.equal(await shown("2026-10-20T23:59:59Z"), false, "before the start");
+  assert.equal(await shown("2026-10-21T00:00:00Z"), true, "at the start");
+  assert.equal(await shown("2026-10-21T23:59:59Z"), true, "in the last second");
+  assert.equal(await shown("2026-10-22T00:00:00Z"), false, "at the end");
+  assert.equal(await shown("2026-10-21T10:00:00Z", true, false), false, "while the sale is still loading");
+});
+
+test("every way of linking to the Offers page counts as announcing the sale", async () => {
+  const { announcesSale } = await loadTypeScriptModule(new URL("../src/lib/promo-banner.ts", import.meta.url));
+  for (const link of ["/offers", " /offers/ ", "/offers?ref=home", "https://dhakawholesale.com/offers", "https://www.dhakawholesale.com/offers/"]) assert.equal(announcesSale(link), true, link);
+  for (const link of ["/shop", "/offers-guide", "/shop/offers", "https://example.com/offers"]) assert.equal(announcesSale(link), false, link);
 });
 
 test("nothing saved means no banner, not an invented sale", async () => {

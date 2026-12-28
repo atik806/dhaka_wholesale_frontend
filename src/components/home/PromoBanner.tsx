@@ -9,19 +9,23 @@ import { Reveal } from "@/src/components/motion/Reveal";
 import { usePromoBanner } from "@/src/hooks/useApi";
 import { fetchFlashSale, type PromoBannerData } from "@/src/lib/api";
 import { OFFER_POLL_MS } from "@/src/lib/constants";
-import { getCountdownParts, getOfferStatus } from "@/src/lib/offers";
+import { getCountdownParts, getOfferStatus, type FlashSale } from "@/src/lib/offers";
 import { safePromoLink } from "@/src/lib/utils";
-import { normalizePromoBanner, saleEndBadge, type PromoBannerSettings } from "@/src/lib/promo-banner";
+import { announcesSale, normalizePromoBanner, saleEndBadge, type PromoBannerSettings } from "@/src/lib/promo-banner";
 
 interface PromoBannerProps {
   /** Server-rendered data so the banner paints instantly; SWR revalidates in the background. */
   fallbackData?: PromoBannerData | null;
+  /** The sale as the server last knew it, so a running offer shows without waiting for the API. */
+  fallbackSale?: FlashSale | null;
 }
 
 /** The current promotion as a big marigold coupon. */
-export function PromoBanner({ fallbackData }: PromoBannerProps) {
+export function PromoBanner({ fallbackData, fallbackSale }: PromoBannerProps) {
   const { data: fetched } = usePromoBanner(fallbackData);
   const { data: flashSale } = useSWR("/offers", () => fetchFlashSale(), {
+    fallbackData: fallbackSale ?? undefined,
+    revalidateOnMount: true,
     refreshInterval: OFFER_POLL_MS,
     revalidateOnFocus: true,
   });
@@ -36,7 +40,8 @@ export function PromoBanner({ fallbackData }: PromoBannerProps) {
   const promo = normalizePromoBanner(payload);
   // Offers may supply a countdown for an offers link. Saved banner content and
   // visibility always belong to Site Settings, even when a sale is configured.
-  const sale = promo.button_link === "/offers" ? flashSale : null;
+  const forSale = announcesSale(promo.button_link);
+  const sale = forSale ? flashSale : null;
   const hasSaleWindow = Boolean(
     sale?.enabled && sale.starts_at && sale.ends_at,
   );
@@ -49,12 +54,13 @@ export function PromoBanner({ fallbackData }: PromoBannerProps) {
     return () => window.clearInterval(timer);
   }, [hasSaleWindow]);
 
-  // Nothing saved, or the sale it announces is over: say nothing.
   if (!payload || !promo.enabled) return null;
-  const status = sale && now !== null ? getOfferStatus(sale, now) : null;
-  if (status === "ended" || (sale && !sale.enabled)) return null;
+  // An offer card exists only while its sale is known to be running: not before
+  // it starts, not from the second it ends, and not while the answer is loading.
+  const live = Boolean(sale && now !== null && getOfferStatus(sale, now) === "live");
+  if (forSale && !live) return null;
 
-  const countdown = sale && now !== null && status === "live" ? getCountdownParts(sale.ends_at, now) : null;
+  const countdown = live && sale && now !== null ? getCountdownParts(sale.ends_at, now) : null;
   // A live sale states its own end date, so the badge never goes stale when
   // the sale is extended in Offers.
   const badge =

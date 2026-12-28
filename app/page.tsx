@@ -68,7 +68,7 @@ const homeJsonLd = {
 export const revalidate = 3600;
 
 export default async function Home() {
-  const { featured, categories, promo, reviews } = await getHomeData();
+  const { featured, categories, promo, sale, reviews } = await getHomeData();
 
   return (
     <div className="bg-canvas">
@@ -78,7 +78,7 @@ export default async function Home() {
       <TrendingProducts fallbackData={featured} />
       <ColourStrand fallbackData={featured} />
       <ComboDeals compact />
-      <PromoBanner fallbackData={promo} />
+      <PromoBanner fallbackData={promo} fallbackSale={sale} />
       <CustomerReviews fallbackData={reviews} />
     </div>
   );

@@ -8,6 +8,7 @@ import type {
   PromoBannerData,
   RecentReview,
 } from "@/src/lib/api";
+import type { FlashSale } from "@/src/lib/offers";
 import type { Product, Category } from "@/src/types/product";
 import { STORE_DEPARTMENT_SLUG, storeCategories } from "@/src/lib/category-priority";
 
@@ -53,15 +54,17 @@ export interface HomeData {
   featured: Product[];
   categories: Category[];
   promo: PromoBannerData | null;
+  sale: FlashSale | null;
   reviews: RecentReview[];
 }
 
 /** Fetch every home-page section in parallel, once per PAGE_REVALIDATE window. */
 export async function getHomeData(): Promise<HomeData> {
-  const [featured, categories, promo, reviews, store] = await Promise.all([
+  const [featured, categories, promo, sale, reviews, store] = await Promise.all([
     getJson<ApiResponse<BackendProduct[]>>("/products/featured"),
     getJson<ApiResponse<BackendCategory[]>>("/categories"),
     getJson<ApiResponse<PromoBannerData>>("/site-settings/promo_banner"),
+    getJson<ApiResponse<FlashSale | null>>("/offers"),
     getJson<ApiResponse<RecentReview[]>>("/reviews/recent"),
     getJson<ApiResponse<BackendProduct[]>>(`/products?limit=100&category=${STORE_DEPARTMENT_SLUG}`),
   ]);
@@ -71,6 +74,7 @@ export async function getHomeData(): Promise<HomeData> {
     featured: onlyStoreProducts((featured?.data ?? []).map(mapProduct), (store?.data ?? []).map(mapProduct)).slice(0, 8),
     categories: storeCategories((categories?.data ?? []).map(mapCategory)).slice(0, 6),
     promo: promo?.data ?? null,
+    sale: sale?.data ?? null,
     reviews: onlyStoreReviews(reviews?.data ?? [], (store?.data ?? []).map(mapProduct)).slice(0, 6),
   };
 }
