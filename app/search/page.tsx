@@ -1,13 +1,13 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import { motion } from "framer-motion";
 import { useSearchParams, useRouter } from "next/navigation";
 import useSWR from "swr";
 import { Search, X } from "lucide-react";
 import { ProductGrid } from "@/src/components/product/ProductGrid";
 import { Breadcrumbs } from "@/src/components/ui/Breadcrumbs";
 import { Button } from "@/src/components/ui/Button";
+import { Drawing } from "@/src/components/ui/Drawing";
 import { EmptyState } from "@/src/components/ui/EmptyState";
 import { Input } from "@/src/components/ui/Input";
 import { ShopSkeleton } from "@/src/components/ui/Skeleton";
@@ -27,7 +27,7 @@ function SearchPage() {
   const query = searchParams.get("q") || "";
   const category = searchParams.get("category") || "";
 
-  const { data, isLoading } = useSWR(
+  const { data, isLoading, error, mutate } = useSWR(
     query
       ? `/search?q=${encodeURIComponent(query)}&category=${encodeURIComponent(category)}`
       : null,
@@ -45,23 +45,18 @@ function SearchPage() {
   const displayResults = query ? (data?.products ?? []) : [];
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="min-h-screen bg-canvas"
-    >
-      <div className="container py-6 sm:py-8">
+    <div className="min-h-screen bg-canvas">
+      <div className="container py-5 sm:py-8">
         <Breadcrumbs items={[{ label: "Search" }]} />
 
-        <header className="mb-5">
-          <h1 className="text-2xl font-bold font-serif text-fg sm:text-3xl">Search products</h1>
-          <p className="mt-1.5 text-sm text-muted">
-            Find products across every category in the store.
-          </p>
-        </header>
+        <h1 className="max-w-[24ch] text-4xl font-semibold leading-tight text-fg sm:text-5xl">
+          {query ? <>Results for &ldquo;{query}&rdquo;</> : "What are you looking for?"}
+        </h1>
+        <p aria-live="polite" className="tabular mt-1.5 text-[15px] text-muted">
+          {!query ? "Try a name or a type, such as claw clip." : loading ? "Searching" : error ? "" : `${displayResults.length} ${displayResults.length === 1 ? "product" : "products"}`}
+        </p>
 
-        <div className="mb-6 max-w-xl">
+        <div className="mb-8 mt-6 max-w-xl">
           <SearchQueryInput
             key={query}
             initialQuery={query}
@@ -72,43 +67,20 @@ function SearchPage() {
           />
         </div>
 
-        {query && (
-          <p className="mb-5 text-[13px] text-muted">
-            {loading
-              ? "Searching…"
-              : displayResults.length === 0
-              ? `No results for “${query}”`
-              : <>
-                  <span className="tabular font-semibold text-fg">{displayResults.length}</span>{" "}
-                  {displayResults.length === 1 ? "result" : "results"} for{" "}
-                  <span className="font-semibold text-fg">“{query}”</span>
-                </>}
-          </p>
-        )}
-
-        {loading && query ? (
+        {!query ? <Drawing name="search" className="mx-auto mt-16" /> : loading ? (
           <ProductGrid products={[]} loading />
-        ) : !loading && displayResults.length > 0 ? (
-          <ProductGrid products={displayResults} />
-        ) : !loading && query ? (
-          <EmptyState
-            icon={<Search className="h-7 w-7 text-subtle" />}
-            title="No results found"
-            description="Try different or fewer keywords, or browse our categories instead."
-            actionLabel="Browse products"
-            actionHref="/shop"
-          />
-        ) : !query ? (
-          <EmptyState
-            icon={<Search className="h-7 w-7 text-subtle" />}
-            title="Search our store"
-            description="Type above to find products across all categories."
-            actionLabel="Shop all"
-            actionHref="/shop"
-          />
-        ) : null}
+        ) : error ? (
+          <EmptyState title="Search did not answer" description="The connection dropped on the way. Please try again." actionLabel="Try again" onAction={() => void mutate()} />
+        ) : displayResults.length > 0 ? (
+          <>
+            <h2 className="sr-only">Products</h2>
+            <ProductGrid products={displayResults} />
+          </>
+        ) : (
+          <EmptyState drawing="search" title="Nothing matches that" description="Try a shorter word, or look through everything we have." actionLabel="See all products" actionHref="/shop" />
+        )}
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -135,7 +107,7 @@ function SearchQueryInput({
           aria-label="Search products"
           leadingIcon={<Search className="h-4 w-4" />}
           className={localQuery ? "pr-10" : undefined}
-          autoFocus
+          autoFocus={!initialQuery}
         />
         {localQuery && (
           <button

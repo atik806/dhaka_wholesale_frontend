@@ -6,7 +6,6 @@ import { createPortal } from "react-dom";
 import {
   Copy,
   ExternalLink,
-  History,
   Loader2,
   MessageCircle,
   PackageCheck,
@@ -18,6 +17,11 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/src/components/ui/Button";
+import { DataTable, type Column } from "@/src/components/admin/DataTable";
+import { StatusBadge } from "@/src/components/admin/StatusBadge";
+import { PageTitle, Panel, inputClass } from "@/src/components/admin/operations/shared";
+import { DrawnCheck } from "@/src/components/motion/DrawnCheck";
+import { CountUp } from "@/src/components/motion/RollingNumber";
 import { adminFetcher } from "@/src/lib/admin-api";
 import { createCheckoutKeyStore } from "@/src/lib/order-pricing";
 import { fetchProducts, fetchWhatsAppNumbers } from "@/src/lib/api";
@@ -67,9 +71,7 @@ const SHOP_BASE: Omit<ReceiptShop, "phones" | "whatsapp"> = {
   website: "dhakawholesale.com",
 };
 
-const input =
-  "w-full rounded-md border border-line-strong bg-surface px-3 py-2 text-sm text-fg placeholder:text-subtle outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/25";
-const label = "mb-1 block text-[12px] font-semibold text-fg";
+const label = "mb-1.5 block text-[13px] font-semibold text-fg";
 
 /** "8801712345678" → "01712-345678" */
 function localPhone(international: string) {
@@ -103,24 +105,9 @@ function Money({
         value={value === 0 ? "" : value}
         placeholder="0"
         onChange={(e) => onChange(Math.max(0, Number(e.target.value) || 0))}
-        className={`${input} pl-7 tabular-nums`}
+        className={`${inputClass} pl-7 tabular`}
       />
     </div>
-  );
-}
-
-function Card({ title, step, children, aside }: { title: string; step: number; children: React.ReactNode; aside?: React.ReactNode }) {
-  return (
-    <section className="rounded-xl border border-line bg-surface p-4 shadow-xs sm:p-5">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="flex items-center gap-2.5 text-[15px] font-bold text-fg">
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand text-[12px] text-brand-fg">{step}</span>
-          {title}
-        </h2>
-        {aside}
-      </div>
-      {children}
-    </section>
   );
 }
 
@@ -163,19 +150,19 @@ function CatalogueSearch({ onPick }: { onPick: (product: Product) => void }) {
 
   return (
     <div ref={box} className="relative">
-      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+      <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
       <input
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         onFocus={() => results.length && setOpen(true)}
-        placeholder="Search shop products to add…"
+        placeholder="Search shop products"
         aria-label="Search shop products"
-        className={`${input} pl-9`}
+        className="h-11 w-full rounded-full border border-line-strong bg-surface pl-11 pr-11 text-sm outline-none transition-colors placeholder:text-subtle focus:border-accent focus:ring-2 focus:ring-accent/25"
       />
-      {loading && query.trim().length >= 2 && <Loader2 className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted" />}
+      {loading && query.trim().length >= 2 && <Loader2 className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted" />}
       {open && query.trim().length >= 2 && !loading && (
-        <ul className="absolute z-20 mt-1 max-h-80 w-full overflow-auto rounded-lg border border-line bg-surface p-1 shadow-lg">
+        <ul className="enter absolute z-20 mt-2 max-h-80 w-full overflow-auto rounded-2xl bg-surface p-1.5 shadow-[0_0_0_1px_var(--line),0_22px_40px_-14px_hsl(var(--shadow-color)/0.3)] [animation-duration:.25s]">
           {results.length === 0 ? (
             <li className="px-3 py-3 text-sm text-muted">No product found. Use “Custom item” instead.</li>
           ) : (
@@ -189,14 +176,14 @@ function CatalogueSearch({ onPick }: { onPick: (product: Product) => void }) {
                     setResults([]);
                     setOpen(false);
                   }}
-                  className="flex w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-surface-2"
+                  className="flex w-full items-center gap-3 rounded-xl p-2 text-left transition-colors hover:bg-surface-2"
                 >
-                  <img src={safeImage(product.images)} alt="" className="h-10 w-10 shrink-0 rounded-md bg-surface-2 object-cover" />
+                  <img src={safeImage(product.images)} alt="" className="h-12 w-12 shrink-0 rounded-xl bg-surface-3 object-cover" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-fg">{product.name}</span>
-                    <span className="block text-[12px] text-muted">{product.category}</span>
+                    <span className="block text-[13px] text-muted">{product.category}</span>
                   </span>
-                  <span className="shrink-0 text-sm font-semibold tabular-nums text-fg">{formatPrice(product.price)}</span>
+                  <span className="shrink-0 text-sm font-semibold tabular text-fg">{formatPrice(product.price)}</span>
                 </button>
               </li>
             ))
@@ -237,30 +224,30 @@ function ItemRow({
   onRemove: () => void;
 }) {
   return (
-    <div className="rounded-lg border border-line bg-surface-2/40 p-3">
+    <div className="enter rounded-xl bg-surface-2 p-3 [animation-duration:.4s] sm:p-4">
       <div className="flex items-start gap-2">
-        <span className="mt-2 w-5 shrink-0 text-center text-[12px] font-semibold text-muted">{index + 1}</span>
+        <span className="tabular mt-3 w-5 shrink-0 text-center text-[13px] font-semibold text-muted">{index + 1}</span>
         <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr]">
           <input
             value={item.name}
             onChange={(e) => onChange({ name: e.target.value })}
             placeholder="Product name"
             aria-label={`Product ${index + 1} name`}
-            className={`${input} col-span-2 sm:col-span-1`}
+            className={`${inputClass} col-span-2 sm:col-span-1`}
           />
           <input
             value={item.variant}
             onChange={(e) => onChange({ variant: e.target.value })}
             placeholder={item.productId ? "Extra detail (optional)" : "Colour / size (optional)"}
             aria-label={`Product ${index + 1} ${item.productId ? "extra detail" : "colour or size"}`}
-            className={`${input} col-span-2 sm:col-span-1`}
+            className={`${inputClass} col-span-2 sm:col-span-1`}
           />
           {!!item.colors?.length && (
             <select
               value={item.color ?? ""}
               onChange={(e) => onChange({ color: e.target.value || undefined })}
               aria-label={`Product ${index + 1} colour`}
-              className={`${input} col-span-2 sm:col-span-1 ${item.color ? "" : "text-muted"}`}
+              className={`${inputClass} col-span-2 sm:col-span-1 ${item.color ? "" : "text-muted"}`}
             >
               <option value="">Choose colour…</option>
               {item.colors.map((c) => (
@@ -273,7 +260,7 @@ function ItemRow({
               value={item.size ?? ""}
               onChange={(e) => onChange({ size: e.target.value || undefined })}
               aria-label={`Product ${index + 1} size`}
-              className={`${input} col-span-2 sm:col-span-1 ${item.size ? "" : "text-muted"}`}
+              className={`${inputClass} col-span-2 sm:col-span-1 ${item.size ? "" : "text-muted"}`}
             >
               <option value="">Choose size…</option>
               {item.sizes.map((size) => (
@@ -282,7 +269,7 @@ function ItemRow({
             </select>
           )}
           <div className="flex items-center gap-1.5">
-            <span className="text-[12px] text-muted">Qty</span>
+            <span className="text-[13px] text-muted">Qty</span>
             <input
               type="number"
               min={1}
@@ -291,11 +278,11 @@ function ItemRow({
               value={item.quantity || ""}
               onChange={(e) => onChange({ quantity: Math.max(0, Math.floor(Number(e.target.value) || 0)) })}
               aria-label={`Product ${index + 1} quantity`}
-              className={`${input} tabular-nums`}
+              className={`${inputClass} tabular`}
             />
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="whitespace-nowrap text-[12px] text-muted">Price</span>
+            <span className="whitespace-nowrap text-[13px] text-muted">Price</span>
             <div className="flex-1">
               <Money value={item.unitPrice} onChange={(unitPrice) => onChange({ unitPrice })} ariaLabel={`Product ${index + 1} price`} />
             </div>
@@ -306,22 +293,22 @@ function ItemRow({
           onClick={onRemove}
           disabled={!canRemove}
           aria-label={`Remove product ${index + 1}`}
-          className="mt-1 rounded-md p-1.5 text-muted transition-colors hover:bg-danger/10 hover:text-danger disabled:invisible"
+          className="flex h-11 w-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-danger-soft hover:text-danger disabled:invisible"
         >
           <Trash2 className="h-4 w-4" />
         </button>
       </div>
-      <p className="mt-1.5 flex items-center justify-between gap-2 text-[12px] text-muted">
+      <p className="mt-3 flex items-center justify-between gap-2 pl-7 text-[13px] text-muted">
         <span
-          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-            item.productId ? "bg-success/10 text-success" : "bg-surface-2 text-muted"
+          className={`rounded-full px-2.5 py-1 text-xs font-semibold leading-none ${
+            item.productId ? "bg-success-soft text-success" : "bg-surface-3 text-muted"
           }`}
           title={item.productId ? "Stock is updated when saved as an order" : "Printed on the receipt only"}
         >
           {item.productId ? "Shop product" : "Custom item"}
         </span>
         <span>
-        Amount <span className="font-semibold tabular-nums text-fg">{formatPrice(lineAmount(item))}</span>
+        Amount <span className="font-semibold tabular text-fg">{formatPrice(lineAmount(item))}</span>
         </span>
       </p>
     </div>
@@ -483,38 +470,39 @@ export function ManualReceiptBuilder() {
   #dw-print-root .dw-receipt,#dw-print-root .dw-receipt *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }`;
 
+  const recentColumns: Column<ManualReceipt>[] = [
+    { key: "number", label: "Receipt", render: (saved) => <span className="font-mono text-[13px]">{saved.number}{saved.orderId && <StatusBadge status="paid" label="Order" className="ml-2 font-sans" />}</span> },
+    { key: "date", label: "Date", render: (saved) => <span className="whitespace-nowrap text-muted">{formatReceiptDate(saved.date)}</span> },
+    { key: "customer", label: "Customer", render: (saved) => <><span className="block font-semibold text-fg">{saved.customerName}</span><span className="tabular text-[13px] text-muted">{saved.phone}</span></> },
+    { key: "source", label: "Via", render: (saved) => <span className="text-muted">{RECEIPT_SOURCES[saved.source] ?? "Other"}</span> },
+    { key: "total", label: "Total", end: true, render: (saved) => <span className="tabular font-bold">{formatPrice(receiptTotals(saved).total)}</span> },
+    { key: "open", label: "", end: true, render: (saved) => <Button variant="outline" size="sm" onClick={() => openRecent(saved)}>Open</Button> },
+  ];
+
   return (
-    <div className="space-y-6">
+    <div>
       <style>{printCss}</style>
 
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-fg">Manual Receipt</h1>
-          <p className="mt-1 text-sm text-muted">
-            For orders taken by phone, Facebook, Messenger, WhatsApp or in person. Set any price, then print or send it.
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={handleNew}>
-          <RotateCcw className="h-4 w-4" /> New receipt
-        </Button>
-      </div>
+      <PageTitle title="Manual Receipt" description="For orders by phone, Messenger, WhatsApp or in person. Set any price, then print it or send it.">
+        <Button variant="outline" onClick={handleNew}><RotateCcw className="h-4 w-4" />New receipt</Button>
+      </PageTitle>
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,560px)]">
         {/* Form */}
-        <div className="space-y-5">
-          <Card step={1} title="Customer">
+        <div className="min-w-0 space-y-6">
+          <Panel title="Customer">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="r-name" className={label}>Name *</label>
-                <input id="r-name" value={receipt.customerName} onChange={(e) => set("customerName", e.target.value)} placeholder="Customer's name" className={input} autoComplete="off" />
+                <input id="r-name" value={receipt.customerName} onChange={(e) => set("customerName", e.target.value)} placeholder="Customer's name" className={inputClass} autoComplete="off" />
               </div>
               <div>
                 <label htmlFor="r-phone" className={label}>Mobile number *</label>
-                <input id="r-phone" type="tel" inputMode="tel" value={receipt.phone} onChange={(e) => set("phone", e.target.value)} placeholder="01XXXXXXXXX" className={`${input} tabular-nums`} autoComplete="off" />
+                <input id="r-phone" type="tel" inputMode="tel" value={receipt.phone} onChange={(e) => set("phone", e.target.value)} placeholder="01XXXXXXXXX" className={`${inputClass} tabular`} autoComplete="off" />
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="r-address" className={label}>Address / location {receipt.area !== "pickup" && "*"}</label>
-                <textarea id="r-address" rows={2} value={receipt.address} onChange={(e) => set("address", e.target.value)} placeholder="House, road, area, district" className={`${input} resize-y`} />
+                <textarea id="r-address" rows={2} value={receipt.address} onChange={(e) => set("address", e.target.value)} placeholder="House, road, area, district" className={`${inputClass} resize-y`} />
               </div>
               <div>
                 <label htmlFor="r-area" className={label}>Delivery</label>
@@ -525,7 +513,7 @@ export function ManualReceiptBuilder() {
                     const area = e.target.value as DeliveryArea;
                     setReceipt((r) => ({ ...r, area, delivery: AREA_CHARGE[area] }));
                   }}
-                  className={input}
+                  className={inputClass}
                 >
                   {Object.entries(DELIVERY_AREAS).map(([value, text]) => (
                     <option key={value} value={value}>{text} ({formatPrice(AREA_CHARGE[value as DeliveryArea])})</option>
@@ -542,10 +530,10 @@ export function ManualReceiptBuilder() {
                       role="radio"
                       aria-checked={receipt.source === value}
                       onClick={() => set("source", value as ReceiptSource)}
-                      className={`rounded-full border px-2.5 py-1 text-[12px] font-medium transition-colors ${
+                      className={`h-9 rounded-full px-3.5 text-[13px] font-semibold transition duration-200 active:scale-95 ${
                         receipt.source === value
-                          ? "border-brand bg-brand text-brand-fg"
-                          : "border-line-strong text-muted hover:border-brand hover:text-fg"
+                          ? "bg-picked text-picked-fg"
+                          : "bg-surface-3 text-muted hover:text-fg"
                       }`}
                     >
                       {text}
@@ -554,12 +542,11 @@ export function ManualReceiptBuilder() {
                 </div>
               </div>
             </div>
-          </Card>
+          </Panel>
 
-          <Card
-            step={2}
+          <Panel
             title="Products"
-            aside={
+            action={
               <Button variant="outline" size="sm" onClick={() => addItem(blankItem())}>
                 <Plus className="h-4 w-4" /> Custom item
               </Button>
@@ -570,8 +557,8 @@ export function ManualReceiptBuilder() {
                 addItem(shopItem(product))
               }
             />
-            <p className="mt-1.5 text-[12px] text-muted">Pick from the shop to fill the name and price, then change the price if you agreed another one.</p>
-            <div className="mt-3 space-y-2">
+            <p className="-mt-2 text-[13px] text-muted">Pick from the shop to fill the name and price, then change the price if you agreed another one.</p>
+            <div className="space-y-2.5">
               {receipt.items.map((item, index) => (
                 <ItemRow
                   key={item.id}
@@ -583,9 +570,9 @@ export function ManualReceiptBuilder() {
                 />
               ))}
             </div>
-          </Card>
+          </Panel>
 
-          <Card step={3} title="Charges & payment">
+          <Panel title="Money">
             <div className="grid gap-3 sm:grid-cols-3">
               <div>
                 <label htmlFor="r-delivery" className={label}>Delivery charge</label>
@@ -600,52 +587,48 @@ export function ManualReceiptBuilder() {
                 <Money id="r-advance" value={receipt.advance} onChange={(v) => set("advance", v)} />
               </div>
             </div>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-2 px-4 py-3 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 rounded-xl bg-surface-2 px-4 py-3.5 text-sm">
               <span className="text-muted">
-                Total <span className="ml-1 text-base font-bold tabular-nums text-fg">{formatPrice(totals.total)}</span>
+                Total <CountUp value={formatPrice(totals.total)} className="ml-1 text-xl font-bold text-fg" />
               </span>
               <span className="text-muted">
                 {totals.status === "paid" ? "Fully paid" : "Collect on delivery"}{" "}
-                <span className={`ml-1 text-base font-bold tabular-nums ${totals.status === "paid" ? "text-success" : "text-danger"}`}>
-                  {formatPrice(totals.due)}
-                </span>
+                <CountUp value={formatPrice(totals.due)} className={`ml-1 text-xl font-bold ${totals.status === "paid" ? "text-success" : "text-danger"}`} />
               </span>
-              <span className="rounded-full bg-surface px-2.5 py-0.5 text-[12px] font-semibold text-fg ring-1 ring-line">
-                {PAYMENT_LABELS[totals.status]}
-              </span>
+              <span className="rounded-full bg-surface-3 px-3 py-1.5 text-xs font-semibold leading-none text-fg">{PAYMENT_LABELS[totals.status]}</span>
             </div>
-          </Card>
+          </Panel>
 
-          <Card step={4} title="Receipt details">
+          <Panel title="On the receipt">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="r-number" className={label}>Receipt no.</label>
-                <input id="r-number" value={receipt.number} onChange={(e) => set("number", e.target.value)} className={`${input} tabular-nums`} />
+                <input id="r-number" value={receipt.number} onChange={(e) => set("number", e.target.value)} className={`${inputClass} tabular`} />
               </div>
               <div>
                 <label htmlFor="r-date" className={label}>Date</label>
-                <input id="r-date" type="date" value={receipt.date} onChange={(e) => set("date", e.target.value)} className={input} />
+                <input id="r-date" type="date" value={receipt.date} onChange={(e) => set("date", e.target.value)} className={inputClass} />
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="r-note" className={label}>Note on receipt (optional)</label>
-                <textarea id="r-note" rows={2} value={receipt.note} onChange={(e) => set("note", e.target.value)} placeholder="e.g. Deliver after 5 pm · Gift wrap" className={`${input} resize-y`} />
+                <textarea id="r-note" rows={2} value={receipt.note} onChange={(e) => set("note", e.target.value)} placeholder="e.g. Deliver after 5 pm · Gift wrap" className={`${inputClass} resize-y`} />
               </div>
             </div>
-          </Card>
+          </Panel>
 
           {alertList.length > 0 && (
-            <ul className="space-y-1 rounded-lg border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger" role="alert">
+            <ul className="enter space-y-1 rounded-lg bg-danger-soft px-4 py-3 text-sm font-medium text-danger" role="alert">
               {alertList.map((p) => (
-                <li key={p}>• {p}</li>
+                <li key={p}>{p}</li>
               ))}
             </ul>
           )}
         </div>
 
         {/* Preview + actions */}
-        <div className="space-y-3 xl:sticky xl:top-20">
+        <div className="min-w-0 space-y-4 xl:sticky xl:top-22">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex rounded-lg border border-line bg-surface p-0.5" role="radiogroup" aria-label="Paper size">
+            <div className="inline-flex gap-1 rounded-full bg-surface-3 p-1" role="radiogroup" aria-label="Paper size">
               {(["A5", "A4"] as Paper[]).map((size) => (
                 <button
                   key={size}
@@ -653,7 +636,7 @@ export function ManualReceiptBuilder() {
                   role="radio"
                   aria-checked={paper === size}
                   onClick={() => setPaper(size)}
-                  className={`rounded-md px-3 py-1 text-[12px] font-semibold transition-colors ${paper === size ? "bg-brand text-brand-fg" : "text-muted hover:text-fg"}`}
+                  className={`h-9 rounded-full px-4 text-[13px] font-semibold transition-colors duration-300 ${paper === size ? "bg-picked text-picked-fg" : "text-muted hover:text-fg"}`}
                 >
                   {size} paper
                 </button>
@@ -672,13 +655,13 @@ export function ManualReceiptBuilder() {
             </div>
           </div>
           {receipt.orderId ? (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-success/30 bg-success/10 px-4 py-3 text-sm" role="status">
+            <div className="flex flex-wrap items-center justify-between gap-3 enter rounded-2xl bg-success-soft px-5 py-4 text-sm" role="status">
               <span className="flex items-start gap-2 text-fg">
-                <PackageCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                <DrawnCheck className="h-5 w-5 shrink-0 text-success" />
                 <span>
                   <span className="font-semibold">Saved as order #{receipt.orderId.slice(0, 8).toUpperCase()}</span>
-                  <span className="block text-[12px] text-muted">
-                    It&apos;s in Orders, the dashboard and stock. Edits here only change the printed receipt.
+                  <span className="block text-[13px] text-muted">
+                    You find it in Orders, and stock went down. Changes here only change the paper.
                   </span>
                 </span>
               </span>
@@ -690,72 +673,46 @@ export function ManualReceiptBuilder() {
               </Link>
             </div>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface px-4 py-3">
-              <p className="text-[12px] text-muted">
-                Save it as an order to add it to Orders, the dashboard and reports, and take the items out of stock.
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-surface px-5 py-4 shadow-[0_0_0_1px_var(--line)]">
+              <p className="min-w-0 flex-1 basis-56 text-[13px] text-muted">
+                Save it as an order too, so it counts in Orders, reports and stock.
               </p>
               <Button size="sm" onClick={handleSaveOrder} loading={saving} disabled={saving}>
                 <PackageCheck className="h-4 w-4" /> Save as order
               </Button>
             </div>
           )}
-          <div className="rounded-xl bg-surface-2 p-3 ring-1 ring-line sm:p-4">
-            <ReceiptDocument receipt={receipt} shop={shop} className="mx-auto max-w-[560px] rounded-md shadow-lg ring-1 ring-black/5" />
+          <div className="rounded-2xl bg-surface-3 p-3 sm:p-5">
+            <ReceiptDocument receipt={receipt} shop={shop} className="mx-auto max-w-[560px] rounded-md shadow-lg max-sm:w-[540px] max-sm:[zoom:.6] max-[374px]:[zoom:.48]" />
           </div>
-          <p className="text-center text-[12px] text-muted">
+          <p className="text-center text-[13px] text-muted">
             To save a PDF, click Print and choose “Save as PDF”.
           </p>
         </div>
       </div>
 
       {recent.length > 0 && (
-        <section className="rounded-xl border border-line bg-surface p-4 shadow-xs sm:p-5">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="flex items-center gap-2 text-[15px] font-bold text-fg">
-              <History className="h-4 w-4 text-muted" /> Recent receipts <span className="text-[12px] font-normal text-muted">(this browser)</span>
-            </h2>
-            <button type="button" onClick={clearRecent} className="text-[12px] text-muted hover:text-danger">
-              Clear list
-            </button>
+        <section className="mt-10">
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h2 className="text-xl font-semibold text-fg">Recent receipts</h2>
+            <button type="button" onClick={clearRecent} className="link-draw text-sm font-semibold text-muted hover:text-danger">Clear list</button>
+            <p className="w-full text-sm text-muted">Kept in this browser only.</p>
           </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-line text-left text-[12px] text-muted">
-                  <th className="py-2 pr-3 font-medium">Receipt</th>
-                  <th className="py-2 pr-3 font-medium">Date</th>
-                  <th className="py-2 pr-3 font-medium">Customer</th>
-                  <th className="py-2 pr-3 font-medium">Via</th>
-                  <th className="py-2 pr-3 text-right font-medium">Total</th>
-                  <th className="py-2" />
-                </tr>
-              </thead>
-              <tbody>
-                {recent.map((saved) => (
-                  <tr key={saved.number} className="border-b border-line/60 last:border-0">
-                    <td className="py-2 pr-3 font-mono text-[12px]">
-                      {saved.number}
-                      {saved.orderId && (
-                        <span className="ml-2 rounded-full bg-success/10 px-1.5 py-0.5 font-sans text-[10px] font-semibold text-success">Order</span>
-                      )}
-                    </td>
-                    <td className="py-2 pr-3 whitespace-nowrap text-muted">{formatReceiptDate(saved.date)}</td>
-                    <td className="py-2 pr-3">
-                      <span className="font-medium text-fg">{saved.customerName}</span>
-                      <span className="block text-[12px] text-muted">{saved.phone}</span>
-                    </td>
-                    <td className="py-2 pr-3 text-muted">{RECEIPT_SOURCES[saved.source] ?? "—"}</td>
-                    <td className="py-2 pr-3 text-right font-semibold tabular-nums">{formatPrice(receiptTotals(saved).total)}</td>
-                    <td className="py-2 text-right">
-                      <Button variant="ghost" size="sm" onClick={() => openRecent(saved)}>
-                        Open
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <DataTable<ManualReceipt>
+            columns={recentColumns}
+            data={recent}
+            keyExtractor={(saved) => saved.number}
+            mobileCard={(saved) => (
+              <div className="flex items-center justify-between gap-4">
+                <div className="min-w-0">
+                  <p className="font-semibold text-fg">{saved.customerName}</p>
+                  <p className="tabular text-[13px] text-muted">{saved.phone}, {formatReceiptDate(saved.date)}</p>
+                  <p className="tabular mt-1 font-bold">{formatPrice(receiptTotals(saved).total)}{saved.orderId && <StatusBadge status="paid" label="Order" className="ml-2" />}</p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => openRecent(saved)}>Open</Button>
+              </div>
+            )}
+          />
         </section>
       )}
 

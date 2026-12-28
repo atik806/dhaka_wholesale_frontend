@@ -1,3 +1,4 @@
+import { ColourStrand } from "@/src/components/home/ColourStrand";
 import { HeroSection } from "@/src/components/home/HeroSection";
 import { FeaturedCategories } from "@/src/components/home/FeaturedCategories";
 import { TrendingProducts } from "@/src/components/home/TrendingProducts";
@@ -72,9 +73,10 @@ export default async function Home() {
   return (
     <div className="bg-canvas">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(homeJsonLd) }} />
-      <HeroSection />
+      <HeroSection fallbackData={featured} />
       <FeaturedCategories fallbackData={categories} />
       <TrendingProducts fallbackData={featured} />
+      <ColourStrand fallbackData={featured} />
       <ComboDeals compact />
       <PromoBanner fallbackData={promo} />
       <CustomerReviews fallbackData={reviews} />

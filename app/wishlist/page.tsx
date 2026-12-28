@@ -1,15 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Heart } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
 import type { Product } from "@/src/types/product";
 import { useCartStore } from "@/src/store/useCartStore";
 import { ProductCard } from "@/src/components/product/ProductCard";
 import { Breadcrumbs } from "@/src/components/ui/Breadcrumbs";
 import { EmptyState } from "@/src/components/ui/EmptyState";
-import { Card } from "@/src/components/ui/Card";
 import { ProductCardSkeleton } from "@/src/components/ui/Skeleton";
 import { fetchProducts } from "@/src/lib/api";
 
@@ -35,85 +33,41 @@ export default function WishlistPage() {
     return () => { active = false; controller.abort(); };
   }, [wishlistIds]);
 
-  if (wishlistIds.length === 0) {
-    return (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="bg-canvas min-h-[70vh]"
-      >
-        <div className="container py-6 sm:py-8">
-          <Breadcrumbs items={[{ label: "Wishlist" }]} />
-          <h1 className="text-2xl sm:text-3xl font-bold font-serif mb-5">My wishlist</h1>
-          <Card>
-            <EmptyState
-              icon={<Heart className="w-7 h-7 text-subtle" />}
-              title="Your wishlist is empty"
-              description="Tap the heart icon on any product to save it here and come back to it later."
-              actionLabel="Explore products"
-              actionHref="/shop"
-            />
-          </Card>
-        </div>
-      </motion.div>
-    );
-  }
+  // Un-hearting a card removes it at once, before the list is fetched again.
+  const shown = wishlistProducts.filter((product) => wishlistIds.includes(product.id));
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="bg-canvas min-h-screen"
-    >
-      <div className="container py-6 sm:py-8">
+    <div className="min-h-[70vh] bg-canvas">
+      <div className="container py-5 sm:py-8">
         <Breadcrumbs items={[{ label: "Wishlist" }]} />
-
-        <div className="flex flex-wrap items-end justify-between gap-3 mb-5 sm:mb-6">
-          <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-bold font-serif">My wishlist</h1>
-            <p className="text-[13px] text-muted mt-1">
-              {loading ? (
-                "Loading your saved items…"
-              ) : (
-                <>
-                  <span className="tabular">{wishlistProducts.length}</span>{" "}
-                  {wishlistProducts.length === 1 ? "item" : "items"} saved
-                </>
-              )}
-            </p>
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-4xl font-semibold leading-tight text-fg sm:text-5xl">Wishlist</h1>
+            {wishlistIds.length > 0 && <p aria-live="polite" className="tabular mt-1.5 text-[15px] text-muted">{wishlistIds.length} {wishlistIds.length === 1 ? "piece" : "pieces"} saved</p>}
           </div>
-          <Link
-            href="/shop"
-            className="text-[13px] font-semibold text-link hover:text-link-hover underline underline-offset-4 shrink-0"
-          >
-            Continue shopping
-          </Link>
+          {wishlistIds.length > 0 && <Link href="/shop" className="link-draw pb-0.5 text-sm font-semibold text-link">Keep shopping</Link>}
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
-          {loading
-            ? Array.from({ length: Math.min(wishlistIds.length, 8) }).map((_, i) => (
-                <ProductCardSkeleton key={i} />
-              ))
-            : wishlistProducts.map((product, i) => (
-                <ProductCard key={product.id} product={product} index={i} />
-              ))}
-        </div>
-
-        {!loading && wishlistProducts.length === 0 && (
-          <Card className="mt-2">
-            <EmptyState
-              icon={<Heart className="w-7 h-7 text-subtle" />}
-              title="Saved items are unavailable"
-              description="The products on your wishlist could not be loaded right now. They may have been removed from the catalog."
-              actionLabel="Explore products"
-              actionHref="/shop"
-            />
-          </Card>
+        {wishlistIds.length === 0 ? (
+          <EmptyState drawing="heart" title="Nothing saved yet" description="Tap the heart on any product and it waits for you here." actionLabel="Find something you like" actionHref="/shop" />
+        ) : !loading && shown.length === 0 ? (
+          <EmptyState drawing="heart" title="Your saved items did not load" description="They may have sold out for good. Please try again in a moment." actionLabel="Go to the shop" actionHref="/shop" />
+        ) : (
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+            {loading ? (
+              Array.from({ length: Math.min(wishlistIds.length, 8) }).map((_, i) => <ProductCardSkeleton key={i} />)
+            ) : (
+              <AnimatePresence mode="popLayout" initial={false}>
+                {shown.map((product, i) => (
+                  <motion.div key={product.id} exit={{ opacity: 0, scale: 0.85 }} transition={{ duration: 0.25 }}>
+                    <ProductCard product={product} index={i} />
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            )}
+          </div>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 }

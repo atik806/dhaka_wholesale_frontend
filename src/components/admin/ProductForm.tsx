@@ -1,11 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { Save, Loader2, Plus, Trash2, ImageOff } from "lucide-react";
+import { useRef, useState } from "react";
+import Link from "next/link";
+import { Plus, Trash2 } from "lucide-react";
 import Image from "@/src/components/ui/Image";
-import type { Category, ProductColor } from "@/src/types/product";
+import type { Category, Product, ProductColor } from "@/src/types/product";
 import { Button } from "@/src/components/ui/Button";
 import { ImageUpload } from "@/src/components/admin/ImageUpload";
+import { CheckTile, Field, Panel, inputClass } from "@/src/components/admin/operations/shared";
+import { ProductCard } from "@/src/components/product/ProductCard";
+import { nudge } from "@/src/lib/motion";
+import { cn } from "@/src/lib/utils";
 import {
   STOCK_STATUS_LABELS,
   parseStockQuantity,
@@ -58,16 +63,17 @@ export function ProductForm({
     is_featured: initialValues?.is_featured ?? false,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const formRef = useRef<HTMLFormElement>(null);
 
   const validate = (): boolean => {
     const errs: Record<string, string> = {};
-    if (!form.name.trim()) errs.name = "Name is required";
-    if (!form.description.trim()) errs.description = "Description is required";
+    if (!form.name.trim()) errs.name = "Give the product a name";
+    if (!form.description.trim()) errs.description = "Write a short description";
     else if (form.description.trim().length < 10)
-      errs.description = "Description must be at least 10 characters";
+      errs.description = "Write at least 10 letters";
     if (form.price === "" || Number(form.price) <= 0)
-      errs.price = "Price must be greater than 0";
-    if (!form.category_id) errs.category_id = "Category is required";
+      errs.price = "Enter a price above 0";
+    if (!form.category_id) errs.category_id = "Choose a category";
     const quantity = parseStockQuantity(form.stock_quantity);
     if (typeof quantity === "string") errs.stock_quantity = quantity;
     const parsedImages = form.images
@@ -75,7 +81,7 @@ export function ProductForm({
       .map((s) => s.trim())
       .filter(Boolean);
     if (parsedImages.length === 0)
-      errs.images = "At least one product image is required";
+      errs.images = "Add at least one photo";
     if (form.colors.some((c) => !c.name.trim()))
       errs.colors = "Every colour needs a name";
     else if (
@@ -84,7 +90,14 @@ export function ProductForm({
     )
       errs.colors = "Colour names must be different";
     setErrors(errs);
-    return Object.keys(errs).length === 0;
+    if (Object.keys(errs).length === 0) return true;
+    // Bring the first problem into view once it is marked.
+    requestAnimationFrame(() => {
+      const first = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+      nudge(first ?? null);
+      first?.focus({ preventScroll: true });
+    });
+    return false;
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -107,228 +120,112 @@ export function ProductForm({
     }
   };
 
-  const inputClass = (field: string) =>
-    `w-full rounded-xl border px-4 py-2.5 text-sm outline-none transition-all bg-surface text-fg placeholder:text-muted dark:placeholder:text-zinc-500 ${
-      errors[field]
-        ? "border-red-400 dark:border-red-500"
-        : "border-line focus:ring-2 focus:ring-accent/30 focus:border-accent"
-    }`;
-
-  const labelClass = "block text-sm font-medium mb-1.5";
+  const photos = form.images.split(",").map((s) => s.trim()).filter(Boolean);
+  const list = (text: string) => text.split(",").map((s) => s.trim()).filter(Boolean);
+  const quantity = parseStockQuantity(form.stock_quantity);
+  const price = Number(form.price) || 0;
+  const oldPrice = Number(form.original_price) || 0;
+  const saving = oldPrice > price && price > 0 ? Math.round((1 - price / oldPrice) * 100) : 0;
+  const preview: Product = {
+    id: "preview",
+    slug: "",
+    name: form.name || "Product name",
+    category: "",
+    price,
+    originalPrice: saving > 0 ? oldPrice : undefined,
+    images: photos,
+    rating: 0,
+    reviewCount: 0,
+    stock: typeof quantity === "number" ? stockStatusFor(quantity) : "in-stock",
+    description: "",
+    tags: [],
+    variants: { colors: form.colors.filter((c) => c.name) },
+    isNew: form.is_new,
+    createdAt: "",
+  };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label className={labelClass}>Name *</label>
-          <input
-            type="text"
-            value={form.name}
-            onChange={(e) => update("name", e.target.value)}
-            placeholder="Product name"
-            className={inputClass("name")}
-          />
-          {errors.name && (
-            <p className="text-xs text-red-500 mt-1">{errors.name}</p>
-          )}
+    <form ref={formRef} onSubmit={handleSubmit} noValidate>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
+        <div className="min-w-0 space-y-6">
+          <Panel title="Photos" description="The cover is what shoppers see first in the shop.">
+            <div tabIndex={-1} aria-invalid={errors.images ? true : undefined} className="outline-none">
+              <ImageUpload value={photos} onChange={(urls) => update("images", urls.join(", "))} />
+              {errors.images && <p role="alert" className="mt-2 text-sm font-medium text-danger">{errors.images}</p>}
+            </div>
+          </Panel>
+
+          <Panel title="Name and price">
+            <Field label="Product name" error={errors.name}>
+              <input type="text" value={form.name} onChange={(e) => update("name", e.target.value)} placeholder="Crystal Floral Hair Claw Clip" className={inputClass} />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Price (৳)" error={errors.price}>
+                <input type="number" inputMode="decimal" step="0.01" min="0" value={form.price} onChange={(e) => update("price", e.target.value ? Number(e.target.value) : "")} placeholder="0" className={cn(inputClass, "tabular")} />
+              </Field>
+              <Field label="Old price (৳), optional" hint={saving > 0 ? `Shoppers see ${saving}% off.` : oldPrice > 0 ? "Must be higher than the price to show a discount." : "Shown crossed out next to the price."}>
+                <input type="number" inputMode="decimal" step="0.01" min="0" value={form.original_price} onChange={(e) => update("original_price", e.target.value ? Number(e.target.value) : "")} placeholder="0" className={cn(inputClass, "tabular")} />
+              </Field>
+            </div>
+            <Field label="Description" error={errors.description} hint={`${form.description.trim().length} letters. Say what it is made of, how big it is and what comes in the box.`}>
+              <textarea value={form.description} onChange={(e) => update("description", e.target.value)} rows={5} className={inputClass} />
+            </Field>
+          </Panel>
+
+          <Panel title="Colours and sizes">
+            <ColorsEditor colors={form.colors} images={photos} onChange={(colors) => update("colors", colors)} error={errors.colors} />
+            <Field label="Sizes, with a comma between them" hint={list(form.sizes).length ? <Chips items={list(form.sizes)} /> : "Leave this empty when there is only one size."}>
+              <input type="text" value={form.sizes} onChange={(e) => update("sizes", e.target.value)} placeholder="S, M, L" className={inputClass} />
+            </Field>
+          </Panel>
         </div>
-        <div>
-          <label className={labelClass}>Price *</label>
-          <input
-            type="number"
-            step="0.01"
-            min="0"
-            value={form.price}
-            onChange={(e) =>
-              update("price", e.target.value ? Number(e.target.value) : "")
-            }
-            placeholder="0.00"
-            className={inputClass("price")}
-          />
-          {errors.price && (
-            <p className="text-xs text-red-500 mt-1">{errors.price}</p>
-          )}
-        </div>
+
+        <aside className="min-w-0 space-y-6 xl:sticky xl:top-22">
+          <Panel title="In the shop">
+            <Field label="Category" error={errors.category_id}>
+              <select value={form.category_id} onChange={(e) => update("category_id", e.target.value)} className={inputClass}>
+                <option value="">Choose one</option>
+                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </Field>
+            <Field
+              label="Units in stock"
+              error={errors.stock_quantity}
+              hint={mode === "edit" ? <>Change stock in <Link href="/admin/inventory" className="font-semibold text-link hover:underline">Inventory</Link>, so the reason is kept.</> : typeof quantity === "number" ? `Shoppers see: ${STOCK_STATUS_LABELS[stockStatusFor(quantity)]}` : "Orders lower this number by themselves."}
+            >
+              <input disabled={mode === "edit"} type="number" step="1" min="0" inputMode="numeric" value={form.stock_quantity} onChange={(e) => update("stock_quantity", e.target.value === "" ? "" : Number(e.target.value))} placeholder="0" className={cn(inputClass, "tabular")} />
+            </Field>
+            <div className="space-y-2.5">
+              <CheckTile label="New arrival" description="Gets a New badge." checked={form.is_new} onChange={(e) => update("is_new", e.target.checked)} />
+              <CheckTile label="Featured" description="Shown on the homepage." checked={form.is_featured} onChange={(e) => update("is_featured", e.target.checked)} />
+            </div>
+            <Field label="Search words, with a comma between them" hint={list(form.tags).length ? <Chips items={list(form.tags)} /> : "Other names people may type."}>
+              <input type="text" value={form.tags} onChange={(e) => update("tags", e.target.value)} placeholder="claw, jaw clip, gift" className={inputClass} />
+            </Field>
+          </Panel>
+          <Panel title="Preview" className="max-xl:hidden">
+            <div inert className="mx-auto w-56"><ProductCard product={preview} /></div>
+          </Panel>
+        </aside>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label className={labelClass}>Category *</label>
-          <select
-            value={form.category_id}
-            onChange={(e) => update("category_id", e.target.value)}
-            className={inputClass("category_id")}
-          >
-            <option value="">Select category</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-          {errors.category_id && (
-            <p className="text-xs text-red-500 mt-1">{errors.category_id}</p>
-          )}
-        </div>
-        <div>
-          <label htmlFor="stock_quantity" className={labelClass}>
-            Units in stock *
-          </label>
-          <input
-            id="stock_quantity"
-            disabled={mode === "edit"}
-            type="number"
-            step="1"
-            min="0"
-            inputMode="numeric"
-            value={form.stock_quantity}
-            onChange={(e) =>
-              update(
-                "stock_quantity",
-                e.target.value === "" ? "" : Number(e.target.value),
-              )
-            }
-            placeholder="0"
-            aria-describedby="stock_quantity_hint"
-            className={inputClass("stock_quantity")}
-          />
-          {errors.stock_quantity ? (
-            <p className="text-xs text-red-500 mt-1">{errors.stock_quantity}</p>
-          ) : (
-            <p id="stock_quantity_hint" className="text-xs text-muted mt-1">
-              {mode === "edit"
-                ? "Use Inventory to adjust stock with a reason."
-                : typeof parseStockQuantity(form.stock_quantity) === "number"
-                  ? `Shown to customers as: ${STOCK_STATUS_LABELS[stockStatusFor(Number(form.stock_quantity))]}`
-                  : "Orders reduce this count automatically; cancellations add it back."}
-            </p>
-          )}
-        </div>
-      </div>
-
-      <div>
-        <label className={labelClass}>Original Price (optional)</label>
-        <input
-          type="number"
-          step="0.01"
-          min="0"
-          value={form.original_price}
-          onChange={(e) =>
-            update(
-              "original_price",
-              e.target.value ? Number(e.target.value) : "",
-            )
-          }
-          placeholder="0.00"
-          className={inputClass("original_price")}
-        />
-      </div>
-
-      <div>
-        <label className={labelClass}>Description *</label>
-        <textarea
-          value={form.description}
-          onChange={(e) => update("description", e.target.value)}
-          placeholder="Product description"
-          rows={4}
-          className={inputClass("description")}
-        />
-        {errors.description && (
-          <p className="text-xs text-red-500 mt-1">{errors.description}</p>
-        )}
-      </div>
-
-      <div>
-        <label className={labelClass}>Product Images *</label>
-        <ImageUpload
-          value={
-            form.images
-              ? form.images
-                  .split(",")
-                  .map((s) => s.trim())
-                  .filter(Boolean)
-              : []
-          }
-          onChange={(urls) => update("images", urls.join(", "))}
-        />
-        {errors.images && (
-          <p className="text-xs text-red-500 mt-1">{errors.images}</p>
-        )}
-      </div>
-
-      <div>
-        <label className={labelClass}>Tags (comma-separated)</label>
-        <input
-          type="text"
-          value={form.tags}
-          onChange={(e) => update("tags", e.target.value)}
-          placeholder="tag1, tag2, tag3"
-          className={inputClass("tags")}
-        />
-      </div>
-
-      <div>
-        <label className={labelClass}>Sizes (comma-separated)</label>
-        <input
-          type="text"
-          value={form.sizes}
-          onChange={(e) => update("sizes", e.target.value)}
-          placeholder="S, M, L, XL"
-          className={inputClass("sizes")}
-        />
-      </div>
-
-      <ColorsEditor
-        colors={form.colors}
-        images={form.images
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean)}
-        onChange={(colors) => update("colors", colors)}
-        error={errors.colors}
-        inputClass={inputClass("colors")}
-        labelClass={labelClass}
-      />
-
-      <div className="flex items-center gap-6">
-        <label className="flex items-center gap-2 text-sm cursor-pointer">
-          <input
-            type="checkbox"
-            checked={form.is_new}
-            onChange={(e) => update("is_new", e.target.checked)}
-            className="w-4 h-4 rounded border-line-strong text-link focus:ring-accent/30"
-          />
-          New Arrival
-        </label>
-        <label className="flex items-center gap-2 text-sm cursor-pointer">
-          <input
-            type="checkbox"
-            checked={form.is_featured}
-            onChange={(e) => update("is_featured", e.target.checked)}
-            className="w-4 h-4 rounded border-line-strong text-link focus:ring-accent/30"
-          />
-          Featured
-        </label>
-      </div>
-
-      <div className="flex justify-end pt-4 border-t border-line">
-        <Button type="submit" disabled={loading}>
-          {loading ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              {mode === "create" ? "Creating..." : "Saving..."}
-            </>
-          ) : (
-            <>
-              <Save className="w-4 h-4" />
-              {mode === "create" ? "Create Product" : "Save Changes"}
-            </>
-          )}
+      <div className="sticky bottom-0 z-20 -mx-4 mt-6 flex items-center justify-between gap-4 border-t border-line bg-canvas px-4 py-3 sm:-mx-6 sm:px-6">
+        <p role="status" className="min-w-0 truncate text-sm font-medium text-danger">
+          {Object.keys(errors).length > 0 && (Object.keys(errors).length === 1 ? "One thing needs a look" : `${Object.keys(errors).length} things need a look`)}
+        </p>
+        <Button type="submit" loading={loading} className="sheen">
+          {loading ? (mode === "create" ? "Adding" : "Saving") : mode === "create" ? "Add to the shop" : "Save changes"}
         </Button>
       </div>
     </form>
   );
 }
+
+const Chips = ({ items }: { items: string[] }) => (
+  <span className="flex flex-wrap gap-1.5 pt-0.5">
+    {items.map((item, i) => <span key={item + i} className="pop rounded-full bg-surface-3 px-3 py-1 text-[13px] font-semibold text-fg">{item}</span>)}
+  </span>
+);
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -341,130 +238,86 @@ function ColorsEditor({
   images,
   onChange,
   error,
-  inputClass,
-  labelClass,
 }: {
   colors: ProductColor[];
   images: string[];
   onChange: (colors: ProductColor[]) => void;
   error?: string;
-  inputClass: string;
-  labelClass: string;
 }) {
   const set = (i: number, patch: Partial<ProductColor>) =>
     onChange(colors.map((c, j) => (j === i ? { ...c, ...patch } : c)));
 
   return (
-    <div>
-      <div className="mb-1.5 flex items-center justify-between gap-3">
-        <label className={labelClass + " mb-0"}>Colours</label>
-        <button
-          type="button"
-          onClick={() => onChange([...colors, { name: "", hex: "#000000" }])}
-          className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-link hover:bg-surface-2"
-        >
+    <div tabIndex={-1} aria-invalid={error ? true : undefined} className="outline-none">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="min-w-0 flex-1 basis-64 text-sm text-muted">
+          {colors.length === 0 ? "No colours yet, so shoppers order without choosing one." : "Shoppers must pick one of these. Tapping a colour shows its photo."}
+        </p>
+        <Button type="button" variant="outline" size="sm" onClick={() => onChange([...colors, { name: "", hex: "#d98a8a" }])}>
           <Plus className="h-4 w-4" />
           Add colour
-        </button>
+        </Button>
       </div>
-      <p className="mb-3 text-xs text-muted">
-        Customers must choose one of these when ordering. Pick the photo that
-        shows each colour; the product page switches to it when the colour is
-        tapped.
-      </p>
 
-      {colors.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-line px-4 py-3 text-sm text-muted">
-          No colours. Customers order this product without choosing one.
-        </p>
-      ) : (
-        <ul className="space-y-3">
-          {colors.map((color, i) => {
-            const missingPhoto = color.image && !images.includes(color.image);
-            return (
-              <li
-                key={i}
-                className="rounded-xl border border-line bg-surface p-3"
-              >
-                <div className="flex items-center gap-2">
+      <ul className={colors.length ? "mt-3 divide-y divide-line border-y border-line" : ""}>
+        {colors.map((color, i) => {
+          const missingPhoto = color.image && !images.includes(color.image);
+          const label = color.name || `colour ${i + 1}`;
+          return (
+            <li key={i} className="enter py-4 [animation-duration:.4s]">
+              <div className="flex items-center gap-3">
+                <label className="relative h-11 w-11 shrink-0 cursor-pointer rounded-full shadow-[0_0_0_1px_var(--line-strong)] transition-transform duration-300 ease-swing hover:scale-110 has-focus-visible:outline-2 has-focus-visible:outline-accent" style={{ background: HEX.test(color.hex) ? color.hex : "#000000" }}>
                   <input
                     type="color"
                     value={HEX.test(color.hex) ? color.hex : "#000000"}
                     onChange={(e) => set(i, { hex: e.target.value })}
-                    aria-label={`Swatch colour for ${color.name || `colour ${i + 1}`}`}
-                    className="h-10 w-10 shrink-0 cursor-pointer rounded-lg border border-line bg-surface p-0.5"
+                    aria-label={`Swatch for ${label}`}
+                    className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                   />
-                  <input
-                    type="text"
-                    value={color.name}
-                    onChange={(e) => set(i, { name: e.target.value })}
-                    placeholder="Colour name, e.g. Purple"
-                    aria-label={`Name of colour ${i + 1}`}
-                    className={inputClass}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => onChange(colors.filter((_, j) => j !== i))}
-                    aria-label={`Remove ${color.name || `colour ${i + 1}`}`}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-danger-soft hover:text-danger"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
+                </label>
+                <input
+                  type="text"
+                  value={color.name}
+                  onChange={(e) => set(i, { name: e.target.value })}
+                  placeholder="Colour name, e.g. Purple"
+                  aria-label={`Name of colour ${i + 1}`}
+                  aria-invalid={error && !color.name.trim() ? true : undefined}
+                  className={inputClass}
+                />
+                <button
+                  type="button"
+                  onClick={() => onChange(colors.filter((_, j) => j !== i))}
+                  aria-label={`Remove ${label}`}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-danger-soft hover:text-danger"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
 
-                <div className="mt-3">
-                  <p className="mb-1.5 text-xs font-medium text-muted">
-                    Photo for this colour
-                    {missingPhoto && (
-                      <span className="ml-1 text-danger">
-                        (its photo was removed; pick another)
-                      </span>
-                    )}
-                  </p>
-                  <div className="flex flex-wrap gap-2">
+              {images.length > 0 && (
+                <div role="group" aria-label={`Photo for ${label}`} className="mt-3 flex flex-wrap items-center gap-2 sm:pl-14">
+                  {images.map((url, n) => (
                     <button
+                      key={url}
                       type="button"
-                      onClick={() => set(i, { image: undefined })}
-                      aria-pressed={!color.image}
-                      title="No photo"
-                      className={`flex h-14 w-14 items-center justify-center rounded-lg border-2 text-muted ${
-                        !color.image
-                          ? "border-accent"
-                          : "border-line hover:border-line-strong"
-                      }`}
+                      onClick={() => set(i, { image: color.image === url ? undefined : url })}
+                      aria-pressed={color.image === url}
+                      aria-label={`Use photo ${n + 1}`}
+                      className={cn("relative h-14 w-12 overflow-hidden rounded-lg bg-surface-2 transition duration-200 ease-soft", color.image === url ? "shadow-[0_0_0_2px_var(--surface),0_0_0_4px_var(--accent)]" : "opacity-60 hover:opacity-100")}
                     >
-                      <ImageOff className="h-4 w-4" />
+                      <Image src={url} alt="" fill sizes="56px" className="object-cover" />
                     </button>
-                    {images.map((url, n) => (
-                      <button
-                        key={url}
-                        type="button"
-                        onClick={() => set(i, { image: url })}
-                        aria-pressed={color.image === url}
-                        aria-label={`Use photo ${n + 1}`}
-                        className={`relative h-14 w-14 overflow-hidden rounded-lg border-2 bg-surface-2 ${
-                          color.image === url
-                            ? "border-accent ring-2 ring-accent/30"
-                            : "border-line hover:border-line-strong"
-                        }`}
-                      >
-                        <Image
-                          src={url}
-                          alt=""
-                          fill
-                          sizes="56px"
-                          className="object-cover"
-                        />
-                      </button>
-                    ))}
-                  </div>
+                  ))}
+                  <span className={cn("ml-1 text-[13px]", missingPhoto ? "font-medium text-danger" : "text-muted")}>
+                    {missingPhoto ? "Its photo was removed, pick another" : color.image ? "" : "Tap the photo that shows it"}
+                  </span>
                 </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-      {error && <p className="text-xs text-red-500 mt-1">{error}</p>}
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {error && <p role="alert" className="mt-2 text-sm font-medium text-danger">{error}</p>}
     </div>
   );
 }

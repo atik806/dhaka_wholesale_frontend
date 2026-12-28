@@ -16,13 +16,13 @@ const settings = {
   enabled: true,
 };
 
-async function loadBanner(promo) {
+async function loadBanner(promo, now = "2026-10-21T10:00:00Z", saleEnabled = true) {
   return loadComponentWithMocks(
     new URL("../src/components/home/PromoBanner.tsx", import.meta.url),
     {
       "react/jsx-runtime": require("react/jsx-runtime"),
       react: {
-        useState: () => [Date.parse("2026-10-21T10:00:00Z"), () => {}],
+        useState: () => [Date.parse(now), () => {}],
         useEffect: () => {},
       },
       swr: {
@@ -30,15 +30,16 @@ async function loadBanner(promo) {
         default: () => ({
           data: {
             title: "Flash sale overrides",
-            enabled: true,
+            enabled: saleEnabled,
             starts_at: "2026-10-21T00:00:00Z",
             ends_at: "2026-10-22T00:00:00Z",
           },
         }),
       },
-      "lucide-react": { ArrowRight: "span", Sparkles: "span" },
+      "lucide-react": { ArrowRight: "span" },
+      "@/src/components/motion/RollingNumber": { RollingNumber: "span" },
+      "@/src/components/motion/Reveal": { Reveal: "div" },
       "next/link": "a",
-      "@/src/components/ui/Button": { buttonClasses: () => "button" },
       "@/src/hooks/useApi": { usePromoBanner: () => ({ data: promo }) },
       "@/src/lib/constants": { OFFER_POLL_MS: 60000 },
       "@/src/lib/api": { fetchFlashSale: async () => null },
@@ -64,6 +65,21 @@ test("turning off the promo banner hides it even when a flash sale exists", asyn
   const { PromoBanner } = await loadBanner({
     data: { ...settings, enabled: false },
   });
+  assert.equal(PromoBanner({}), null);
+});
+
+test("a banner that announces a finished sale hides itself", async () => {
+  const live = { ...settings, button_link: "/offers" };
+  const { PromoBanner } = await loadBanner({ data: live });
+  assert.match(JSON.stringify(PromoBanner({})), /Our custom promotion/);
+  const over = await loadBanner({ data: live }, "2026-10-23T10:00:00Z");
+  assert.equal(over.PromoBanner({}), null);
+  const endedEarly = await loadBanner({ data: live }, "2026-10-21T10:00:00Z", false);
+  assert.equal(endedEarly.PromoBanner({}), null);
+});
+
+test("nothing saved means no banner, not an invented sale", async () => {
+  const { PromoBanner } = await loadBanner(null);
   assert.equal(PromoBanner({}), null);
 });
 

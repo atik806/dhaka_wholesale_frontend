@@ -1,22 +1,39 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
-import { motion } from "framer-motion";
-import { Trash2, Star } from "lucide-react";
-import { DataTable, type Column } from "@/src/components/admin/DataTable";
+import { useCallback, useMemo, useState } from "react";
+import Link from "next/link";
+import { Star, Trash2 } from "lucide-react";
+import { DataTable, RowButton, type Column } from "@/src/components/admin/DataTable";
 import { useConfirm } from "@/src/components/admin/ConfirmDialog";
-import { formatDate } from "@/src/lib/utils";
-import { fetchAdminReviews, deleteAdminReview, type AdminReview } from "@/src/lib/admin-api";
+import { Avatar, PageTitle, Segmented, day } from "@/src/components/admin/operations/shared";
+import { deleteAdminReview, fetchAdminReviews, type AdminReview } from "@/src/lib/admin-api";
+import { cn } from "@/src/lib/utils";
 import { useRealtimeData } from "@/src/hooks/useRealtimeData";
 import { useToast } from "@/src/providers/ToastProvider";
+
+type Show = "all" | "good" | "low";
+
+function Stars({ value }: { value: number }) {
+  return (
+    <span role="img" aria-label={`${value} out of 5 stars`} className="flex shrink-0 gap-0.5">
+      {[1, 2, 3, 4, 5].map((star) => <Star key={star} aria-hidden="true" strokeWidth={1.75} className={cn("h-4 w-4", star <= value ? "fill-accent text-accent-hover" : "text-line-strong")} />)}
+    </span>
+  );
+}
+
+const ProductLink = ({ review }: { review: AdminReview }) =>
+  review.products ? (
+    <Link href={`/product/${review.products.slug}`} target="_blank" className="font-semibold text-fg hover:text-link hover:underline">{review.products.name}</Link>
+  ) : <span className="text-muted">Deleted product</span>;
 
 export default function AdminReviewsPage() {
   const { addToast } = useToast();
   const { confirm, dialog } = useConfirm();
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  const [show, setShow] = useState<Show>("all");
 
-  const { data: reviews, loading, error } = useRealtimeData<AdminReview>({
+  const { data: reviews, reload, setData, loading, error } = useRealtimeData<AdminReview>({
     table: "reviews",
     initialFetch: useCallback(async () => {
       const res = await fetchAdminReviews({ page: 1, limit: 1000 });
@@ -25,159 +42,78 @@ export default function AdminReviewsPage() {
   });
 
   const filtered = useMemo(() => {
-    if (!search.trim()) return reviews;
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     return reviews.filter(
       (r) =>
-        (r.products?.name || "").toLowerCase().includes(q) ||
-        (r.profiles?.name || "").toLowerCase().includes(q) ||
-        r.text.toLowerCase().includes(q)
+        (show === "all" || (show === "low") === (r.rating <= 3)) &&
+        (!q || [r.products?.name, r.profiles?.name, r.text].some((value) => (value || "").toLowerCase().includes(q))),
     );
-  }, [reviews, search]);
+  }, [reviews, search, show]);
 
-  const handleDelete = useCallback(async (review: AdminReview) => {
-    const ok = await confirm("Delete Review", "Are you sure you want to delete this review? This cannot be undone.", { confirmLabel: "Delete", danger: true });
+  const handleDelete = async (review: AdminReview) => {
+    const ok = await confirm("Delete this review?", "It disappears from the product page and the product's rating changes. This cannot be undone.", { confirmLabel: "Delete", danger: true });
     if (!ok) return;
     setActionLoading(review.id);
     try {
       await deleteAdminReview(review.id);
+      setData((list) => list.filter((item) => item.id !== review.id));
       addToast("Review deleted", "success");
     } catch (err) {
-      addToast(err instanceof Error ? err.message : "Failed to delete review", "error");
+      addToast(err instanceof Error ? err.message : "The review was not deleted", "error");
     } finally {
       setActionLoading(null);
     }
-  }, [confirm, addToast]);
+  };
 
-  const columns: Column<AdminReview>[] = useMemo(() => [
-    {
-      key: "product",
-      label: "Product",
-      render: (review) => (
-        <span className="font-medium text-fg">
-          {review.products?.name || "Unknown Product"}
-        </span>
-      ),
-    },
-    {
-      key: "customer",
-      label: "Customer",
-      render: (review) => (
-        <span>{review.profiles?.name || "Unknown"}</span>
-      ),
-    },
-    {
-      key: "rating",
-      label: "Rating",
-      render: (review) => (
-        <div className="flex items-center gap-0.5">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Star
-              key={i}
-              className={`w-3.5 h-3.5 ${
-                i < review.rating
-                  ? "fill-amber-400 text-amber-400"
-                  : "fill-zinc-200 dark:fill-zinc-600 text-zinc-200 dark:text-zinc-600"
-              }`}
-            />
-          ))}
-        </div>
-      ),
-    },
-    {
-      key: "text",
-      label: "Review",
-      render: (review) => {
-        const truncated = review.text.length > 60 ? review.text.slice(0, 60) + "..." : review.text;
-        return (
-          <span
-            className="text-zinc-600 dark:text-muted max-w-xs block truncate"
-            title={review.text}
-          >
-            {truncated}
-          </span>
-        );
-      },
-    },
-    {
-      key: "created_at",
-      label: "Date",
-      render: (review) => (
-        <span className="text-muted">{formatDate(review.created_at)}</span>
-      ),
-    },
-    {
-      key: "actions",
-      label: "Actions",
-      render: (review) => (
-        <button
-          onClick={(e) => { e.stopPropagation(); handleDelete(review); }}
-          disabled={actionLoading === review.id}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/50 hover:bg-danger-soft disabled:opacity-50 transition-colors"
-        >
-          {actionLoading === review.id
-            ? <div className="w-3.5 h-3.5 border-2 border-red-400 border-t-transparent rounded-full animate-spin" />
-            : <Trash2 className="w-3.5 h-3.5" />
-          }
-          Delete
-        </button>
-      ),
-    },
-  ], [actionLoading, handleDelete]);
-
-  if (error) {
-    return (
-      <div className="p-6">
-        <div className="bg-danger-soft border border-red-200 dark:border-red-900/50 rounded-2xl px-6 py-4 text-red-700 dark:text-red-400">
-          {error}
-        </div>
-      </div>
-    );
-  }
+  const name = (review: AdminReview) => review.profiles?.name || "Customer";
+  const remove = (review: AdminReview) => (
+    <RowButton danger aria-label={`Delete the review by ${name(review)}`} disabled={actionLoading === review.id} onClick={() => void handleDelete(review)}><Trash2 className="h-4 w-4" /></RowButton>
+  );
+  const columns: Column<AdminReview>[] = [
+    { key: "customer", label: "Customer", render: (r) => <div className="flex items-center gap-3"><Avatar name={name(r)} src={r.profiles?.avatar_url} muted /><span className="whitespace-nowrap font-semibold text-fg">{name(r)}</span></div> },
+    { key: "text", label: "Review", render: (r) => <div className="max-w-[52ch] py-1"><Stars value={r.rating} /><p className="mt-1.5 whitespace-pre-line leading-relaxed text-fg">{r.text}</p></div> },
+    { key: "product", label: "Product", render: (r) => <div className="max-w-64"><ProductLink review={r} /></div> },
+    { key: "created_at", label: "Date", render: (r) => <span className="whitespace-nowrap text-muted">{day(r.created_at)}</span> },
+    { key: "actions", label: "", end: true, render: remove },
+  ];
+  const average = reviews.length ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0;
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+    <div>
       {dialog}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <div>
-          <h1 className="font-serif text-2xl font-bold">Reviews</h1>
-          <p className="text-sm text-muted mt-1">
-            Manage customer product reviews &mdash; <span className="text-link font-medium">{reviews.length}</span> total
-          </p>
-        </div>
-      </div>
-
+      <PageTitle title="Reviews" description={reviews.length ? `${reviews.length} ${reviews.length === 1 ? "review" : "reviews"}, ${average.toFixed(1)} out of 5 on average.` : "What customers write on product pages."} />
       <DataTable<AdminReview>
         columns={columns}
         data={filtered}
         keyExtractor={(r) => r.id}
         searchable
         searchValue={search}
+        searchPlaceholder="Search reviews"
         onSearchChange={setSearch}
+        tools={<Segmented label="Show" value={show} onChange={setShow} options={[{ value: "all", label: "All" }, { value: "good", label: "4 to 5 stars" }, { value: "low", label: "1 to 3 stars" }]} />}
         loading={loading}
-        mobileCard={(review) => (
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium truncate">{review.products?.name || "Unknown Product"}</p>
-              <p className="text-xs text-muted">{review.profiles?.name || "Unknown"}</p>
-              <div className="flex items-center gap-0.5 mt-1">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Star key={i} className={`w-3 h-3 ${i < review.rating ? "fill-amber-400 text-amber-400" : "fill-zinc-200 dark:fill-zinc-600 text-zinc-200 dark:text-zinc-600"}`} />
-                ))}
+        error={error}
+        onRetry={reload}
+        emptyTitle={show === "low" ? "No unhappy reviews" : "No reviews yet"}
+        emptyText={show === "low" ? "Nobody gave 3 stars or less." : "They show up here when a customer writes one."}
+        drawing="heart"
+        mobileCard={(r) => (
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-3">
+                <Avatar name={name(r)} src={r.profiles?.avatar_url} muted />
+                <div className="min-w-0">
+                  <p className="truncate font-semibold text-fg">{name(r)}</p>
+                  <div className="mt-0.5 flex items-center gap-2 text-[13px] text-muted"><Stars value={r.rating} />{day(r.created_at)}</div>
+                </div>
               </div>
-              <p className="text-xs text-zinc-600 dark:text-muted mt-1 line-clamp-2">{review.text}</p>
-              <p className="text-xs text-muted mt-1">{formatDate(review.created_at)}</p>
+              {remove(r)}
             </div>
-            <button
-              onClick={(e) => { e.stopPropagation(); handleDelete(review); }}
-              disabled={actionLoading === review.id}
-              className="p-2 rounded-lg text-red-400 hover:bg-danger-soft disabled:opacity-50 transition-colors shrink-0"
-            >
-              <Trash2 className="w-4 h-4" />
-            </button>
+            <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-fg">{r.text}</p>
+            <p className="mt-2 text-[13px]"><ProductLink review={r} /></p>
           </div>
         )}
       />
-    </motion.div>
+    </div>
   );
 }

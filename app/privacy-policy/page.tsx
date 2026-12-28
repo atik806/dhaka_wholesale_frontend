@@ -1,7 +1,4 @@
-"use client";
-
-import { motion } from "framer-motion";
-import { Breadcrumbs } from "@/src/components/ui/Breadcrumbs";
+import { InfoRow, PageHeader } from "@/src/components/ui/PageHeader";
 import { SHOP_EMAIL } from "@/src/lib/constants";
 
 const sections = [
@@ -52,60 +49,18 @@ const slugify = (title: string) =>
 
 export default function PrivacyPolicyPage() {
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="bg-canvas"
-    >
-      <header className="bg-surface border-b border-line">
-        <div className="container py-10 md:py-14">
-          <Breadcrumbs items={[{ label: "Privacy Policy" }]} />
-          <p className="label-caps text-accent-text mb-2">Legal</p>
-          <h1 className="text-3xl md:text-4xl lg:text-[2.75rem] font-bold font-serif mb-3">
-            Privacy Policy
-          </h1>
-          <p className="text-sm text-muted">Last updated: July 2026</p>
-        </div>
-      </header>
-
-      <div className="container py-12">
-        <div className="max-w-5xl mx-auto lg:grid lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-10 lg:items-start">
-          <div className="bg-surface border border-line rounded-lg divide-y divide-line">
-            {sections.map(({ title, content }) => (
-              <section
-                key={title}
-                id={slugify(title)}
-                className="p-6 sm:p-8 scroll-mt-24"
-              >
-                <h2 className="text-lg font-bold mb-3">{title}</h2>
-                <p className="text-[15px] text-muted leading-[1.75] max-w-[68ch]">
-                  {content}
-                </p>
-              </section>
+    <div className="bg-canvas pb-16">
+      <PageHeader title="Privacy policy" crumb="Privacy Policy">Last updated: July 2026</PageHeader>
+      <div className="container gap-14 pt-9 lg:grid lg:grid-cols-[minmax(0,1fr)_14rem] lg:items-start">
+        <div>{sections.map(({ title, content }) => <InfoRow key={title} id={slugify(title)} title={title}>{content}</InfoRow>)}</div>
+        <nav aria-label="On this page" className="sticky top-36 hidden lg:block">
+          <ul className="space-y-0.5">
+            {sections.map(({ title }) => (
+              <li key={title}><a href={`#${slugify(title)}`} className="block rounded-lg px-3 py-1.5 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-fg">{title}</a></li>
             ))}
-          </div>
-
-          <nav
-            aria-label="On this page"
-            className="hidden lg:block sticky top-24"
-          >
-            <p className="label-caps text-subtle mb-3">On this page</p>
-            <ul className="space-y-1.5 border-l border-line">
-              {sections.map(({ title }) => (
-                <li key={title}>
-                  <a
-                    href={`#${slugify(title)}`}
-                    className="block -ml-px border-l-2 border-transparent pl-3 py-1 text-[13px] text-muted hover:text-fg hover:border-accent transition-colors"
-                  >
-                    {title}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        </div>
+          </ul>
+        </nav>
       </div>
-    </motion.div>
+    </div>
   );
 }

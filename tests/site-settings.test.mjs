@@ -81,11 +81,10 @@ async function harness(fetcher) {
     {
       "react/jsx-runtime": require("react/jsx-runtime"),
       react,
-      "lucide-react": Object.fromEntries(
-        ["Save", "Eye", "EyeOff", "Megaphone", "Loader2", "ArrowRight"].map(
-          (icon) => [icon, "span"],
-        ),
-      ),
+      "@/src/components/admin/BannerSaleNotice": { BannerSaleNotice: "p" },
+      "@/src/components/admin/SaveBar": { SaveBar: "div" },
+      "@/src/components/home/PromoBanner": { PromoTicket: "div" },
+      "@/src/components/admin/operations/shared": { Field: "div", LoadingRows: "div", PageTitle: "div", Panel: "div", inputClass: "" },
       swr: {
         useSWRConfig: () => ({
           mutate: (...args) => {

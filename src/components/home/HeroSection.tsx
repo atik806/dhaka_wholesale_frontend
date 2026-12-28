@@ -1,39 +1,16 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { ChevronLeft, ChevronRight, ShieldCheck, Truck, Wallet, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useRef } from "react";
+import { ArrowRight, ChevronLeft, ChevronRight, RefreshCw, ShieldCheck, Truck, Wallet } from "lucide-react";
 import Image from "@/src/components/ui/Image";
 import Link from "next/link";
 import { buttonClasses } from "@/src/components/ui/Button";
-import { IMAGE_BLUR_PLACEHOLDER } from "@/src/lib/utils";
-
-const SLIDES = [
-  {
-    image: "/hero-slides/slide-01.webp",
-    eyebrow: "Dhaka Wholesale",
-    title: "Direct market stock at store rates",
-    subtitle: "Quality products for homes and shops, straight from the market.",
-    cta: "Shop now",
-    href: "/shop",
-  },
-  {
-    image: "/hero-slides/slide-02.webp",
-    eyebrow: "New arrivals",
-    title: "Fresh stock, ready to ship",
-    subtitle: "Browse the latest additions across every category.",
-    cta: "See what's new",
-    href: "/shop?sort=newest",
-  },
-  {
-    image: "/hero-slides/slide-03.webp",
-    eyebrow: "Best sellers",
-    title: "Customer favorites this week",
-    subtitle: "Top-rated picks trusted by shops and homes across Bangladesh.",
-    cta: "Shop bestsellers",
-    href: "/shop?sort=popular",
-  },
-];
+import { Words } from "@/src/components/motion/Reveal";
+import { Glint } from "@/src/components/motion/Glint";
+import { useFeaturedProducts } from "@/src/hooks/useApi";
+import { prefersReducedMotion } from "@/src/lib/motion";
+import { formatPrice, safeImage, IMAGE_BLUR_PLACEHOLDER } from "@/src/lib/utils";
+import type { Product } from "@/src/types/product";
 
 // The home page's single trust row. The header bar and footer cover other pages.
 const HIGHLIGHTS = [
@@ -43,201 +20,222 @@ const HIGHLIGHTS = [
   { icon: ShieldCheck, label: "Genuine products", detail: "Sourced direct from suppliers" },
 ];
 
-export function HeroSection() {
-  const [index, setIndex] = useState(0);
-  const [touchX, setTouchX] = useState<number | null>(null);
-  const slide = SLIDES[index];
+/** Thread lengths in px, so the cards hang unevenly like stock on a real rail. */
+const THREADS = [34, 74, 46, 92, 38, 68, 52, 84];
+/** Photos the first screen shows; the rest load when the rail is scrolled. */
+const EAGER = 4;
 
-  const go = useCallback((next: number) => {
-    setIndex((next + SLIDES.length) % SLIDES.length);
-  }, []);
+/** Shown only when the catalogue cannot be reached. */
+const FALLBACK = [{ id: "shop", href: "/shop", image: "/og-home.jpg", name: "Browse the collection", price: null }];
+
+interface HeroSectionProps {
+  /** Server-rendered featured products; SWR keeps their prices fresh. */
+  fallbackData?: Product[];
+}
+
+interface Hanging {
+  el: HTMLElement;
+  angle: number;
+  speed: number;
+}
+
+/**
+ * The rail's cards behave like small pendulums. A pointer brushing past, a
+ * swipe or the arrow buttons push them; they settle, and the loop then stops.
+ */
+function useSwing(count: number) {
+  const scrollerRef = useRef<HTMLUListElement>(null);
+  const pushRef = useRef<(force: number, near?: number) => void>(() => {});
 
   useEffect(() => {
-    const id = window.setInterval(() => go(index + 1), 6000);
-    return () => window.clearInterval(id);
-  }, [index, go]);
+    const scroller = scrollerRef.current;
+    if (!scroller || prefersReducedMotion()) return;
+    const cards: Hanging[] = Array.from(scroller.querySelectorAll<HTMLElement>("[data-swing]")).map((el) => ({ el, angle: 0, speed: 0 }));
+    let frame = 0;
+    let last = 0;
+
+    const tick = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 0.032);
+      last = now;
+      let moving = false;
+      for (const card of cards) {
+        card.speed += (-36 * card.angle - 1.7 * card.speed) * dt;
+        card.angle = Math.max(-15, Math.min(15, card.angle + card.speed * dt));
+        if (Math.abs(card.angle) > 0.04 || Math.abs(card.speed) > 0.4) moving = true;
+        else card.angle = card.speed = 0;
+        card.el.style.rotate = `${card.angle.toFixed(2)}deg`;
+      }
+      frame = moving ? requestAnimationFrame(tick) : 0;
+    };
+    const wake = () => {
+      if (frame) return;
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    };
+
+    pushRef.current = (force, near) => {
+      for (const card of cards) {
+        let share = 1;
+        if (near !== undefined) {
+          const r = card.el.getBoundingClientRect();
+          share = Math.max(0, 1 - Math.abs(near - (r.left + r.width / 2)) / r.width);
+        }
+        card.speed = Math.max(-90, Math.min(90, card.speed + force * share));
+      }
+      wake();
+    };
+
+    // Each card lands with its own little swing.
+    const timers = cards.map((card, i) =>
+      window.setTimeout(() => {
+        card.speed += (i % 2 ? 1 : -1) * (46 - i * 3);
+        wake();
+      }, 260 + i * 90),
+    );
+
+    let lastLeft = scroller.scrollLeft;
+    const onScroll = () => {
+      const delta = scroller.scrollLeft - lastLeft;
+      lastLeft = scroller.scrollLeft;
+      pushRef.current(Math.max(-14, Math.min(14, delta * 0.5)));
+    };
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      timers.forEach(clearTimeout);
+      cancelAnimationFrame(frame);
+      scroller.removeEventListener("scroll", onScroll);
+      pushRef.current = () => {};
+    };
+  }, [count]);
+
+  const brush = useCallback((event: React.PointerEvent) => {
+    if (event.pointerType === "mouse" && Math.abs(event.movementX) > 1) pushRef.current(event.movementX * 0.55, event.clientX);
+  }, []);
+  const slide = useCallback((direction: 1 | -1) => {
+    scrollerRef.current?.scrollBy({ left: direction * 260, behavior: "smooth" });
+    pushRef.current(direction * -30);
+  }, []);
+
+  return { scrollerRef, brush, slide };
+}
+
+export function HeroSection({ fallbackData }: HeroSectionProps = {}) {
+  const { data } = useFeaturedProducts(fallbackData);
+  const products = data ?? fallbackData ?? [];
+  const cards = products.length
+    ? products.map((p) => ({ id: p.id, href: `/product/${p.slug}`, image: safeImage(p.images), name: p.name, price: p.price as number | null }))
+    : FALLBACK;
+  const lowest = products.length ? Math.min(...products.map((p) => p.price)) : null;
+  const { scrollerRef, brush, slide } = useSwing(cards.length);
+
+  const moveLight = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.pointerType !== "mouse") return;
+    const r = event.currentTarget.getBoundingClientRect();
+    event.currentTarget.style.setProperty("--light-x", `${((event.clientX - r.left) / r.width) * 100}%`);
+    event.currentTarget.style.setProperty("--light-y", `${((event.clientY - r.top) / r.height) * 60}%`);
+  };
 
   return (
-    <section
-      className="bg-brand-deep"
-      aria-roledescription="carousel"
-      aria-label="Promotions"
-    >
-      {/* Hero banner with premium height */}
-      <div
-        onTouchStart={(e) => setTouchX(e.touches[0].clientX)}
-        onTouchEnd={(e) => {
-          if (touchX === null) return;
-          const dx = e.changedTouches[0].clientX - touchX;
-          if (Math.abs(dx) > 40) go(index + (dx < 0 ? 1 : -1));
-          setTouchX(null);
-        }}
-        className="relative overflow-hidden h-[min(48vh,420px)] min-h-[240px] max-h-[460px] sm:min-h-[280px] md:h-[min(42vh,400px)] lg:h-[min(45vh,480px)]">
-        {/* Subtle pattern overlay for texture */}
-        <div
-          className="absolute inset-0 z-[1] opacity-[0.03] pointer-events-none"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 25px 25px, white 1px, transparent 0)",
-            backgroundSize: "50px 50px",
-          }}
-        />
-
-        {/* Slides */}
-        {SLIDES.map((s, i) => (
-          <div
-            key={s.image}
-            className="absolute inset-0 transition-opacity duration-700 ease-out"
-            style={{ opacity: i === index ? 1 : 0, zIndex: i === index ? 1 : 0 }}
-            aria-hidden={i !== index}
-          >
-            {/* The first image must stay preloaded when another slide becomes active. */}
-            <Image
-              src={s.image}
-              alt={s.title}
-              fill
-              preload={i === 0}
-              placeholder="blur"
-              blurDataURL={IMAGE_BLUR_PLACEHOLDER}
-              loading={i === 0 ? undefined : i === index ? "eager" : "lazy"}
-              sizes="100vw"
-              className={`object-cover object-center ${i === index ? "ken-burns" : ""}`}
-            />
+    <section aria-label="Welcome">
+      <div className="velvet relative overflow-hidden" onPointerMove={moveLight}>
+        <div className="container grid gap-y-2 lg:min-h-[35rem] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-12 xl:min-h-[38rem]">
+          <div className="relative z-10 flex flex-col justify-center pb-6 pt-10 sm:pt-14 lg:py-16">
+            <h1 className="max-w-[14ch] text-[2.35rem] font-semibold leading-[1.05] text-brand-fg sm:text-5xl lg:text-[3.35rem] xl:text-[3.9rem]">
+              <Words now>Hair clips, brooches and earrings at wholesale prices</Words>
+            </h1>
+            <p className="enter mt-5 max-w-[42ch] text-base leading-relaxed text-brand-fg/80 sm:text-[17px]" style={{ "--d": "380ms" } as React.CSSProperties}>
+              Straight from the market{lowest ? <>, from <span className="tabular font-semibold text-accent">{formatPrice(lowest)}</span> a piece</> : null}. Order online and pay cash when the parcel reaches your door.
+            </p>
+            <div className="enter mt-7 flex flex-wrap items-center gap-x-6 gap-y-4" style={{ "--d": "480ms" } as React.CSSProperties}>
+              <Link href="/shop" className={buttonClasses({ size: "lg", className: "sheen group" })}>
+                Shop all products
+                <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-soft group-hover:translate-x-1" />
+              </Link>
+              <Link href="/shop?sort=newest" className="link-draw pb-1 text-[15px] font-semibold text-brand-fg">
+                See new arrivals
+              </Link>
+            </div>
           </div>
-        ))}
 
-        {/* Premium multi-layered overlay */}
-        <div className="absolute inset-0 z-[2] pointer-events-none bg-gradient-to-r from-brand-deep/95 via-brand-deep/75 to-brand-deep/30" />
-        <div className="absolute inset-x-0 bottom-0 z-[2] h-28 pointer-events-none bg-gradient-to-t from-brand-deep/60 to-transparent" />
-        <div className="absolute inset-x-0 top-0 z-[2] h-16 pointer-events-none bg-gradient-to-b from-brand-deep/30 to-transparent" />
-
-        {/* Content */}
-        <div className="container relative z-10 h-full flex items-center py-8">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={slide.title}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.4, ease: "easeOut" }}
-              className="max-w-2xl"
+          {/* The rail. It runs off the right edge of the screen at every width. */}
+          <div className="relative -mx-4 min-w-0 self-start sm:-mx-6 lg:mx-0 lg:-mr-8 2xl:mr-[calc((100vw-100%)/-24)]" onPointerMove={brush}>
+            <div aria-hidden="true" className="absolute -right-[50vw] left-4 top-5 z-10 h-[7px] rounded-full bg-[linear-gradient(180deg,#ffe0a1,#f5a300_42%,#8f5c00)] shadow-[0_6px_14px_rgb(0_0_0/0.45)] sm:left-6 lg:left-0" />
+            <ul
+              ref={scrollerRef}
+              aria-label="Featured products"
+              className="scrollbar-none flex snap-x snap-proximity scroll-px-8 gap-4 overflow-x-auto overscroll-x-contain px-8 pb-10 pt-[26px] sm:gap-5 lg:pb-14 lg:pl-8"
             >
-              <motion.p
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: 0.05 }}
-                className="label-caps text-accent mb-2.5"
-              >
-                {slide.eyebrow}
-              </motion.p>
-              <motion.h1
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.1 }}
-                className="text-brand-fg text-[28px] leading-[1.12] sm:text-4xl md:text-[2.85rem] lg:text-5xl font-bold mb-3"
-              >
-                {slide.title}
-              </motion.h1>
-              <motion.p
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: 0.15 }}
-                className="text-sm sm:text-base text-brand-fg/80 max-w-lg leading-relaxed mb-6"
-              >
-                {slide.subtitle}
-              </motion.p>
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: 0.2 }}
-              >
-                <Link
-                  href={slide.href}
-                  className={buttonClasses({
-                    size: "md",
-                    className:
-                      "shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all duration-200",
-                  })}
-                >
-                  {slide.cta}
-                </Link>
-              </motion.div>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        {/* Prev/next sit together in the bottom-right corner so they never cover the headline.
-            Phones swipe instead. */}
-        <div className="absolute bottom-3 right-4 z-20 hidden md:flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => go(index - 1)}
-            className="h-10 w-10 rounded-full bg-black/30 hover:bg-black/50 text-brand-fg flex items-center justify-center backdrop-blur-sm border border-white/10 transition-all duration-200 hover:scale-105"
-            aria-label="Previous slide"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          <button
-            type="button"
-            onClick={() => go(index + 1)}
-            className="h-10 w-10 rounded-full bg-black/30 hover:bg-black/50 text-brand-fg flex items-center justify-center backdrop-blur-sm border border-white/10 transition-all duration-200 hover:scale-105"
-            aria-label="Next slide"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Premium slide indicators — pill badges */}
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1.5">
-          {SLIDES.map((s, i) => (
-            <button
-              key={s.image}
-              type="button"
-              onClick={() => setIndex(i)}
-              aria-label={`Go to slide ${i + 1}`}
-              aria-current={i === index}
-              className="group relative h-11 min-w-11 px-1 flex items-center justify-center"
-            >
-              <span
-                className={`rounded-full transition-all duration-300 ${
-                  i === index
-                    ? "w-8 h-2 bg-accent shadow-sm shadow-accent/40"
-                    : "w-2 h-2 bg-brand-fg/40 group-hover:bg-brand-fg/70 group-hover:w-3"
-                }`}
-              />
-            </button>
-          ))}
+              {cards.map((card, i) => (
+                <li key={card.id} className="hang-in shrink-0 snap-start" style={{ "--d": `${i * 90}ms` } as React.CSSProperties}>
+                  <div data-swing className="origin-top">
+                    <span aria-hidden="true" className="mx-auto block w-px bg-gradient-to-b from-accent to-brand-fg/70" style={{ height: THREADS[i % THREADS.length] }} />
+                    {/* A retail display card: white in both themes, like the real ones. */}
+                    <Link
+                      href={card.href}
+                      className="group relative -mt-2 block w-[10.5rem] rounded-xl bg-white p-2.5 pt-7 text-[#16202a] shadow-[0_22px_44px_rgb(0_0_0/0.42)] transition-[translate,box-shadow] duration-300 ease-soft hover:translate-y-1.5 hover:shadow-[0_30px_54px_rgb(0_0_0/0.5)] sm:w-[12.25rem] xl:w-[13rem]"
+                    >
+                      <span aria-hidden="true" className="absolute left-1/2 top-2 h-3.5 w-3.5 -translate-x-1/2 rounded-full bg-brand-deep shadow-[inset_0_2px_3px_rgb(0_0_0/0.8)]" />
+                      <span className="relative block aspect-[4/5] overflow-hidden rounded-lg bg-[#e4e9ef]">
+                        <Image
+                          src={card.image}
+                          alt=""
+                          fill
+                          sizes="(max-width: 640px) 168px, 208px"
+                          placeholder="blur"
+                          blurDataURL={IMAGE_BLUR_PLACEHOLDER}
+                          preload={i === 0}
+                          loading={i === 0 ? undefined : i < EAGER ? "eager" : "lazy"}
+                          className="object-cover transition-transform duration-700 ease-soft group-hover:scale-[1.07]"
+                        />
+                        <Glint className="left-[58%] top-[30%]" delay={i * 700} size={18} />
+                        <Glint className="left-[32%] top-[54%]" delay={900 + i * 520} size={12} />
+                      </span>
+                      <span className="mt-2.5 block line-clamp-2 min-h-[2.1rem] text-[13px] font-medium leading-snug">{card.name}</span>
+                      <span className="mt-1 flex items-center justify-between pb-0.5">
+                        <span className="tabular text-base font-bold">{card.price === null ? "Shop" : formatPrice(card.price)}</span>
+                        <ArrowRight aria-hidden="true" className="h-4 w-4 -translate-x-1.5 opacity-0 transition duration-300 ease-soft group-hover:translate-x-0 group-hover:opacity-100" />
+                      </span>
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+            {cards.length > 3 && (
+              <div className="absolute bottom-3 left-8 hidden gap-2 lg:flex">
+                <RailButton label="Previous products" onClick={() => slide(-1)}><ChevronLeft className="h-5 w-5" /></RailButton>
+                <RailButton label="More products" onClick={() => slide(1)}><ChevronRight className="h-5 w-5" /></RailButton>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Refined service highlights bar */}
-      <div className="bg-surface border-b border-line">
-        <div className="container">
-          <ul className="grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap sm:items-center sm:gap-x-8 sm:gap-y-3 md:gap-x-12 py-3 sm:py-4">
-            {HIGHLIGHTS.map(({ icon: Icon, label, detail }, i) => (
-              <motion.li
-                key={label}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 + i * 0.1 }}
-                className="flex flex-col items-center text-center gap-1.5 sm:flex-row sm:text-left sm:gap-2.5 sm:shrink-0"
-              >
-                <span className="h-9 w-9 rounded-lg bg-accent-soft text-accent-hover flex items-center justify-center shrink-0 ring-1 ring-accent/20">
-                  <Icon className="w-[18px] h-[18px]" strokeWidth={2} />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[12px] sm:text-[13px] font-semibold text-fg leading-tight">
-                    {label}
-                  </span>
-                  <span className="hidden sm:block text-xs text-muted leading-tight tabular">
-                    {detail}
-                  </span>
-                </span>
-              </motion.li>
-            ))}
-          </ul>
-        </div>
+      <div className="border-b border-line bg-surface">
+        <ul className="container grid grid-cols-2 gap-x-4 gap-y-4 py-5 lg:grid-cols-4">
+          {HIGHLIGHTS.map(({ icon: Icon, label, detail }, i) => (
+            <li key={label} className="enter flex items-center gap-3" style={{ "--d": `${560 + i * 80}ms` } as React.CSSProperties}>
+              <Icon className="h-6 w-6 shrink-0 text-accent-text" strokeWidth={1.75} aria-hidden="true" />
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold leading-tight text-fg">{label}</span>
+                <span className="tabular mt-0.5 block text-xs leading-snug text-muted">{detail}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
+  );
+}
+
+function RailButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      className="flex h-10 w-10 items-center justify-center rounded-full border border-brand-fg/25 text-brand-fg transition duration-200 hover:border-accent hover:bg-accent hover:text-accent-fg active:scale-90"
+    >
+      {children}
+    </button>
   );
 }

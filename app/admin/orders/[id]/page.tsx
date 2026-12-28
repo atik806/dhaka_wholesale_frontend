@@ -5,15 +5,15 @@ import { useAdminAccess } from "@/src/components/admin/operations/AccessContext"
 import { can } from "@/src/lib/operations-api";
 import { useEffect, useState, useCallback } from "react";
 import { useParams, useRouter } from "next/navigation";
-import {
-  ArrowLeft,
-  Loader2,
-  Check,
-  Download,
-  Trash2,
-  MessageSquareText,
-  ReceiptText,
-} from "lucide-react";
+import { Archive, Download, MessageSquareText, Phone, ReceiptText } from "lucide-react";
+import Link from "next/link";
+import { OrderProgress } from "@/src/components/account/OrderProgress";
+import { BackLink, Field, Nothing, Panel, Row, Rows, dateTime, inputClass, labelFor } from "@/src/components/admin/operations/shared";
+import { WhatsAppIcon } from "@/src/components/layout/ChatButtons";
+import { Button, buttonClasses } from "@/src/components/ui/Button";
+import Image from "@/src/components/ui/Image";
+import { Skeleton } from "@/src/components/ui/Skeleton";
+import { normalizeWhatsAppNumber } from "@/src/lib/whatsapp";
 import {
   fetchOrder,
   updatePaymentStatus,
@@ -29,7 +29,7 @@ import { SITE_NAME } from "@/src/lib/constants";
 import type { Order } from "@/src/lib/admin-api";
 import { nextPaymentStatuses } from "@/src/lib/order-status";
 
-const statusSteps = ["pending", "confirmed", "shipped", "delivered"];
+const KNOWN_ADDRESS_KEYS = ["firstName", "lastName", "phone", "email", "address", "city", "zipCode", "order_note", "manual_order"];
 
 export default function OrderDetailPage() {
   const { permissions } = useAdminAccess();
@@ -59,8 +59,6 @@ export default function OrderDetailPage() {
       active = false;
     };
   }, [id]);
-
-  const currentStepIndex = order ? statusSteps.indexOf(order.status) : -1;
 
   const handleDownloadReceipt = useCallback(async () => {
     if (!order) return;
@@ -265,8 +263,8 @@ export default function OrderDetailPage() {
   const handleDelete = async () => {
     if (!order) return;
     const ok = await confirm(
-      "Archive Order",
-      "Are you sure you want to archive this order? Pending orders will be cancelled and their stock restored. History is retained.",
+      "Archive this order?",
+      "A pending order is cancelled and its stock goes back on the shelf. The history stays.",
       { confirmLabel: "Archive", danger: true },
     );
     if (!ok) return;
@@ -286,389 +284,166 @@ export default function OrderDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-link" />
+      <div role="status" aria-label="Loading the order" className="space-y-6">
+        <Skeleton className="h-11 w-72" />
+        <Skeleton className="h-36 rounded-2xl" />
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]"><Skeleton className="h-96 rounded-2xl" /><Skeleton className="h-96 rounded-2xl" /></div>
       </div>
     );
   }
 
   if (error || !order) {
-    return (
-      <div className="text-danger bg-danger-soft rounded-2xl p-6 text-center">
-        {error || "Order not found"}
-      </div>
-    );
+    return <Nothing title="This order did not load" description={error || "It may have been archived."}><Link href="/admin/orders" className={buttonClasses({ variant: "outline" })}>Back to orders</Link></Nothing>;
   }
 
   const address = order.shipping_address || {};
   const manual = manualOrderInfo(order.shipping_address);
+  const customer = [address.firstName, address.lastName].filter(Boolean).join(" ") || order.profiles?.name || "No name given";
+  const email = address.email || order.profiles?.email;
+  const whatsapp = address.phone ? normalizeWhatsAppNumber(address.phone) : null;
+  // Anything else saved with the address (older orders, other forms) is still shown.
+  const extra = Object.entries(address).filter(([key, value]) => !KNOWN_ADDRESS_KEYS.includes(key) && value && typeof value !== "object");
+  const nextPayments = nextPaymentStatuses(order.payment_status, order.status).filter((s) => s !== "refunded");
+  const contactButton = buttonClasses({ variant: "outline", size: "sm", className: "h-11! flex-1" });
+  const money = (label: string, amount: number) => (
+    <div key={label} className="flex justify-between gap-3">
+      <dt className="text-muted">{label}</dt>
+      <dd className={cn("tabular font-semibold", amount < 0 ? "text-success" : "text-fg")}>{amount < 0 ? `−${formatPrice(-amount)}` : formatPrice(amount)}</dd>
+    </div>
+  );
 
   return (
     <div>
       {dialog}
-      <button
-        onClick={() => router.push("/admin/orders")}
-        className="flex items-center gap-2 text-sm text-muted hover:text-fg mb-6 transition-colors"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        Back to Orders
-      </button>
+      <BackLink href="/admin/orders">All orders</BackLink>
 
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
-        <div>
-          <h1 className="font-serif text-xl sm:text-2xl font-bold">
-            Order #{order.id.slice(0, 8)}
-          </h1>
-          <p className="text-sm text-muted mt-1">
-            {formatDate(order.created_at)}
-          </p>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-semibold leading-tight text-fg">Order <span className="font-mono text-[0.85em] tracking-normal">#{order.id.slice(0, 8)}</span></h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2.5">
+            <span className="tabular mr-1 text-[15px] text-muted">{dateTime(order.created_at)}</span>
+            <StatusBadge status={order.status} />
+            <StatusBadge status={order.payment_status} label={order.payment_status === "pending" ? "Not paid" : undefined} />
+          </div>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <button
-            onClick={handleDownloadReceipt}
-            className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium bg-zinc-100 dark:bg-zinc-700 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-600 transition-colors"
-          >
-            <Download className="w-4 h-4" />
-            Receipt
-          </button>
-          <StatusBadge status={order.status} />
-          <StatusBadge status={order.payment_status} />
-        </div>
+        <Button variant="outline" onClick={handleDownloadReceipt}><Download className="h-4 w-4" />Receipt</Button>
       </div>
 
-      <OrderOperationsPanel
-        order={order}
-        onChanged={() => {
-          void fetchOrder(id)
-            .then(setOrder)
-            .catch(() => {});
-        }}
-      />
-      {/* Status Progression */}
-      {order.status !== "cancelled" ? (
-        <div className="bg-surface rounded-2xl border border-line p-6 mb-6">
-          <h2 className="text-sm font-semibold mb-4">Order Progress</h2>
-          <div className="flex items-center overflow-x-auto -mx-2 px-2">
-            {statusSteps.map((step, i) => {
-              const isCompleted = currentStepIndex >= i;
-              const isCurrent = currentStepIndex === i;
-              return (
-                <div
-                  key={step}
-                  className="flex items-center flex-1 last:flex-none min-w-[60px]"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <div
-                      className={cn(
-                        "w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold transition-colors shrink-0",
-                        isCompleted
-                          ? "bg-accent text-accent-fg"
-                          : "bg-zinc-100 dark:bg-zinc-700 text-muted dark:text-zinc-500",
-                        isCurrent && "ring-2 ring-primary/30",
-                      )}
-                    >
-                      {isCompleted && i < currentStepIndex ? (
-                        <Check className="w-3.5 h-3.5" />
-                      ) : (
-                        i + 1
-                      )}
-                    </div>
-                    <span
-                      className={cn(
-                        "text-xs font-medium capitalize hidden sm:inline",
-                        isCompleted
-                          ? "text-fg"
-                          : "text-muted dark:text-zinc-500",
-                      )}
-                    >
-                      {step}
-                    </span>
-                  </div>
-                  {i < statusSteps.length - 1 && (
-                    <div
-                      className={cn(
-                        "flex-1 h-0.5 mx-2 min-w-[12px]",
-                        isCompleted
-                          ? "bg-primary"
-                          : "bg-zinc-200 dark:bg-zinc-700",
-                      )}
-                    />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      ) : (
-        <div className="bg-surface rounded-2xl border border-red-200 dark:border-red-900/50 p-6 mb-6">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
-              <span className="text-sm font-bold text-red-600 dark:text-red-400">
-                !
-              </span>
-            </div>
-            <span className="text-sm font-medium text-red-600 dark:text-red-400">
-              This order has been cancelled
-            </span>
-          </div>
-        </div>
-      )}
+      <Panel className="mb-6"><OrderProgress staff status={order.status} /></Panel>
 
-      {order.shipping_address?.order_note && (
-        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-accent/40 bg-accent-soft p-5">
-          <MessageSquareText className="mt-0.5 h-5 w-5 shrink-0 text-accent-hover" />
-          <div className="min-w-0">
-            <h2 className="text-sm font-semibold text-fg">Customer message</h2>
-            <p className="mt-1 text-sm text-fg whitespace-pre-line break-words">
-              {order.shipping_address.order_note}
-            </p>
-          </div>
-        </div>
-      )}
-      {manual && (
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-line bg-surface p-5">
-          <div className="flex items-start gap-3">
-            <ReceiptText className="mt-0.5 h-5 w-5 shrink-0 text-muted" />
-            <div>
-              <h2 className="text-sm font-semibold text-fg">
-                Manual order · via {manual.source}
-              </h2>
-              <p className="mt-1 text-sm text-muted">
-                Entered from Manual Receipt
-                {manual.receiptNumber && <> · Receipt {manual.receiptNumber}</>}
-                {manual.area && <> · {manual.area}</>}
-              </p>
-            </div>
-          </div>
-          {manual.advance > 0 && (
-            <div className="text-right text-sm">
-              <p className="text-muted">
-                Paid in advance <span className="font-semibold tabular-nums text-fg">{formatPrice(manual.advance)}</span>
-              </p>
-              <p className="text-muted">
-                Collect on delivery{" "}
-                <span className="font-semibold tabular-nums text-fg">
-                  {formatPrice(Math.max(0, Number(order.total) - manual.advance))}
-                </span>
-              </p>
+          {address.order_note && (
+            <div className="enter mb-6 flex items-start gap-3.5 rounded-2xl bg-accent-soft p-5">
+              <MessageSquareText className="mt-0.5 h-5 w-5 shrink-0 text-accent-text" aria-hidden="true" />
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-fg">Customer message</h2>
+                <p className="mt-0.5 whitespace-pre-line break-words text-[15px] text-fg">{address.order_note}</p>
+              </div>
             </div>
           )}
-        </div>
-      )}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        {/* Customer Info */}
-        <div className="bg-surface rounded-2xl border border-line p-6">
-          <h2 className="text-sm font-semibold mb-4">Customer</h2>
-          <div className="space-y-2 text-sm">
-            <p>
-              <span className="text-muted">Name:</span>{" "}
-              {(() => {
-                const a = order.shipping_address as
-                  Record<string, string> | undefined;
-                const name = [a?.firstName, a?.lastName]
-                  .filter(Boolean)
-                  .join(" ");
-                return name || order.profiles?.name || "—";
-              })()}
-            </p>
-            <p>
-              <span className="text-muted">Email:</span>{" "}
-              {(() => {
-                const a = order.shipping_address as
-                  Record<string, string> | undefined;
-                return a?.email || order.profiles?.email || "—";
-              })()}
-            </p>
-          </div>
-        </div>
-
-        {/* Shipping Address */}
-        <div className="bg-surface rounded-2xl border border-line p-6">
-          <h2 className="text-sm font-semibold mb-4">Shipping Address</h2>
-          <div className="space-y-1 text-sm">
-            {Object.keys(address).length > 0 ? (
-              Object.entries(address)
-                // Notes and the manual-order details have their own cards;
-                // nested values can't be printed as text.
-                .filter(
-                  ([key, val]) =>
-                    key !== "order_note" &&
-                    key !== "manual_order" &&
-                    val !== null &&
-                    val !== "" &&
-                    typeof val !== "object",
-                )
-                .map(([key, val]) => (
-                  <p key={key}>
-                    <span className="text-muted capitalize">
-                      {key.replace(/_/g, " ")}:
-                    </span>{" "}
-                    {val}
-                  </p>
-                ))
-            ) : (
-              <p className="text-muted">No address details</p>
-            )}
-          </div>
-        </div>
-
-        {/* Actions */}
-        <div className="bg-surface rounded-2xl border border-line p-6">
-          <h2 className="text-sm font-semibold mb-4">Actions</h2>
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1.5">
-                Order Status
-              </label>
-              <p className="text-sm capitalize">{order.status}</p>
-              <p className="mt-1 text-xs text-muted">
-                Managed through order review and delivery tracking above.
-              </p>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <aside className="min-w-0 space-y-6 xl:order-last xl:sticky xl:top-22">
+          <Panel title={customer}>
+            <div className="space-y-1 break-words text-[15px] leading-relaxed text-fg">
+              {address.address && <p>{address.address}</p>}
+              {(address.city || address.zipCode) && <p>{[address.city, address.zipCode].filter(Boolean).join(", ")}</p>}
+              {address.phone && <p className="tabular font-semibold">{address.phone}</p>}
+              {email && <p className="break-all text-muted">{email}</p>}
+              {extra.map(([key, value]) => <p key={key} className="text-muted">{labelFor(key)}: {String(value)}</p>)}
             </div>
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1.5">
-                Payment Status
-              </label>
+            {address.phone && (
+              <div className="flex gap-2.5">
+                <a href={`tel:${address.phone}`} className={contactButton}><Phone className="h-4 w-4" />Call</a>
+                {whatsapp && <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className={contactButton}><WhatsAppIcon className="h-4 w-4" />WhatsApp</a>}
+              </div>
+            )}
+          </Panel>
+
+          <Panel title="Payment">
+            <Field label="Payment status">
               <select
                 value={order.payment_status}
                 onChange={(e) => handlePaymentStatusChange(e.target.value)}
-                disabled={
-                  updating ||
-                  !can(permissions, "refunds.complete") ||
-                  nextPaymentStatuses(order.payment_status, order.status)
-                    .length === 0
-                }
-                className="w-full rounded-xl border border-line px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent bg-surface text-fg disabled:opacity-50"
+                disabled={updating || !can(permissions, "refunds.complete") || nextPayments.length === 0}
+                className={inputClass}
               >
-                <option value={order.payment_status} disabled>
-                  {order.payment_status}
-                </option>
-                {nextPaymentStatuses(order.payment_status, order.status)
-                  .filter((s) => s !== "refunded")
-                  .map((s) => (
-                    <option key={s} value={s}>
-                      {s === "paid" ? "paid (cash collected)" : s}
-                    </option>
-                  ))}
+                <option value={order.payment_status} disabled>{order.payment_status === "pending" ? "Not paid yet" : labelFor(order.payment_status)}</option>
+                {nextPayments.map((s) => <option key={s} value={s}>{s === "paid" ? "Paid (cash collected)" : labelFor(s)}</option>)}
               </select>
-            </div>
-            {updating && (
-              <div className="flex items-center gap-2 text-sm text-link">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Updating...
+            </Field>
+            <p className="text-sm text-muted">{order.payment_method === "cod" ? "Cash on delivery" : labelFor(order.payment_method)}. The order status changes through review and delivery.</p>
+          </Panel>
+
+        </aside>
+
+        <div className="min-w-0 space-y-6">
+          {manual && (
+            <Panel>
+              <div className="flex flex-wrap items-start justify-between gap-4">
+                <div className="flex items-start gap-3.5">
+                  <ReceiptText className="mt-0.5 h-5 w-5 shrink-0 text-muted" aria-hidden="true" />
+                  <div>
+                    <h2 className="text-base font-semibold text-fg">Manual order · via {manual.source}</h2>
+                    <p className="mt-0.5 text-sm text-muted">
+                      Entered from Manual Receipt
+                      {manual.receiptNumber && <> · Receipt {manual.receiptNumber}</>}
+                      {manual.area && <> · {manual.area}</>}
+                    </p>
+                  </div>
+                </div>
+                {manual.advance > 0 && (
+                  <div className="tabular text-sm sm:text-right">
+                    <p className="text-muted">Paid in advance <span className="font-semibold text-fg">{formatPrice(manual.advance)}</span></p>
+                    <p className="text-muted">Collect on delivery <span className="font-semibold text-fg">{formatPrice(Math.max(0, Number(order.total) - manual.advance))}</span></p>
+                  </div>
+                )}
               </div>
-            )}
-            <button
-              onClick={handleDelete}
-              disabled={!can(permissions, "*") || updating}
-              className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/50 hover:bg-danger-soft transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Trash2 className="w-4 h-4" />
-              Archive Order
-            </button>
-          </div>
-        </div>
-      </div>
+            </Panel>
+          )}
 
-      {/* Order Items */}
-      <div className="bg-surface rounded-2xl border border-line overflow-hidden mb-6">
-        <div className="px-6 py-4 border-b border-line">
-          <h2 className="text-sm font-semibold">Order Items</h2>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-line bg-surface-2/50">
-                <th className="text-left px-6 py-3 font-medium text-muted">
-                  Product
-                </th>
-                <th className="text-left px-6 py-3 font-medium text-muted">
-                  Price
-                </th>
-                <th className="text-left px-6 py-3 font-medium text-muted">
-                  Qty
-                </th>
-                <th className="text-right px-6 py-3 font-medium text-muted">
-                  Subtotal
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {order.order_items?.map((item) => (
-                <tr key={item.id} className="border-b border-line/50">
-                  <td className="px-6 py-3">
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={safeImage(
-                          item.product_image ? [item.product_image] : undefined,
-                        )}
-                        alt={item.product_name}
-                        className="w-12 h-12 rounded-lg object-cover bg-zinc-100 dark:bg-zinc-700 shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <p className="font-medium truncate max-w-[200px] sm:max-w-none">
-                          {item.product_name}
-                        </p>
-                        {(item.selected_size || item.selected_color) && (
-                          <p className="text-xs text-muted mt-0.5">
-                            {item.selected_size &&
-                              `Size: ${item.selected_size}`}
-                            {item.selected_size && item.selected_color && " | "}
-                            {item.selected_color &&
-                              `Color: ${item.selected_color}`}
-                          </p>
-                        )}
-                      </div>
+          <OrderOperationsPanel
+            order={order}
+            onChanged={() => {
+              void fetchOrder(id)
+                .then(setOrder)
+                .catch(() => {});
+            }}
+          >
+            <Panel title="Items to pack">
+              <Rows>
+                {(order.order_items ?? []).map((item, i) => (
+                  <Row key={item.id} index={i}>
+                    <div className="flex items-center gap-4">
+                      <span className="relative h-20 w-16 shrink-0 overflow-hidden rounded-lg bg-surface-2">
+                        <Image src={safeImage(item.product_image ? [item.product_image] : undefined)} alt="" fill sizes="64px" className="object-cover" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-2 text-[15px] font-semibold leading-snug text-fg">{item.product_name}</span>
+                        <span className="tabular mt-1 block text-sm text-muted">
+                          <strong className="text-fg">{item.quantity} ×</strong> {formatPrice(item.price)}
+                          {[item.selected_size, item.selected_color].filter(Boolean).map((choice) => <strong key={choice} className="ml-2 rounded-full bg-surface-3 px-2.5 py-0.5 text-xs text-fg">{choice}</strong>)}
+                        </span>
+                      </span>
+                      <span className="tabular shrink-0 text-[15px] font-bold text-price">{formatPrice(item.price * item.quantity)}</span>
                     </div>
-                  </td>
-                  <td className="px-6 py-3">{formatPrice(item.price)}</td>
-                  <td className="px-6 py-3">{item.quantity}</td>
-                  <td className="px-6 py-3 text-right font-medium">
-                    {formatPrice(item.price * item.quantity)}
-                  </td>
-                </tr>
-              ))}
-              {(!order.order_items || order.order_items.length === 0) && (
-                <tr>
-                  <td colSpan={4} className="text-center py-8 text-muted">
-                    No items
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Order Totals */}
-      <div className="bg-surface rounded-2xl border border-line p-6 ml-auto w-full max-w-sm">
-        <div className="space-y-2 text-sm">
-          {orderDiscountLines(order).map((line) => (
-            <div key={line.label} className="flex justify-between">
-              <span className="text-muted">{line.label}</span>
-              <span className={line.amount < 0 ? "text-success" : undefined}>
-                {line.amount < 0
-                  ? `−${formatPrice(-line.amount)}`
-                  : formatPrice(line.amount)}
-              </span>
-            </div>
-          ))}
-          <div className="flex justify-between">
-            <span className="text-muted">Subtotal</span>
-            <span>{formatPrice(order.subtotal)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted">Shipping</span>
-            <span>{formatPrice(order.shipping_cost)}</span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-muted">Tax</span>
-            <span>{formatPrice(order.tax)}</span>
-          </div>
-          <div className="border-t border-line pt-2 flex justify-between font-bold text-base">
-            <span>Total</span>
-            <span>{formatPrice(order.total)}</span>
-          </div>
+                  </Row>
+                ))}
+              </Rows>
+              {!order.order_items?.length && <p className="text-sm text-muted">No items were saved with this order.</p>}
+              <dl className="ml-auto w-full max-w-xs space-y-2 text-[15px]">
+                {orderDiscountLines(order).map((line) => money(line.label, line.amount))}
+                {money("Subtotal", order.subtotal)}
+                {money("Delivery", order.shipping_cost)}
+                {order.tax > 0 && money("Tax", order.tax)}
+                <div className="flex items-baseline justify-between gap-3 border-t border-line pt-3">
+                  <dt className="font-bold text-fg">Total</dt>
+                  <dd className="tabular text-2xl font-bold text-price">{formatPrice(order.total)}</dd>
+                </div>
+              </dl>
+            </Panel>
+          </OrderOperationsPanel>
+          {can(permissions, "*") && (
+            <Button variant="ghost" fullWidth onClick={handleDelete} disabled={updating} className="text-danger! hover:bg-danger-soft!"><Archive className="h-4 w-4" />Archive this order</Button>
+          )}
         </div>
       </div>
     </div>

@@ -13,7 +13,7 @@ async function setup({ fail = false, salePrice = '80', loaded = true } = {}) {
   let stateIndex = 0;
   const calls = [];
   const messages = [];
-  const icons = Object.fromEntries(['BadgePercent', 'CalendarClock', 'Loader2', 'PackagePlus', 'Plus', 'Save', 'Search', 'Tag', 'TicketPercent', 'X'].map((name) => [name, 'span']));
+  const icons = Object.fromEntries(['Plus', 'X'].map((name) => [name, 'span']));
   const { default: Page } = await loadComponentWithMocks(new URL('../app/admin/offers/page.tsx', import.meta.url), {
     'react/jsx-runtime': require('react/jsx-runtime'),
     react: {
@@ -25,6 +25,11 @@ async function setup({ fail = false, salePrice = '80', loaded = true } = {}) {
       useEffect() {}, useMemo: (fn) => fn(), useCallback: (fn) => fn,
     },
     'lucide-react': icons,
+    'next/link': 'a',
+    '@/src/components/ui/Image': 'img',
+    '@/src/components/home/PromoBanner': { Countdown: 'span' },
+    '@/src/components/admin/StatusBadge': { StatusBadge: 'span' },
+    '@/src/components/admin/operations/shared': { ...Object.fromEntries(['Field', 'LoadingRows', 'Nothing', 'PageTitle', 'Panel', 'Row', 'Rows', 'SearchBox', 'Tabs'].map((name) => [name, 'div'])), inputClass: '' },
     '@/src/components/ui/Button': { Button: 'button' },
     '@/src/components/admin/ConfirmDialog': { useConfirm: () => ({ confirm: async () => true, dialog: null }) },
     '@/src/components/admin/OfferProductPicker': { OfferProductPicker: 'product-picker' },
@@ -36,7 +41,7 @@ async function setup({ fail = false, salePrice = '80', loaded = true } = {}) {
     } },
     '@/src/lib/api': { fetchProducts: async () => ({ products: [] }) },
     '@/src/lib/offers': offers,
-    '@/src/lib/utils': { formatPrice: (value) => `৳${value}` },
+    '@/src/lib/utils': { formatPrice: (value) => `৳${value}`, safeImage: () => '/placeholder.svg' },
     '@/src/providers/ToastProvider': { useToast: () => ({ addToast: (message, type) => messages.push({ message, type }) }) },
   });
   const render = () => { stateIndex = 0; return Page(); };
@@ -103,4 +108,16 @@ test('Add products opens the catalog and adds multiple selected products without
   assert.equal(app.states[7].gloves.salePrice, '270');
   picker.props.onClose();
   assert(!app.nodes(app.render()).some((node) => node.type === 'product-picker'));
+});
+
+test('one percentage sets every sale price from the normal price', async () => {
+  const app = await setup();
+  const input = app.nodes(app.render()).find((node) => node.props?.id === 'cut-all');
+  input.props.onChange({ target: { value: '25' } });
+  app.button('Set prices').props.onClick();
+  assert.equal(app.states[7].helmet.salePrice, '75');
+  app.nodes(app.render()).find((node) => node.props?.id === 'cut-all').props.onChange({ target: { value: '100' } });
+  app.button('Set prices').props.onClick();
+  assert.equal(app.states[7].helmet.salePrice, '75');
+  assert.equal(app.messages.at(-1).type, 'error');
 });

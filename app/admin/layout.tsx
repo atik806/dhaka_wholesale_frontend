@@ -11,6 +11,9 @@ import {
   type AccessSession,
 } from "@/src/lib/operations-api";
 import Link from "next/link";
+import { Menu, Store } from "lucide-react";
+import { Drawing } from "@/src/components/ui/Drawing";
+import { EmptyState } from "@/src/components/ui/EmptyState";
 import { AdminSidebar } from "@/src/components/admin/AdminSidebar";
 
 import { API_BASE } from "@/src/lib/constants";
@@ -105,20 +108,21 @@ export default function AdminLayout({
 
   if (unavailable && !session && !isLoginPage)
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-canvas p-6 text-center">
-        <p>Couldn&apos;t reach the server. You&apos;re still signed in.</p>
-        <button
-          className="rounded-xl bg-accent px-4 py-2 text-accent-fg"
-          onClick={() => window.location.reload()}
-        >
-          Try again
-        </button>
-      </div>
+      <main id="main-content" className="flex min-h-dvh items-center justify-center bg-canvas">
+        <EmptyState
+          page
+          title="The server did not answer"
+          description="You are still signed in. Check your connection and try again."
+          actionLabel="Try again"
+          onAction={() => window.location.reload()}
+        />
+      </main>
     );
   if (authed === null) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-canvas">
-        <div className="animate-spin w-8 h-8 border-2 border-accent border-t-transparent rounded-full" />
+      <div role="status" className="flex min-h-dvh flex-col items-center justify-center bg-canvas">
+        <Drawing name="clip" />
+        <p className="mt-5 text-base font-medium text-muted">Opening the shop office</p>
       </div>
     );
   }
@@ -126,7 +130,7 @@ export default function AdminLayout({
   if (!isLoginPage && !authed) return null;
 
   if (isLoginPage) {
-    return <>{children}</>;
+    return <main id="main-content">{children}</main>;
   }
 
   const required = routePermission(pathname);
@@ -134,64 +138,46 @@ export default function AdminLayout({
     !!session && (!required || can(session.permissions, required));
   return (
     <AdminAccessContext.Provider value={session}>
-      <div className="flex min-h-screen bg-canvas">
+      <div className="min-h-dvh bg-canvas">
         <AdminSidebar
           open={sidebarOpen}
           onClose={() => setSidebarOpen(false)}
         />
-        <div className="flex-1 min-w-0 lg:ml-64">
-          <div className="flex justify-end px-4 pt-4 sm:px-6">
+        <div className="admin-content min-w-0">
+          <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-canvas px-3 sm:px-6">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open menu"
+              className="flex h-11 w-11 items-center justify-center rounded-full transition-colors hover:bg-surface-3 lg:hidden"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <Link href="/" target="_blank" className="group ml-auto flex h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold text-fg transition-colors hover:bg-surface-3">
+              <Store className="h-[18px] w-[18px]" aria-hidden="true" />
+              See the shop
+            </Link>
             <NotificationBell />
-          </div>
-          <main className="p-4 sm:p-6 pt-4">
+          </header>
+          <main id="main-content" className="mx-auto max-w-[1400px] px-4 pb-16 pt-6 sm:px-6 sm:pt-8">
             {unavailable && (
-              <p
-                role="status"
-                className="mb-4 rounded-xl border border-line bg-surface p-3 text-sm"
-              >
-                Couldn&apos;t reach the server. Your session is retained;
-                reconnect and retry.
+              <p role="status" className="enter mb-5 rounded-lg bg-accent-soft px-4 py-3 text-sm font-medium text-accent-text">
+                The server is not answering right now. You are still signed in; this page will catch up when it is back.
               </p>
             )}
             {allowed ? (
-              children
+              <div key={pathname} className="enter [animation-duration:.45s]">{children}</div>
             ) : (
-              <div className="rounded-2xl border border-line bg-surface p-6">
-                <h1 className="text-xl font-semibold">Your workspace</h1>
-                <p className="my-3 text-muted">
-                  Choose a section available to your staff account.
-                </p>
-                <Link
-                  className="text-link underline"
-                  href={landingFor(session?.permissions ?? [])}
-                >
-                  Open my workspace
-                </Link>
-              </div>
+              <EmptyState
+                page
+                title="Your workspace"
+                description="This section is not part of your staff account. Here is what you can open."
+                actionLabel="Open my workspace"
+                actionHref={landingFor(session?.permissions ?? [])}
+              />
             )}
           </main>
         </div>
-        {!sidebarOpen && (
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="fixed top-4 left-4 z-40 lg:hidden p-2.5 rounded-xl bg-surface border border-line shadow-sm hover:bg-surface-2 transition-colors"
-            aria-label="Open menu"
-          >
-            <svg
-              className="w-5 h-5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M4 6h16M4 12h16M4 18h16"
-              />
-            </svg>
-          </button>
-        )}
       </div>
     </AdminAccessContext.Provider>
   );

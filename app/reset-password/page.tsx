@@ -11,7 +11,8 @@ import {
   authLinkClass,
 } from "@/src/components/auth/AuthLanding";
 import { Button, buttonClasses } from "@/src/components/ui/Button";
-import { Input } from "@/src/components/ui/Input";
+import { Skeleton } from "@/src/components/ui/Skeleton";
+import { PasswordInput } from "@/src/components/ui/PasswordInput";
 import { useAuthStore } from "@/src/store/useAuthStore";
 import { validateStrongPassword } from "@/src/lib/password";
 
@@ -100,13 +101,7 @@ export default function ResetPasswordPage() {
       }
     >
       {!ready ? (
-        <div className="flex justify-center py-10">
-          <div
-            className="w-8 h-8 border-2 border-line-strong border-t-accent rounded-full animate-spin"
-            role="status"
-            aria-label="Checking your reset link"
-          />
-        </div>
+        <Skeleton className="h-48 w-full" />
       ) : !sessionOk ? (
         <div className="space-y-4">
           <AuthBanner tone="error">
@@ -121,9 +116,8 @@ export default function ResetPasswordPage() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
-          <Input
+          <PasswordInput
             label="New password"
-            type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Min 8 characters"
@@ -132,9 +126,8 @@ export default function ResetPasswordPage() {
             maxLength={100}
             autoComplete="new-password"
           />
-          <Input
+          <PasswordInput
             label="Confirm password"
-            type="password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="Repeat password"

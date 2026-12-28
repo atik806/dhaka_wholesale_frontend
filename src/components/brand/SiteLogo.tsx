@@ -50,7 +50,7 @@ export function SiteLogo({
     >
       <Image
         src="/logo.png"
-        alt={SITE_NAME}
+        alt={showWordmark ? "" : SITE_NAME}
         fill
         sizes={markSizes[variant]}
         priority={priority}

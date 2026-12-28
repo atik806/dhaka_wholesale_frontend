@@ -1,12 +1,12 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Check, Copy, CheckCheck, Phone, PackageCheck, Banknote } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Copy } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { ParcelRoute } from "@/src/components/checkout/ParcelRoute";
+import { DrawnCheck } from "@/src/components/motion/DrawnCheck";
 import { buttonClasses } from "@/src/components/ui/Button";
-import { Breadcrumbs } from "@/src/components/ui/Breadcrumbs";
-import { Card } from "@/src/components/ui/Card";
+import { burstGlints } from "@/src/lib/motion";
 
 interface OrderCompleteProps {
   orderId?: string;
@@ -15,160 +15,88 @@ interface OrderCompleteProps {
 }
 
 const nextSteps = [
-  {
-    icon: Phone,
-    title: "We confirm by phone",
-    description:
-      "Our team calls the number you provided to verify the order and delivery address.",
-  },
-  {
-    icon: PackageCheck,
-    title: "Your parcel ships out",
-    description:
-      "Inside Dhaka usually arrives in 1–2 days; outside Dhaka takes 2–4 days.",
-  },
-  {
-    icon: Banknote,
-    title: "You pay on delivery",
-    description:
-      "Inspect the parcel, then hand the cash to the delivery agent. Nothing to pay now.",
-  },
+  { title: "We call you", description: "Our team calls your number to confirm the order and the address." },
+  { title: "Your parcel ships", description: "Inside Dhaka it usually takes 1–2 days, outside Dhaka 2–4 days." },
+  { title: "You pay at the door", description: "Check the parcel, then hand the cash to the delivery agent." },
 ];
 
 export function OrderComplete({ orderId, guest = false }: OrderCompleteProps) {
   const [copied, setCopied] = useState(false);
-  const shortId = orderId ? orderId.slice(0, 8).toUpperCase() : null;
+  const markRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
-  const handleCopy = async () => {
+  useEffect(() => {
+    // The button that got here sits at the bottom of a long page.
+    window.scrollTo({ top: 0, behavior: "instant" });
+    headingRef.current?.focus({ preventScroll: true });
+    const timers = [420, 760, 1150].map((delay, i) =>
+      window.setTimeout(() => {
+        const r = markRef.current?.getBoundingClientRect();
+        if (r) burstGlints(r.left + r.width / 2, r.top + r.height / 2, { count: 10 + i * 3, spread: 80 + i * 45 });
+      }, delay),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, []);
+
+  const copy = async () => {
     if (!orderId) return;
     try {
       await navigator.clipboard.writeText(orderId);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      /* ignore */
+      /* The number stays on screen to copy by hand. */
     }
   };
+  const later = (ms: number) => ({ "--d": `${ms}ms` }) as React.CSSProperties;
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="bg-canvas min-h-screen overflow-x-hidden"
-    >
-      <div className="container py-8 sm:py-12">
-        <Breadcrumbs items={[{ label: "Order confirmed" }]} />
-
-        <div className="max-w-2xl mx-auto">
-          <div className="text-center">
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              transition={{ type: "spring", stiffness: 400, damping: 20 }}
-              className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-success-soft border border-success/30 flex items-center justify-center mx-auto mb-5"
-            >
-              <Check className="w-8 h-8 sm:w-10 sm:h-10 text-success" strokeWidth={2.5} />
-            </motion.div>
-            <p className="label-caps text-success mb-2">Order confirmed</p>
-            <h1 className="text-3xl sm:text-4xl font-bold font-serif mb-3">
-              Thank you — your order is placed
-            </h1>
-            <p className="text-muted text-sm sm:text-[15px] max-w-md mx-auto leading-relaxed">
-              We&apos;ve received your order and will contact you shortly to
-              confirm delivery. This is a cash-on-delivery order, so there is
-              nothing to pay right now.
-            </p>
+    <div className="min-h-screen bg-canvas">
+      <section className="velvet text-brand-fg" style={{ "--light-x": "50%" } as React.CSSProperties}>
+        <div className="container max-w-3xl py-12 text-center sm:py-16">
+          <div ref={markRef} className="pop mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-accent text-accent-fg">
+            <span style={later(260)}><DrawnCheck className="h-10 w-10" /></span>
           </div>
-
+          <h1 ref={headingRef} tabIndex={-1} className="enter mt-6 text-4xl font-semibold leading-tight text-brand-fg outline-none sm:text-5xl" style={later(160)}>
+            Thank you — your order is placed
+          </h1>
+          <p className="enter mx-auto mt-3 max-w-[46ch] text-base leading-relaxed text-brand-fg/80" style={later(240)}>
+            There is nothing to pay now. Keep your phone close, we will call to confirm the delivery.
+          </p>
+          <div className="enter mx-auto mt-10 max-w-md" style={later(320)}>
+            <ParcelRoute progress={1} driving label="Your parcel is on its way soon" />
+          </div>
           {orderId && (
-            <Card className="mt-7 p-4 sm:p-5">
-              <div className="flex items-start gap-3 min-w-0">
-                <div className="min-w-0 flex-1">
-                  <p className="label-caps text-muted mb-1.5">Order number</p>
-                  <p className="font-mono text-lg sm:text-xl font-bold text-fg tabular">
-                    #{shortId}
-                  </p>
-                  <p className="font-mono text-[12px] text-subtle break-all mt-1">
-                    {orderId}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleCopy}
-                  aria-label="Copy order number"
-                  className="shrink-0 inline-flex items-center gap-1.5 h-11 px-3 rounded-md border border-line-strong bg-surface text-[13px] font-semibold text-fg hover:bg-surface-2 transition-colors"
-                >
-                  {copied ? (
-                    <>
-                      <CheckCheck className="w-4 h-4 text-success" />
-                      <span className="hidden sm:inline">Copied</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-4 h-4" />
-                      <span className="hidden sm:inline">Copy</span>
-                    </>
-                  )}
-                </button>
-              </div>
-              <p className="text-[12px] text-muted mt-3 pt-3 border-t border-line">
-                Keep this number handy — you&apos;ll need it for any question
-                about the order.
-              </p>
-            </Card>
+            <div className="enter mx-auto mt-9 flex w-fit items-center gap-3 rounded-full border border-brand-fg/20 py-1.5 pl-5 pr-1.5" style={later(400)}>
+              <span className="text-sm text-brand-fg/75">Order</span>
+              <span className="font-mono text-lg font-semibold">#{orderId.slice(0, 8).toUpperCase()}</span>
+              <button type="button" onClick={copy} aria-label="Copy order number" className="flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-full bg-brand-fg/10 px-3 text-sm font-semibold transition-colors hover:bg-brand-fg/20">
+                {copied ? <><DrawnCheck className="text-accent" />Copied</> : <Copy className="h-4 w-4" />}
+              </button>
+            </div>
           )}
+        </div>
+      </section>
 
-          <div className="mt-4">
-            <Card>
-              <div className="px-5 py-4 border-b border-line">
-                <h2 className="text-base font-bold">What happens next</h2>
+      <div className="container max-w-3xl py-10 sm:py-14">
+        <h2 className="text-2xl font-semibold text-fg sm:text-3xl">What happens next</h2>
+        <ol className="mt-6">
+          {nextSteps.map(({ title, description }, i) => (
+            <li key={title} className="enter relative flex gap-5 pb-8 last:pb-0" style={later(500 + i * 130)}>
+              {i < nextSteps.length - 1 && <span aria-hidden="true" className="absolute bottom-0 left-[1.1875rem] top-10 w-0.5 bg-line-strong" />}
+              <span aria-hidden="true" className="tabular flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand text-base font-bold text-brand-fg">{i + 1}</span>
+              <div className="pt-1.5">
+                <p className="text-lg font-semibold leading-tight text-fg">{title}</p>
+                <p className="mt-1 max-w-[52ch] text-[15px] leading-relaxed text-muted">{description}</p>
               </div>
-              <ol className="divide-y divide-line">
-                {nextSteps.map(({ icon: Icon, title, description }, i) => (
-                  <li key={title} className="flex gap-3.5 px-5 py-4">
-                    <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-2 border border-line text-fg">
-                      <Icon className="h-4 w-4 text-muted" />
-                      <span className="absolute -top-1 -left-1 flex h-4 w-4 items-center justify-center rounded-full bg-brand text-brand-fg text-[10px] font-bold tabular">
-                        {i + 1}
-                      </span>
-                    </span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-fg">{title}</p>
-                      <p className="text-[13px] text-muted mt-0.5 leading-relaxed">
-                        {description}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </Card>
-          </div>
-
-          <div className="mt-6 flex flex-col sm:flex-row gap-3">
-            {orderId && !guest && (
-              <Link
-                href={`/account/orders/${orderId}`}
-                className={buttonClasses({
-                  size: "lg",
-                  className: "w-full sm:flex-1",
-                })}
-              >
-                View order details
-              </Link>
-            )}
-            <Link
-              href="/shop"
-              className={buttonClasses({
-                variant: "outline",
-                size: "lg",
-                className: "w-full sm:flex-1",
-              })}
-            >
-              Continue shopping
-            </Link>
-          </div>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+          {orderId && !guest && <Link href={`/account/orders/${orderId}`} className={buttonClasses({ size: "lg", className: "sheen" })}>See this order</Link>}
+          <Link href="/shop" className={buttonClasses({ variant: orderId && !guest ? "outline" : "primary", size: "lg" })}>Keep shopping</Link>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

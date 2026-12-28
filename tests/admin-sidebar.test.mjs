@@ -78,6 +78,7 @@ async function renderSidebar({
         usePathname: () => "/admin",
         useRouter: () => ({ push() {} }),
       },
+      "framer-motion": { motion: { span: "span" } },
       "lucide-react": icons,
       "@/src/providers/ThemeProvider": {
         useTheme: () => ({ theme: "dark", toggleTheme() {} }),

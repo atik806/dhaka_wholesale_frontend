@@ -1,25 +1,27 @@
 import { cn } from "@/src/lib/utils";
 
-const statusStyles: Record<string, string> = {
-  pending: "bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300",
-  confirmed: "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-300",
-  shipped: "bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300",
-  delivered: "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300",
-  cancelled: "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300",
-  paid: "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300",
-  failed: "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300",
-  refunded: "bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300",
-  customer: "bg-zinc-100 dark:bg-zinc-800 text-muted",
-  admin: "bg-primary/10 text-link",
-  active: "bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300",
-  inactive: "bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300",
-  on_leave: "bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300",
+const tones = {
+  waiting: "bg-accent-soft text-accent-text",
+  moving: "bg-info-soft text-info",
+  done: "bg-success-soft text-success",
+  bad: "bg-danger-soft text-danger",
+  quiet: "bg-surface-3 text-muted",
+} as const;
+
+const toneOf: Record<string, keyof typeof tones> = {
+  pending: "waiting", awaiting: "waiting", requested: "waiting", preparing: "waiting", on_leave: "waiting", "low-stock": "waiting", high: "waiting", scheduled: "waiting",
+  confirmed: "moving", shipped: "moving", dispatched: "moving", in_transit: "moving", in_progress: "moving", under_review: "moving", received: "moving", inspected: "moving", reviewed: "moving", returning: "moving", medium: "moving",
+  delivered: "done", paid: "done", approved: "done", resolved: "done", completed: "done", active: "done", live: "done", "in-stock": "done",
+  cancelled: "bad", failed: "bad", rejected: "bad", delivery_failed: "bad", critical: "bad", "out-of-stock": "bad",
 };
 
-export function StatusBadge({ status }: { status: string }) {
+/** Any status the API sends, as words on a tinted pill. */
+export function StatusBadge({ status, label, className }: { status: string; label?: string; className?: string }) {
+  const text = (label ?? status).replaceAll("_", " ").replaceAll("-", " ");
   return (
-    <span className={cn("inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium capitalize", statusStyles[status] || "bg-surface-2 text-muted")}>
-      {status.replaceAll("_", " ")}
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold leading-none", tones[toneOf[status] ?? "quiet"], className)}>
+      <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-current" />
+      {text.charAt(0).toUpperCase() + text.slice(1)}
     </span>
   );
 }

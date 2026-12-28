@@ -10,8 +10,8 @@ export function Skeleton({ className }: SkeletonProps) {
 
 export function ProductCardSkeleton() {
   return (
-    <div className="bg-surface border border-line rounded-lg overflow-hidden">
-      <Skeleton className="aspect-square w-full rounded-none" />
+    <div className="overflow-hidden rounded-2xl bg-surface shadow-[0_0_0_1px_var(--line)]">
+      <Skeleton className="aspect-[4/5] w-full rounded-none" />
       <div className="p-3 space-y-2.5">
         <Skeleton className="h-3.5 w-full" />
         <Skeleton className="h-3.5 w-2/3" />
@@ -25,8 +25,8 @@ export function ProductDetailSkeleton() {
   return (
     <div className="container py-8">
       <Skeleton className="h-4 w-48 mb-8" />
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14">
-        <Skeleton className="aspect-square w-full rounded-lg" />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-14">
+        <Skeleton className="aspect-square w-full rounded-2xl sm:aspect-[4/5]" />
         <div className="space-y-4">
           <Skeleton className="h-3.5 w-24" />
           <Skeleton className="h-9 w-3/4" />

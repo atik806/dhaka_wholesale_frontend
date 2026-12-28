@@ -1,37 +1,56 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState, memo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { memo, useEffect, useRef } from "react";
+import { prefersReducedMotion } from "@/src/lib/motion";
 
+/**
+ * Thin progress line. It starts on the click, not on arrival, so a slow
+ * connection still answers at once, and it finishes when the new page is in.
+ */
 export const PageLoader = memo(function PageLoader() {
   const pathname = usePathname();
-  const prevPath = useRef(pathname);
-  const [loading, setLoading] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
+  const running = useRef<Animation | null>(null);
 
   useEffect(() => {
-    if (prevPath.current !== pathname) {
-      setLoading(true);
-      const timer = setTimeout(() => {
-        setLoading(false);
-        prevPath.current = pathname;
-      }, 300);
-      return () => clearTimeout(timer);
-    }
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = (event.target as Element | null)?.closest?.("a");
+      if (!link || link.target === "_blank" || link.hasAttribute("download") || link.origin !== location.origin || link.pathname === location.pathname) return;
+      const bar = barRef.current;
+      if (!bar?.animate || prefersReducedMotion()) return;
+      running.current?.cancel();
+      running.current = bar.animate(
+        [
+          { transform: "scaleX(0)", opacity: 1 },
+          { transform: "scaleX(.6)", opacity: 1, offset: 0.12 },
+          { transform: "scaleX(.94)", opacity: 1 },
+        ],
+        { duration: 9000, easing: "ease-out", fill: "forwards" },
+      );
+    };
+    // Capture runs before next/link calls preventDefault.
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, []);
+
+  useEffect(() => {
+    const animation = running.current;
+    const bar = barRef.current;
+    if (!animation || !bar) return;
+    running.current = null;
+    const from = getComputedStyle(bar).transform;
+    animation.cancel();
+    bar.animate(
+      [
+        { transform: from, opacity: 1 },
+        { transform: "scaleX(1)", opacity: 1, offset: 0.6 },
+        { transform: "scaleX(1)", opacity: 0 },
+      ],
+      { duration: 420, easing: "ease-out" },
+    );
   }, [pathname]);
 
-  return (
-    <AnimatePresence>
-      {loading && (
-        <motion.div
-          initial={{ scaleX: 0 }}
-          animate={{ scaleX: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.3, ease: "easeOut" }}
-          className="fixed top-0 left-0 right-0 h-[3px] bg-accent z-[100]"
-          style={{ transformOrigin: "left" }}
-        />
-      )}
-    </AnimatePresence>
-  );
+  return <div ref={barRef} aria-hidden="true" className="pointer-events-none fixed inset-x-0 top-0 z-[120] h-[3px] origin-left bg-accent opacity-0" />;
 });

@@ -1,14 +1,6 @@
 "use client";
 
 import { useEffect, useState, useRef, useCallback } from "react";
-import {
-  Save,
-  Eye,
-  EyeOff,
-  Megaphone,
-  Loader2,
-  ArrowRight,
-} from "lucide-react";
 import { useSWRConfig } from "swr";
 import { adminFetcher } from "@/src/lib/admin-api";
 import { useToast } from "@/src/providers/ToastProvider";
@@ -19,7 +11,11 @@ import {
   validatePromoBanner,
   type PromoBannerSettings,
 } from "@/src/lib/promo-banner";
+import { BannerSaleNotice } from "@/src/components/admin/BannerSaleNotice";
+import { Field, LoadingRows, PageTitle, Panel, inputClass } from "@/src/components/admin/operations/shared";
+import { SaveBar } from "@/src/components/admin/SaveBar";
 import { WhatsAppNumbersSettings } from "@/src/components/admin/WhatsAppNumbersSettings";
+import { PromoTicket } from "@/src/components/home/PromoBanner";
 
 export default function SiteSettingsPage() {
   const { addToast } = useToast();
@@ -70,7 +66,7 @@ export default function SiteSettingsPage() {
       setLoadError("");
     } catch (err) {
       setLoadError(
-        err instanceof Error ? err.message : "Failed to load settings",
+        err instanceof Error ? err.message : "The settings did not load",
       );
     } finally {
       setLoading(false);
@@ -147,10 +143,10 @@ export default function SiteSettingsPage() {
       }
       setSaved(true);
       savedTimerRef.current = setTimeout(() => setSaved(false), 3000);
-      addToast("Settings saved successfully", "success");
+      addToast("The banner is saved", "success");
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : "Failed to save settings";
+        err instanceof Error ? err.message : "The banner was not saved";
       setSaveError(message);
       addToast(message, "error");
     } finally {
@@ -159,239 +155,72 @@ export default function SiteSettingsPage() {
     }
   }
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="w-6 h-6 animate-spin text-link" />
-      </div>
-    );
-  }
+  if (loading) return <LoadingRows rows={3} className="h-40" />;
 
   return (
-    <div className="space-y-8">
-    <form onSubmit={handleSave} className="max-w-2xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold font-serif">Site Settings</h1>
-        <p className="text-muted text-sm mt-1">
-          Manage the homepage banner and WhatsApp numbers
-        </p>
-      </div>
-
-      {loadError && (
-        <div
-          role="alert"
-          className="rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger"
-        >
-          <p>{loadError}</p>
-          <button
-            type="button"
-            onClick={() => void loadSettings()}
-            className="mt-2 font-semibold underline"
-          >
-            Retry loading settings
-          </button>
-        </div>
-      )}
-
-      {/* Promo Banner Section */}
-      <fieldset
-        disabled={saving || baseline === null}
-        className="min-w-0 bg-surface rounded-2xl border border-line p-4 sm:p-6 space-y-5 disabled:opacity-60"
-      >
-        <div className="flex items-center gap-3 mb-2">
-          <div className="w-10 h-10 rounded-xl bg-accent/10 flex items-center justify-center">
-            <Megaphone className="w-5 h-5 text-link" />
-          </div>
-          <div>
-            <h2 className="font-semibold">Promo Banner</h2>
-            <p className="text-xs text-muted">
-              The banner shown on the homepage
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between">
-          <label id="promo-visible-label" className="text-sm font-medium">
-            Visible on site
-          </label>
-          <button
-            type="button"
-            role="switch"
-            aria-labelledby="promo-visible-label"
-            aria-checked={promo.enabled}
-            onClick={() => updatePromo({ enabled: !promo.enabled })}
-            className={`relative w-11 h-6 rounded-full transition-colors ${
-              promo.enabled ? "bg-accent" : "bg-surface-3"
-            }`}
-          >
-            <span
-              className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${
-                promo.enabled ? "translate-x-5" : ""
-              }`}
-            />
-          </button>
-        </div>
-
-        <div>
-          <label
-            htmlFor="promo-badge"
-            className="block text-sm font-medium mb-1.5"
-          >
-            Badge Text
-          </label>
-          <input
-            id="promo-badge"
-            maxLength={80}
-            type="text"
-            value={promo.badge}
-            onChange={(e) => updatePromo({ badge: e.target.value })}
-            className="w-full px-4 py-2.5 rounded-xl border border-line bg-surface-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent"
-            placeholder="e.g. Limited Time Offer"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="promo-title"
-            className="block text-sm font-medium mb-1.5"
-          >
-            Title
-          </label>
-          <input
-            id="promo-title"
-            required={promo.enabled}
-            maxLength={160}
-            type="text"
-            value={promo.title}
-            onChange={(e) => updatePromo({ title: e.target.value })}
-            className="w-full px-4 py-2.5 rounded-xl border border-line bg-surface-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent"
-            placeholder="e.g. Summer Sale — Up to 40% Off"
-          />
-        </div>
-
-        <div>
-          <label
-            htmlFor="promo-subtitle"
-            className="block text-sm font-medium mb-1.5"
-          >
-            Subtitle
-          </label>
-          <textarea
-            id="promo-subtitle"
-            maxLength={500}
-            value={promo.subtitle}
-            onChange={(e) => updatePromo({ subtitle: e.target.value })}
-            rows={2}
-            className="w-full px-4 py-2.5 rounded-xl border border-line bg-surface-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent resize-none"
-            placeholder="e.g. Exclusive discounts on our most-loved products."
-          />
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label
-              htmlFor="promo-button-text"
-              className="block text-sm font-medium mb-1.5"
-            >
-              Button Text
-            </label>
-            <input
-              id="promo-button-text"
-              required={promo.enabled}
-              maxLength={60}
-              type="text"
-              value={promo.button_text}
-              onChange={(e) => updatePromo({ button_text: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-xl border border-line bg-surface-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent"
-              placeholder="e.g. Shop Sale"
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="promo-button-link"
-              className="block text-sm font-medium mb-1.5"
-            >
-              Button Link
-            </label>
-            <input
-              id="promo-button-link"
-              required
-              maxLength={2048}
-              type="text"
-              value={promo.button_link}
-              onChange={(e) => updatePromo({ button_link: e.target.value })}
-              className="w-full px-4 py-2.5 rounded-xl border border-line bg-surface-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent"
-              placeholder="e.g. /shop"
-            />
-          </div>
-        </div>
-
-        {/* Preview */}
-        <div className="mt-4">
-          <p className="text-xs font-medium text-muted mb-2 flex items-center gap-1">
-            {promo.enabled ? (
-              <Eye className="w-3 h-3" />
-            ) : (
-              <EyeOff className="w-3 h-3" />
-            )}
-            Preview
-          </p>
-          {!promo.enabled && (
-            <p className="mb-2 text-xs text-muted">
-              Hidden on the homepage after saving. Preview only.
-            </p>
-          )}
-          <div className="rounded-xl overflow-hidden bg-gradient-to-br from-brand via-brand-hover to-brand-deep p-5">
-            {promo.badge && (
-              <span className="inline-flex items-center gap-1.5 bg-white/10 backdrop-blur-sm text-white text-xs font-medium px-3 py-1 rounded-full mb-3 border border-white/10">
-                {promo.badge}
-              </span>
-            )}
-            <h3 className="font-serif text-lg font-bold text-white mb-1">
-              {promo.title || "Your title here"}
-            </h3>
-            <p className="text-white/75 text-xs">{promo.subtitle}</p>
-            <div className="mt-3 inline-flex items-center gap-2 bg-accent text-accent-fg px-5 py-2 rounded-lg text-sm font-medium">
-              {promo.button_text || "Button"} <ArrowRight className="w-4 h-4" />
+    <div className="max-w-4xl space-y-6">
+      <PageTitle title="Site Settings" description="The homepage banner and the WhatsApp numbers in the shop." />
+      <form onSubmit={handleSave}>
+        <Panel title="Homepage banner" description="This is exactly how it looks on the homepage, only smaller.">
+          {loadError && (
+            <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-danger-soft px-4 py-3 text-sm font-medium text-danger">
+              <p>{loadError}</p>
+              <button type="button" onClick={() => void loadSettings()} className="font-bold underline underline-offset-2">Try again</button>
             </div>
-          </div>
-        </div>
-      </fieldset>
-
-      {/* Save Button */}
-      {saveError && (
-        <p
-          role="alert"
-          className="rounded-xl bg-danger-soft p-4 text-sm text-danger"
-        >
-          {saveError}
-        </p>
-      )}
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="submit"
-          disabled={saving || baseline === null || !dirty}
-          className="inline-flex items-center gap-2 bg-accent text-accent-fg px-6 py-2.5 rounded-xl font-medium text-sm hover:bg-accent-hover transition-colors disabled:opacity-50"
-        >
-          {saving ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Save className="w-4 h-4" />
           )}
-          {saving ? "Saving..." : "Save Changes"}
-        </button>
-        {saved && (
-          <span role="status" className="text-sm text-success font-medium">
-            Saved!
-          </span>
-        )}
-        {dirty && !saving && (
-          <span className="text-sm text-muted">Unsaved changes</span>
-        )}
-        {dirty && !saving && (
-          <button
-            type="button"
-            onClick={() => {
+          {baseline && (
+            <div inert className={`[zoom:.62] transition-opacity duration-300 max-sm:[zoom:.8] ${promo.enabled ? "" : "opacity-40 grayscale"}`}>
+              <PromoTicket promo={{ ...promo, title: promo.title || "Your title" }} badge={promo.badge} />
+            </div>
+          )}
+          {baseline && promo.enabled && <BannerSaleNotice link={promo.button_link} />}
+
+          <fieldset disabled={saving || baseline === null} className="min-w-0 space-y-5 disabled:opacity-60">
+            <div className="flex items-center justify-between gap-4 rounded-xl bg-surface-2 px-4 py-3">
+              <span id="promo-visible-label" className="text-sm font-semibold text-fg">
+                Show it in the shop
+                <span className="block text-[13px] font-normal text-muted">{promo.enabled ? "It is switched on." : "It is switched off, so nobody sees it."}</span>
+              </span>
+              <button
+                type="button"
+                role="switch"
+                aria-labelledby="promo-visible-label"
+                aria-checked={promo.enabled}
+                onClick={() => updatePromo({ enabled: !promo.enabled })}
+                className={`relative h-8 w-14 shrink-0 rounded-full transition-colors duration-300 after:absolute after:-inset-2 ${promo.enabled ? "bg-success" : "bg-line-strong"}`}
+              >
+                <span className={`absolute left-1 top-1 h-6 w-6 rounded-full bg-surface shadow-sm transition-transform duration-300 ease-swing ${promo.enabled ? "translate-x-6" : ""}`} />
+              </button>
+            </div>
+
+            <Field label="Title">
+              <input id="promo-title" type="text" required={promo.enabled} maxLength={160} placeholder="Winter sale, 20% off" value={promo.title} onChange={(e) => updatePromo({ title: e.target.value })} className={inputClass} />
+            </Field>
+            <Field label="Text under the title">
+              <textarea id="promo-subtitle" maxLength={500} rows={2} value={promo.subtitle} onChange={(e) => updatePromo({ subtitle: e.target.value })} className={inputClass} />
+            </Field>
+            <div className="grid gap-5 sm:grid-cols-3">
+              <Field label="Small line above the button">
+                <input id="promo-badge" type="text" maxLength={80} placeholder="Until Friday" value={promo.badge} onChange={(e) => updatePromo({ badge: e.target.value })} className={inputClass} />
+              </Field>
+              <Field label="Button text">
+                <input id="promo-button-text" type="text" required={promo.enabled} maxLength={60} placeholder="Shop the sale" value={promo.button_text} onChange={(e) => updatePromo({ button_text: e.target.value })} className={inputClass} />
+              </Field>
+              <Field label="Button link">
+                <input id="promo-button-link" type="text" required maxLength={2048} placeholder="/shop" value={promo.button_link} onChange={(e) => updatePromo({ button_link: e.target.value })} className={inputClass} />
+              </Field>
+            </div>
+          </fieldset>
+
+          {saveError && <p role="alert" className="enter rounded-lg bg-danger-soft px-4 py-3 text-sm font-medium text-danger">{saveError}</p>}
+          <SaveBar
+            label="Save banner"
+            type="submit"
+            dirty={dirty}
+            saving={saving}
+            saved={saved}
+            disabled={saving || baseline === null || !dirty}
+            onDiscard={() => {
               if (!baseline) return;
               editVersionRef.current += 1;
               dirtyRef.current = false;
@@ -399,14 +228,10 @@ export default function SiteSettingsPage() {
               setSaveError("");
               setSaved(false);
             }}
-            className="text-sm text-muted underline underline-offset-4"
-          >
-            Discard changes
-          </button>
-        )}
-      </div>
-    </form>
-    <WhatsAppNumbersSettings />
+          />
+        </Panel>
+      </form>
+      <WhatsAppNumbersSettings />
     </div>
   );
 }

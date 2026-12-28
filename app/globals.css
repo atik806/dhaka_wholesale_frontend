@@ -28,6 +28,9 @@
   --brand-hover: #1c3d54;
   --brand-deep: #0b1620;
   --brand-fg: #ffffff;
+  /* The option that is picked: filter chips, sizes, tabs, page numbers. */
+  --picked: #132a3a;
+  --picked-fg: #ffffff;
 
   /* Interactive text. Kept separate from --brand because a navy that works as a
      panel background has no contrast as text on a dark surface. */
@@ -43,6 +46,7 @@
   --accent-text: #8a5a00;
 
   --danger: #c4321a;
+  --danger-fg: #ffffff;
   --danger-soft: #fdeceb;
   --success: #0f7a52;
   --success-soft: #e7f5ef;
@@ -75,6 +79,8 @@
   --brand-hover: #24425c;
   --brand-deep: #070f16;
   --brand-fg: #e8edf2;
+  --picked: #e8edf2;
+  --picked-fg: #0b1620;
 
   --link: #cfe0ee;
   --link-hover: #ffb524;
@@ -86,6 +92,7 @@
   --accent-text: #f5a300;
 
   --danger: #f06a52;
+  --danger-fg: #2a0d07;
   --danger-soft: #2d1712;
   --success: #34b07c;
   --success-soft: #10261e;
@@ -118,6 +125,8 @@
   --color-brand-hover: var(--brand-hover);
   --color-brand-deep: var(--brand-deep);
   --color-brand-fg: var(--brand-fg);
+  --color-picked: var(--picked);
+  --color-picked-fg: var(--picked-fg);
   --color-link: var(--link);
   --color-link-hover: var(--link-hover);
 
@@ -128,6 +137,7 @@
   --color-accent-text: var(--accent-text);
 
   --color-danger: var(--danger);
+  --color-danger-fg: var(--danger-fg);
   --color-danger-soft: var(--danger-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
@@ -161,7 +171,7 @@
 }
 
 @theme {
-  --font-serif: var(--font-fraunces), Georgia, serif;
+  --font-serif: var(--font-fraunces), var(--font-bangla), Georgia, serif;
   --font-sans: var(--font-work-sans), system-ui, sans-serif;
   --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
 
@@ -176,6 +186,11 @@
   --shadow-md: 0 4px 12px hsl(var(--shadow-color) / 0.08), 0 2px 4px hsl(var(--shadow-color) / 0.04);
   --shadow-lg: 0 12px 28px hsl(var(--shadow-color) / 0.12), 0 4px 8px hsl(var(--shadow-color) / 0.06);
   --shadow-xl: 0 24px 48px hsl(var(--shadow-color) / 0.16), 0 8px 16px hsl(var(--shadow-color) / 0.08);
+
+  /* One settle curve for the whole site; `swing` overshoots a little, for things
+     that hang, drop or land. */
+  --ease-soft: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-swing: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @layer base {
@@ -185,6 +200,7 @@
   html {
     scroll-behavior: smooth;
     overflow-x: hidden;
+    scrollbar-color: var(--line-strong) transparent;
   }
   body {
     background-color: var(--canvas);
@@ -202,9 +218,14 @@
   h4,
   h5,
   h6 {
-    font-family: var(--font-fraunces), Georgia, serif;
+    font-family: var(--font-fraunces), var(--font-bangla), Georgia, serif;
     letter-spacing: -0.02em;
     color: var(--fg);
+    text-wrap: balance;
+  }
+  input,
+  textarea {
+    caret-color: var(--accent-hover);
   }
   ::selection {
     background-color: color-mix(in srgb, var(--accent) 35%, transparent);
@@ -257,20 +278,47 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Legacy label class still referenced by admin screens */
-.market-stamp {
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
 @utility card {
   background-color: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
 }
 
-/* Skeleton shimmer */
+/* ---------------------------------------------------------------------------
+   Surfaces
+--------------------------------------------------------------------------- */
+
+/* The store photographs its stock on dark cloth, so the big dark surfaces
+   (hero, sign-in, footer) read as that cloth: navy with one soft light. */
+@utility velvet {
+  background-color: var(--brand-deep);
+  background-image: radial-gradient(
+    120% 90% at var(--light-x, 70%) var(--light-y, 0%),
+    color-mix(in oklab, var(--brand-hover) 85%, transparent),
+    transparent 62%
+  );
+}
+
+/* Raised panel used for auth and other single-panel screens. */
+@utility premium-shadow {
+  box-shadow:
+    0 1px 2px hsl(var(--shadow-color) / 0.04),
+    0 4px 12px hsl(var(--shadow-color) / 0.06),
+    0 12px 32px hsl(var(--shadow-color) / 0.08);
+}
+
+/* Offer ticket: round bites out of the left and right edge, like a coupon. */
+@utility ticket {
+  --bite: 14px;
+  mask:
+    radial-gradient(circle var(--bite) at 0 50%, transparent 98%, #000) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle var(--bite) at 100% 50%, transparent 98%, #000) 100% 0 / 51% 100% no-repeat;
+}
+
+/* ---------------------------------------------------------------------------
+   Loading placeholders
+--------------------------------------------------------------------------- */
+
 @keyframes shimmer {
   100% {
     transform: translateX(100%);
@@ -289,151 +337,524 @@
   inset: 0;
   transform: translateX(-100%);
   background-image: linear-gradient(
-    90deg,
+    100deg,
     transparent,
-    color-mix(in srgb, var(--surface) 60%, transparent),
+    color-mix(in srgb, var(--surface) 65%, transparent),
     transparent
   );
-  animation: shimmer 1.6s infinite;
+  animation: shimmer 1.5s var(--ease-soft) infinite;
 }
 
-@keyframes ken-burns {
-  0% {
-    transform: scale(1);
-  }
-  100% {
-    transform: scale(1.08);
-  }
+/* ---------------------------------------------------------------------------
+   Reveal on scroll (src/components/motion/Reveal.tsx)
+   Content is visible by default. The script marks only what starts below the
+   fold as waiting, so nothing stays hidden when scripts are slow or blocked.
+--------------------------------------------------------------------------- */
+
+[data-reveal="in"] {
+  transition:
+    opacity 0.6s var(--ease-soft) var(--d, 0ms),
+    translate 0.9s var(--ease-soft) var(--d, 0ms),
+    scale 0.9s var(--ease-soft) var(--d, 0ms),
+    rotate 0.9s var(--ease-soft) var(--d, 0ms),
+    clip-path 1s var(--ease-soft) var(--d, 0ms);
 }
-
-.ken-burns {
-  animation: ken-burns 12s ease-in-out infinite alternate;
-}
-
-/* ----------- Premium utilities ----------- */
-
-@utility glass {
-  background-color: color-mix(in srgb, var(--surface) 70%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-
-@utility premium-shadow {
-  box-shadow:
-    0 1px 2px hsl(var(--shadow-color) / 0.04),
-    0 4px 12px hsl(var(--shadow-color) / 0.06),
-    0 12px 32px hsl(var(--shadow-color) / 0.08);
-}
-
-@utility premium-shadow-lg {
-  box-shadow:
-    0 2px 4px hsl(var(--shadow-color) / 0.04),
-    0 8px 24px hsl(var(--shadow-color) / 0.08),
-    0 24px 56px hsl(var(--shadow-color) / 0.12);
-}
-
-@utility text-gradient {
-  background: linear-gradient(135deg, var(--fg), var(--link));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-@utility text-gradient-accent {
-  background: linear-gradient(135deg, var(--accent), var(--accent-hover));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* Scroll-triggered reveal animations */
-@utility animate-in {
+[data-reveal="wait"] {
   opacity: 0;
-  transform: translateY(12px);
-  transition: opacity 0.5s ease-out, transform 0.5s ease-out;
 }
-
-@utility animate-in-visible {
+[data-reveal="wait"][data-variant="rise"] {
+  translate: 0 32px;
+}
+[data-reveal="wait"][data-variant="left"] {
+  translate: -44px 0;
+}
+[data-reveal="wait"][data-variant="right"] {
+  translate: 44px 0;
+}
+[data-reveal="wait"][data-variant="drop"] {
+  translate: 0 -40px;
+  rotate: -3deg;
+}
+[data-reveal="wait"][data-variant="zoom"] {
+  scale: 0.9;
+}
+/* The clip sits on the child: a fully clipped element never counts as scrolled into view. */
+[data-variant="curtain"] > * {
+  clip-path: inset(0 round 1rem);
+}
+[data-reveal="in"][data-variant="curtain"] > * {
+  transition: clip-path 1s var(--ease-soft) var(--d, 0ms);
+}
+[data-reveal="wait"][data-variant="curtain"] {
   opacity: 1;
-  transform: translateY(0);
+}
+[data-reveal="wait"][data-variant="curtain"] > * {
+  clip-path: inset(100% 0 0 0 round 1rem);
 }
 
-/* Subtle scale on interaction */
-@utility press {
-  transition: transform 0.15s ease-out;
-  &:active {
-    transform: scale(0.97);
+/* Headings: each word rises out of its own line. */
+.words > span {
+  display: inline-block;
+  overflow: clip;
+  overflow-clip-margin: 0.12em;
+  vertical-align: bottom;
+}
+.words > span > span {
+  display: inline-block;
+}
+[data-reveal="wait"][data-variant="words"] {
+  opacity: 1;
+}
+[data-reveal="wait"] .words > span > span {
+  translate: 0 115%;
+}
+[data-reveal="in"] .words > span > span {
+  transition: translate 0.85s var(--ease-soft) calc(var(--d, 0ms) + var(--i) * 45ms);
+}
+.words-now > span > span {
+  animation: word-rise 0.95s var(--ease-soft) calc(var(--d, 0ms) + var(--i) * 55ms) backwards;
+}
+@keyframes word-rise {
+  from {
+    translate: 0 115%;
   }
 }
 
-/* Enhanced card border that adapts to theme */
-@utility card-premium {
-  background-color: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-
-.card-premium:hover {
-  border-color: var(--line-strong);
-  box-shadow:
-    0 1px 3px hsl(var(--shadow-color) / 0.06),
-    0 4px 12px hsl(var(--shadow-color) / 0.08);
-}
-
-@keyframes fade-in-up {
-  0% {
+/* One-off entrances for content that is on screen at load. */
+@keyframes rise-in {
+  from {
     opacity: 0;
-    transform: translateY(12px);
+    translate: 0 18px;
+  }
+}
+@utility enter {
+  animation: rise-in 0.7s var(--ease-soft) var(--d, 0ms) backwards;
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+@utility pop {
+  animation: pop-in 0.45s var(--ease-swing) var(--d, 0ms) backwards;
+}
+
+/* Display cards drop onto the hero rail; the swing itself is in HeroSection. */
+@keyframes hang-in {
+  from {
+    translate: 0 -115%;
+  }
+}
+.hang-in {
+  animation: hang-in 0.8s var(--ease-soft) var(--d, 0ms) backwards;
+}
+
+/* ---------------------------------------------------------------------------
+   Small interactions
+--------------------------------------------------------------------------- */
+
+/* Text link whose underline draws in from the left. */
+@utility link-draw {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0% 1.5px;
+  transition: background-size 0.45s var(--ease-soft), color 0.2s;
+  &:hover,
+  &:focus-visible {
+    background-size: 100% 1.5px;
+  }
+}
+
+/* A light band crosses a filled button on hover, like light on a stone. */
+@utility sheen {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -20% auto -20% -60%;
+    width: 45%;
+    z-index: -1;
+    transform: skewX(-20deg);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+    pointer-events: none;
+  }
+  &:hover::before {
+    transform: translateX(420%) skewX(-20deg);
+    transition: transform 0.8s var(--ease-soft);
+  }
+}
+
+/* Light that follows the pointer over a product photo (see useGlint). */
+.glint {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  mix-blend-mode: soft-light;
+  background: radial-gradient(
+    circle at var(--gx, 50%) var(--gy, 50%),
+    rgb(255 255 255 / 0.95),
+    rgb(255 255 255 / 0.25) 26%,
+    transparent 55%
+  );
+  transition: opacity 0.35s;
+}
+:hover > .glint {
+  opacity: 1;
+}
+
+@keyframes twinkle {
+  0%,
+  100% {
+    transform: scale(0) rotate(0deg);
+  }
+  50% {
+    transform: scale(1) rotate(60deg);
+  }
+}
+.twinkle {
+  animation: twinkle 3.2s ease-in-out var(--d, 0ms) infinite;
+  transform: scale(0);
+}
+
+@keyframes heart-beat {
+  0% {
+    scale: 1;
+  }
+  35% {
+    scale: 1.4;
+  }
+  60% {
+    scale: 0.88;
   }
   100% {
-    opacity: 1;
-    transform: translateY(0);
+    scale: 1;
   }
 }
-
-@keyframes scale-in {
-  0% {
-    opacity: 0;
-    transform: scale(0.96);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes slide-in-right {
-  0% {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateX(0);
-  }
+.heart-beat {
+  animation: heart-beat 0.5s var(--ease-soft);
 }
 
 /* Header cart badge: a small bump when the item count changes. */
 @keyframes cart-pop {
   0% {
-    transform: scale(0.6);
+    transform: scale(0.4);
   }
   60% {
-    transform: scale(1.15);
+    transform: scale(1.25);
   }
   100% {
     transform: scale(1);
   }
+}
+
+/* Strokes that draw themselves: put pathLength={1} on the path. */
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.draw {
+  stroke-dasharray: 1;
+  animation: draw 0.6s var(--ease-soft) var(--d, 0ms) both;
+}
+
+/* Digits that roll to their new value (src/components/motion/RollingNumber.tsx) */
+.roll {
+  display: inline-flex;
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+.roll-digit {
+  display: inline-block;
+  height: 1lh;
+  overflow: clip;
+}
+.roll-digit > span {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.65s var(--ease-soft);
+}
+.roll-digit > span > span {
+  height: 1lh;
+}
+
+/* Idle motion for the little drawings on empty pages. */
+@keyframes bob {
+  50% {
+    translate: 0 -7px;
+  }
+}
+.bob {
+  animation: bob 3.6s ease-in-out var(--d, 0ms) infinite;
+}
+@keyframes sway {
+  0%,
+  100% {
+    rotate: -5deg;
+  }
+  50% {
+    rotate: 5deg;
+  }
+}
+/* A claw clip opening and snapping shut. */
+@keyframes jaw {
+  0%,
+  55%,
+  100% {
+    transform: rotate(0deg);
+  }
+  72% {
+    transform: rotate(13deg);
+  }
+  80% {
+    transform: rotate(-3deg);
+  }
+}
+.jaw {
+  transform-origin: 80px 33px;
+  animation: jaw 3.2s ease-in-out infinite;
+}
+.heart-idle {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+  animation: heart-beat 2.4s var(--ease-soft) infinite;
+}
+@keyframes search-idle {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  35% {
+    translate: -26px 6px;
+  }
+  70% {
+    translate: -14px 20px;
+  }
+}
+.search-idle {
+  animation: search-idle 4.5s ease-in-out infinite;
+}
+.sway {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: sway 3.4s ease-in-out var(--d, 0ms) infinite;
+}
+
+/* Trucks on the shipping page, one lap per --duration. */
+@keyframes road {
+  from {
+    left: 0%;
+  }
+  to {
+    left: calc(100% - 1.5rem);
+  }
+}
+.road {
+  animation: road 3s ease-in-out infinite alternate;
+}
+
+/* Steam over the tea cup on the About page. */
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+.steam {
+  animation: steam 2.8s ease-in-out var(--d, 0ms) infinite both;
+}
+
+/* The delivery truck on the order-complete page: drives in, then idles. */
+@keyframes drive {
+  from {
+    left: 1.4rem;
+  }
+  85% {
+    rotate: -2deg;
+  }
+}
+@utility drive {
+  animation: drive 2.4s var(--ease-soft) 0.5s backwards;
+}
+
+/* Bars and lines that grow from one end. */
+@keyframes grow-x {
+  from {
+    scale: 0 1;
+  }
+}
+@utility grow-x {
+  transform-origin: left;
+  animation: grow-x 0.8s var(--ease-soft) var(--d, 0ms) backwards;
+}
+
+/* ---------------------------------------------------------------------------
+   Admin
+--------------------------------------------------------------------------- */
+
+/* The page makes room for the menu, and takes the room back when it is folded. */
+.admin-content {
+  @media (width >= 1024px) {
+    padding-left: 16rem;
+    transition: padding-left 0.45s var(--ease-soft);
+  }
+}
+html[data-admin-menu="folded"] .admin-content {
+  @media (width >= 1024px) {
+    padding-left: 4.5rem;
+  }
+}
+
+@keyframes ring-bell {
+  0%,
+  100% {
+    rotate: 0deg;
+  }
+  20% {
+    rotate: 16deg;
+  }
+  40% {
+    rotate: -13deg;
+  }
+  60% {
+    rotate: 8deg;
+  }
+  80% {
+    rotate: -4deg;
+  }
+}
+.ring-bell {
+  transform-origin: 50% 10%;
+  animation: ring-bell 0.9s ease-in-out 0.4s;
+}
+.group:hover > .ring-bell {
+  animation: ring-bell 0.9s ease-in-out infinite;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent);
+}
+
+/* ---------------------------------------------------------------------------
+   Page changes (React <ViewTransition>, browser View Transitions API)
+--------------------------------------------------------------------------- */
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+  }
+}
+::view-transition-old(.page) {
+  animation: page-out 0.12s ease-out both;
+}
+::view-transition-new(.page) {
+  animation: page-in 0.45s var(--ease-soft) 0.05s both;
+}
+/* The bars stay put, above the page that is changing underneath. */
+.vt-header {
+  view-transition-name: site-header;
+}
+.vt-bottom-nav {
+  view-transition-name: bottom-nav;
+}
+html[data-theme-wipe] :is(.vt-header, .vt-bottom-nav) {
+  view-transition-name: none;
+}
+::view-transition-group(site-header),
+::view-transition-group(bottom-nav) {
+  animation: none;
+  z-index: 10;
+}
+::view-transition-old(site-header),
+::view-transition-old(bottom-nav) {
+  display: none;
+}
+::view-transition-new(site-header),
+::view-transition-new(bottom-nav) {
+  animation: none;
+}
+/* The tapped product photo travels to its place on the product page. */
+::view-transition-group(.photo) {
+  animation-duration: 0.5s;
+  animation-timing-function: var(--ease-soft);
+  z-index: 5;
+}
+::view-transition-old(.photo),
+::view-transition-new(.photo) {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  overflow: clip;
+  border-radius: 0.9rem;
+}
+
+/* Light/dark: the new theme spreads from the switch that was pressed. */
+@keyframes theme-wipe {
+  from {
+    clip-path: circle(0 at var(--wipe-x, 100%) var(--wipe-y, 0));
+  }
+  to {
+    clip-path: circle(150vmax at var(--wipe-x, 100%) var(--wipe-y, 0));
+  }
+}
+html[data-theme-wipe]::view-transition-old(root) {
+  animation: none;
+  z-index: 0;
+}
+html[data-theme-wipe]::view-transition-new(root) {
+  animation: theme-wipe 0.75s cubic-bezier(0.4, 0, 0.2, 1);
+  mix-blend-mode: normal;
+  z-index: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
+    animation-delay: 0ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    transition-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  /* These only exist to move, so they rest instead of flashing once. */
+  .twinkle,
+  .bob,
+  .sway,
+  .jaw,
+  .heart-idle,
+  .search-idle,
+  .steam,
+  .road,
+  .shimmer::after {
+    animation: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

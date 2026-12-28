@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, useMemo, useCallback } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Mail, MailOpen, Reply, Trash2, X, Loader2 } from "lucide-react";
+import { useCallback, useState } from "react";
+import { Reply, Trash2 } from "lucide-react";
 import { DataTable, type Column } from "@/src/components/admin/DataTable";
-import { formatDate } from "@/src/lib/utils";
+import { useConfirm } from "@/src/components/admin/ConfirmDialog";
+import { Avatar, PageTitle, Segmented, SidePanel, dateTime, day } from "@/src/components/admin/operations/shared";
+import { Button, buttonClasses } from "@/src/components/ui/Button";
+import { cn } from "@/src/lib/utils";
 import {
   fetchContactMessages,
   markMessageRead,
@@ -16,11 +18,13 @@ import { useToast } from "@/src/providers/ToastProvider";
 
 export default function AdminContactMessagesPage() {
   const { addToast } = useToast();
+  const { confirm, dialog } = useConfirm();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [search, setSearch] = useState("");
+  const [show, setShow] = useState<"all" | "unread">("all");
 
-  const { data: messages, loading, setData } = useRealtimeData<ContactMessage>({
+  const { data: messages, reload, loading, error, setData } = useRealtimeData<ContactMessage>({
     table: "contact_messages",
     initialFetch: useCallback(async () => {
       const res = await fetchContactMessages({ page: 1, limit: 1000 });
@@ -43,7 +47,7 @@ export default function AdminContactMessagesPage() {
       await markMessageRead(msg.id);
     } catch {
       flip(false);
-      addToast("Couldn't mark the message as read", "error");
+      addToast("The message could not be marked as read", "error");
     }
   }, [addToast, setData]);
 
@@ -52,7 +56,9 @@ export default function AdminContactMessagesPage() {
     void markRead(msg);
   }, [markRead]);
 
-  const handleDelete = useCallback(async (selectedMsg: ContactMessage) => {
+  const handleDelete = async (selectedMsg: ContactMessage) => {
+    const ok = await confirm("Delete this message?", "This cannot be undone.", { confirmLabel: "Delete", danger: true });
+    if (!ok) return;
     setDeleting(true);
     try {
       await deleteContactMessage(selectedMsg.id);
@@ -60,89 +66,51 @@ export default function AdminContactMessagesPage() {
       setData((list) => list.filter((m) => m.id !== selectedMsg.id));
       addToast("Message deleted", "success");
     } catch {
-      addToast("Failed to delete message", "error");
+      addToast("The message was not deleted", "error");
     } finally { setDeleting(false); }
-  }, [addToast, setData]);
+  };
 
-  const filtered = search
-    ? messages.filter(
-        (m) =>
-          `${m.first_name} ${m.last_name}`.toLowerCase().includes(search.toLowerCase()) ||
-          m.email.toLowerCase().includes(search.toLowerCase()) ||
-          m.subject.toLowerCase().includes(search.toLowerCase()) ||
-          m.message.toLowerCase().includes(search.toLowerCase()),
-      )
-    : messages;
+  const query = search.trim().toLowerCase();
+  const filtered = messages.filter(
+    (m) =>
+      (show === "all" || !m.is_read) &&
+      (!query || [`${m.first_name} ${m.last_name}`, m.email, m.subject, m.message].some((value) => value.toLowerCase().includes(query))),
+  );
+  const unread = messages.filter((m) => !m.is_read).length;
+  const fullName = (m: ContactMessage) => `${m.first_name} ${m.last_name}`.trim();
+  const dot = (m: ContactMessage) => !m.is_read && <span role="img" aria-label="Unread" className="pop h-2.5 w-2.5 shrink-0 rounded-full bg-accent" />;
 
-  const columns: Column<ContactMessage>[] = useMemo(() => [
-    {
-      key: "status",
-      label: "",
-      render: (msg) => (
-        <span
-          className={`relative inline-flex p-1.5 ${msg.is_read ? "text-muted" : "text-link"}`}
-          title={msg.is_read ? "Read" : "Unread"}
-          aria-label={msg.is_read ? "Read" : "Unread"}
-        >
-          {msg.is_read ? <MailOpen className="w-4 h-4" /> : <Mail className="w-4 h-4" />}
-          {!msg.is_read && <span className="absolute right-0.5 top-0.5 h-2 w-2 rounded-full bg-danger" />}
-        </span>
-      ),
-    },
+  const columns: Column<ContactMessage>[] = [
     {
       key: "name",
-      label: "Name",
-      render: (msg) => (
-        <div>
-          <p className={`font-medium ${!msg.is_read ? "text-fg" : "text-muted"}`}>
-            {msg.first_name} {msg.last_name}
-          </p>
-          <p className="text-xs text-muted">{msg.email}</p>
+      label: "From",
+      render: (m) => (
+        <div className="flex items-center gap-3">
+          <Avatar name={fullName(m)} muted={m.is_read} />
+          <div className="min-w-0">
+            <p className={cn("flex items-center gap-2 text-fg", !m.is_read && "font-bold")}>{fullName(m)}{dot(m)}</p>
+            <p className="text-[13px] text-muted">{m.email}</p>
+          </div>
         </div>
       ),
     },
     {
       key: "subject",
-      label: "Subject",
-      render: (msg) => (
-        <span className={`max-w-xs block truncate ${!msg.is_read ? "font-medium text-fg" : "text-zinc-600 dark:text-muted"}`}>
-          {msg.subject}
-        </span>
-      ),
-    },
-    {
-      key: "message",
       label: "Message",
-      render: (msg) => {
-        const truncated = msg.message.length > 80 ? msg.message.slice(0, 80) + "..." : msg.message;
-        return (
-          <span className="text-muted max-w-sm block truncate" title={msg.message}>
-            {truncated}
-          </span>
-        );
-      },
-    },
-    {
-      key: "created_at",
-      label: "Date",
-      render: (msg) => (
-        <span className="text-muted text-sm">{formatDate(msg.created_at)}</span>
+      render: (m) => (
+        <div className="max-w-xl">
+          <p className={cn("truncate text-fg", !m.is_read && "font-bold")}>{m.subject}</p>
+          <p className="truncate text-muted">{m.message}</p>
+        </div>
       ),
     },
-  ], []);
+    { key: "created_at", label: "Sent", end: true, render: (m) => <span className="whitespace-nowrap text-muted">{dateTime(m.created_at)}</span> },
+  ];
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <div>
-          <h1 className="font-serif text-2xl font-bold">Contact Messages</h1>
-          <p className="text-sm text-muted mt-1">
-            {messages.length} total{", "}
-            <span className="text-link font-medium">{messages.filter((m) => !m.is_read).length}</span> unread
-          </p>
-        </div>
-      </div>
-
+    <div>
+      {dialog}
+      <PageTitle title="Contact Messages" description={<><span>{messages.length} in total, </span><span>{unread} unread</span></>} />
       <DataTable<ContactMessage>
         columns={columns}
         data={filtered}
@@ -150,127 +118,50 @@ export default function AdminContactMessagesPage() {
         onRowClick={openMessage}
         searchable
         searchValue={search}
+        searchPlaceholder="Search messages"
         onSearchChange={setSearch}
+        tools={<Segmented label="Show" value={show} onChange={setShow} options={[{ value: "all", label: "All" }, { value: "unread", label: "New" }]} />}
         loading={loading}
-        mobileCard={(msg) => (
-          <div className="flex items-start justify-between gap-3">
+        error={error}
+        onRetry={reload}
+        emptyTitle={show === "unread" ? "You have read everything" : "No messages yet"}
+        emptyText={show === "unread" ? undefined : "Messages from the contact page land here."}
+        drawing={show === "unread" ? "tea" : "clip"}
+        mobileCard={(m) => (
+          <div className="flex items-start gap-3">
+            <Avatar name={fullName(m)} muted={m.is_read} />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2 mb-0.5">
-                {!msg.is_read && <span className="w-2 h-2 rounded-full bg-primary shrink-0" />}
-                <p className="text-sm font-medium truncate">{msg.first_name} {msg.last_name}</p>
+              <div className="flex items-center justify-between gap-2">
+                <p className={cn("flex min-w-0 items-center gap-2 text-fg", !m.is_read && "font-bold")}><span className="truncate">{fullName(m)}</span>{dot(m)}</p>
+                <span className="shrink-0 text-[13px] text-muted">{day(m.created_at)}</span>
               </div>
-              <p className="text-xs text-muted truncate">{msg.subject}</p>
-              <p className="text-xs text-muted mt-1 line-clamp-1">{msg.message}</p>
-              <p className="text-xs text-muted dark:text-zinc-500 mt-1">{formatDate(msg.created_at)}</p>
+              <p className={cn("truncate text-sm text-fg", !m.is_read && "font-semibold")}>{m.subject}</p>
+              <p className="line-clamp-2 text-sm text-muted">{m.message}</p>
             </div>
           </div>
         )}
       />
 
-      <AnimatePresence>
+      <SidePanel
+        open={!!selected}
+        onClose={() => setSelectedId(null)}
+        title={selected?.subject}
+        description={selected && <>{fullName(selected)}, {dateTime(selected.created_at)}</>}
+      >
         {selected && (
-          <motion.div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setSelectedId(null)} />
-            <motion.div
-              className="relative bg-surface rounded-2xl shadow-2xl w-full max-w-lg max-h-[80vh] overflow-y-auto border border-line"
-              initial={{ scale: 0.95, opacity: 0, y: 20 }}
-              animate={{ scale: 1, opacity: 1, y: 0 }}
-              exit={{ scale: 0.95, opacity: 0, y: 20 }}
-            >
-              <div className="flex items-center justify-between p-5 border-b border-line">
-                <div className="flex items-center gap-2">
-                  <Mail className="w-5 h-5 text-link" />
-                  <h2 className="font-serif text-lg font-bold">Message Details</h2>
-                </div>
-                <button
-                  onClick={() => setSelectedId(null)}
-                  className="p-1.5 rounded-lg hover:bg-surface-2 transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="p-5 space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <p className="text-xs font-medium text-muted dark:text-zinc-500 uppercase tracking-wider">First Name</p>
-                    <p className="text-sm font-medium text-fg mt-1">{selected.first_name}</p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-muted dark:text-zinc-500 uppercase tracking-wider">Last Name</p>
-                    <p className="text-sm font-medium text-fg mt-1">{selected.last_name}</p>
-                  </div>
-                </div>
-
-                <div>
-                  <p className="text-xs font-medium text-muted dark:text-zinc-500 uppercase tracking-wider">Email</p>
-                  <a
-                    href={`mailto:${selected.email}`}
-                    className="text-sm font-medium text-link hover:underline mt-1 block"
-                  >
-                    {selected.email}
-                  </a>
-                </div>
-
-                <div>
-                  <p className="text-xs font-medium text-muted dark:text-zinc-500 uppercase tracking-wider">Subject</p>
-                  <p className="text-sm font-medium text-fg mt-1">{selected.subject}</p>
-                </div>
-
-                <div>
-                  <p className="text-xs font-medium text-muted dark:text-zinc-500 uppercase tracking-wider">Message</p>
-                  <p className="text-sm text-fg mt-1 whitespace-pre-wrap break-words leading-relaxed">
-                    {selected.message}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4 pt-2 border-t border-line">
-                  <div>
-                    <p className="text-xs font-medium text-muted dark:text-zinc-500 uppercase tracking-wider">Date</p>
-                    <p className="text-sm font-medium text-fg mt-1">
-                      {formatDate(selected.created_at)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-muted dark:text-zinc-500 uppercase tracking-wider">Status</p>
-                    <span
-                      className={`inline-flex items-center gap-1 text-sm font-medium mt-1 ${
-                        selected.is_read ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"
-                      }`}
-                    >
-                      {selected.is_read ? <MailOpen className="w-3.5 h-3.5" /> : <Mail className="w-3.5 h-3.5" />}
-                      {selected.is_read ? "Read" : "Unread"}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-3 p-5 border-t border-line">
-                <a
-                  href={`mailto:${selected.email}?subject=${encodeURIComponent("Re: " + selected.subject)}`}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-primary/10 text-link hover:bg-accent/20 transition-colors"
-                >
-                  <Reply className="w-4 h-4" />
-                  Reply by email
-                </a>
-                <button
-                  onClick={() => handleDelete(selected!)}
-                  disabled={deleting}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-danger-soft text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950/50 transition-colors disabled:opacity-50 ml-auto"
-                >
-                  {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                  {deleting ? "Deleting..." : "Delete"}
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
+          <>
+            <p className="whitespace-pre-wrap break-words text-base leading-relaxed text-fg">{selected.message}</p>
+            <p className="text-sm text-muted">Reply goes to <a href={`mailto:${selected.email}`} className="font-semibold text-link hover:underline">{selected.email}</a></p>
+            <div className="flex flex-wrap justify-between gap-3 border-t border-line pt-5">
+              <a href={`mailto:${selected.email}?subject=${encodeURIComponent("Re: " + selected.subject)}`} className={buttonClasses({ className: "sheen" })}>
+                <Reply className="h-4 w-4" />
+                Reply by email
+              </a>
+              <Button variant="ghost" onClick={() => void handleDelete(selected)} loading={deleting} className="text-danger! hover:bg-danger-soft"><Trash2 className="h-4 w-4" />Delete</Button>
+            </div>
+          </>
         )}
-      </AnimatePresence>
-    </motion.div>
+      </SidePanel>
+    </div>
   );
 }

@@ -34,7 +34,7 @@ const variants: Record<Variant, string> = {
     "bg-surface text-fg border border-line-strong hover:bg-surface-2 hover:border-brand",
   ghost: "bg-transparent text-fg border border-transparent hover:bg-surface-2",
   danger:
-    "bg-danger text-white hover:brightness-110 border border-transparent shadow-xs",
+    "bg-danger text-danger-fg hover:brightness-110 border border-transparent shadow-xs",
   link: "bg-transparent text-link hover:text-link-hover underline underline-offset-4 border border-transparent",
 };
 

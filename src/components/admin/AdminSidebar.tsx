@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { motion } from "framer-motion";
 import {
   LayoutDashboard, Package, ShoppingCart, Users, Star, Mail, LogOut,
   PanelRightClose, PanelRightOpen, Sun, Moon, X, Bug, Settings, Tag, ShieldCheck, BadgePercent,
@@ -23,29 +24,59 @@ interface BadgeCounts {
   pendingBugs: number;
 }
 
-const navItems = [
-  { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/admin/products", label: "Products", icon: Package },
-  { href: "/admin/categories", label: "Categories", icon: Tag },
-  { href: "/admin/offers", label: "Offers", icon: BadgePercent },
-  { href: "/admin/order-review", label: "Order Review", icon: ClipboardCheck },
-  { href: "/admin/deliveries", label: "Deliveries", icon: Truck },
-  { href: "/admin/returns", label: "Returns & Refunds", icon: Undo2 },
-  { href: "/admin/inventory", label: "Inventory", icon: Warehouse },
-  { href: "/admin/activity", label: "Activity", icon: History },
-  { href: "/admin/access", label: "Staff Access", icon: KeyRound },
-  { href: "/admin/reports", label: "Reports", icon: ChartColumn },
-  { href: "/admin/notifications", label: "Notifications", icon: Bell },
-  { href: "/admin/orders", label: "Orders", icon: ShoppingCart, badge: "pendingOrders" as const },
-  { href: "/admin/receipt", label: "Manual Receipt", icon: ReceiptText },
-  { href: "/admin/users", label: "Users", icon: Users },
-  { href: "/admin/staff", label: "Staff", icon: BriefcaseBusiness },
-  { href: "/admin/reviews", label: "Reviews", icon: Star },
-  { href: "/admin/contact-messages", label: "Messages", icon: Mail, badge: "unreadMessages" as const },
-  { href: "/admin/bug-reports", label: "Bug Reports", icon: Bug, badge: "pendingBugs" as const },
-  { href: "/admin/site-settings", label: "Site Settings", icon: Settings },
-  { href: "/admin/security", label: "Security", icon: ShieldCheck },
+const navGroups = [
+  {
+    title: "Orders",
+    items: [
+      { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/admin/order-review", label: "Order Review", icon: ClipboardCheck },
+      { href: "/admin/orders", label: "Orders", icon: ShoppingCart, badge: "pendingOrders" as const },
+      { href: "/admin/deliveries", label: "Deliveries", icon: Truck },
+      { href: "/admin/returns", label: "Returns & Refunds", icon: Undo2 },
+      { href: "/admin/receipt", label: "Manual Receipt", icon: ReceiptText },
+    ],
+  },
+  {
+    title: "Catalogue",
+    items: [
+      { href: "/admin/products", label: "Products", icon: Package },
+      { href: "/admin/categories", label: "Categories", icon: Tag },
+      { href: "/admin/inventory", label: "Inventory", icon: Warehouse },
+      { href: "/admin/offers", label: "Offers", icon: BadgePercent },
+    ],
+  },
+  {
+    title: "Customers",
+    items: [
+      { href: "/admin/contact-messages", label: "Messages", icon: Mail, badge: "unreadMessages" as const },
+      { href: "/admin/reviews", label: "Reviews", icon: Star },
+      { href: "/admin/bug-reports", label: "Bug Reports", icon: Bug, badge: "pendingBugs" as const },
+      { href: "/admin/users", label: "Users", icon: Users },
+    ],
+  },
+  {
+    title: "Business",
+    items: [
+      { href: "/admin/reports", label: "Reports", icon: ChartColumn },
+      { href: "/admin/activity", label: "Activity", icon: History },
+      { href: "/admin/notifications", label: "Notifications", icon: Bell },
+    ],
+  },
+  {
+    title: "Team and settings",
+    items: [
+      { href: "/admin/staff", label: "Staff", icon: BriefcaseBusiness },
+      { href: "/admin/access", label: "Staff Access", icon: KeyRound },
+      { href: "/admin/site-settings", label: "Site Settings", icon: Settings },
+      { href: "/admin/security", label: "Security", icon: ShieldCheck },
+    ],
+  },
 ];
+
+/** Keeps the current page visible in the menu on short screens. */
+const intoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: "nearest" });
+
+const FOLDED_KEY = "dw:admin-menu-folded";
 
 interface AdminSidebarProps {
   open?: boolean;
@@ -55,9 +86,12 @@ interface AdminSidebarProps {
 export function AdminSidebar({ open = false, onClose }: AdminSidebarProps) {
   const pathname = usePathname();
   const { permissions } = useAdminAccess();
-  const visibleItems = navItems.filter(item => !routePermission(item.href) || can(permissions, routePermission(item.href)));
+  const visibleGroups = navGroups
+    .map((group) => ({ ...group, items: group.items.filter((item) => !routePermission(item.href) || can(permissions, routePermission(item.href))) }))
+    .filter((group) => group.items.length > 0);
   const router = useRouter();
-  const [collapsed, setCollapsed] = useState(false);
+  // The admin renders after the session check, so the saved choice can be read right away.
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(FOLDED_KEY) === "1");
   const { theme, toggleTheme } = useTheme();
   const [badges, setBadges] = useState<BadgeCounts>({ pendingOrders: 0, unreadMessages: 0, pendingBugs: 0 });
 
@@ -76,6 +110,12 @@ export function AdminSidebar({ open = false, onClose }: AdminSidebarProps) {
     const stopPoll = startVisiblePoll(loadBadges, 60_000);
     return () => { active = false; stopPoll(); };
   }, []);
+
+  useEffect(() => {
+    // The page beside the menu reads this to widen (.admin-content in globals.css).
+    document.documentElement.dataset.adminMenu = collapsed ? "folded" : "open";
+    localStorage.setItem(FOLDED_KEY, collapsed ? "1" : "0");
+  }, [collapsed]);
 
   useEffect(() => {
     if (open) {
@@ -103,35 +143,31 @@ export function AdminSidebar({ open = false, onClose }: AdminSidebarProps) {
 
   const isActive = (href: string) => href === "/admin" ? pathname === href : pathname.startsWith(href + "/") || pathname === href;
 
-  const linkClass = (href: string) =>
-    `flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-      isActive(href)
-        ? "bg-brand text-brand-fg shadow-sm"
-        : "text-muted hover:text-fg hover:bg-surface-2"
-    }`;
-
   const totalBadges = badges.pendingOrders + badges.unreadMessages + badges.pendingBugs;
+
+  const Side = collapsed ? PanelRightOpen : PanelRightClose;
+  const footButton = "flex h-10 items-center justify-center gap-2.5 rounded-lg text-sm font-medium text-brand-fg/75 transition-colors duration-200 hover:bg-brand-fg/10 hover:text-brand-fg max-lg:h-11";
 
   return (
     <>
       {onClose && (
         <div
-          className={`fixed inset-0 bg-black/40 backdrop-blur-sm z-40 transition-opacity lg:hidden ${open ? "opacity-100" : "opacity-0 pointer-events-none"}`}
+          className={`fixed inset-0 z-40 bg-brand-deep/60 transition-opacity duration-300 lg:hidden ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
           onClick={onClose}
         />
       )}
 
-      <aside className={`fixed top-0 left-0 h-full bg-surface border-r border-line z-50 transition-all duration-300 flex flex-col ${collapsed ? "w-16" : "w-64"} ${onClose ? (open ? "translate-x-0" : "-translate-x-full lg:translate-x-0") : ""}`}>
-        <div className={`border-b border-line ${collapsed ? "p-2 flex flex-col items-center gap-2" : "p-4 flex items-center justify-between gap-2"}`}>
-          <Link href="/admin" onClick={handleNavClick} className={`flex items-center min-w-0 ${collapsed ? "" : "flex-1 gap-2.5"}`} title="Dhaka Wholesale Admin">
+      <aside aria-label="Admin sidebar" className={`velvet fixed left-0 top-0 z-50 flex h-dvh flex-col text-brand-fg transition-[width,translate] duration-[450ms] ease-soft ${collapsed ? "w-[4.5rem]" : "w-72 max-w-[85vw] lg:w-64"} ${onClose ? (open ? "translate-x-0" : "-translate-x-full lg:translate-x-0") : ""}`}>
+        <div className={collapsed ? "flex flex-col items-center gap-2 px-2 pb-2 pt-4" : "flex items-center justify-between gap-2 py-4 pl-4 pr-3"}>
+          <Link href="/admin" onClick={handleNavClick} className={`flex min-w-0 items-center rounded-md ${collapsed ? "" : "flex-1 gap-3"}`} title="Dhaka Wholesale Admin">
             <SiteLogo variant="mark" href={null} showWordmark={false} />
             {!collapsed && (
               <span className="min-w-0 leading-tight">
-                <span className="block truncate text-sm font-bold text-fg">Dhaka Wholesale</span>
-                <span className="mt-1 flex items-center gap-2">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-[#E31C23]">Admin</span>
+                <span className="block truncate text-[15px] font-bold">Dhaka Wholesale</span>
+                <span className="mt-0.5 flex items-center gap-2">
+                  <span className="text-[13px] font-medium text-accent">Admin</span>
                   {totalBadges > 0 && (
-                    <span aria-label={`${totalBadges} pending items`} className="min-w-5 h-5 shrink-0 inline-flex items-center justify-center rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">
+                    <span aria-label={`${totalBadges} pending items`} className="tabular inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-accent px-1 text-[11px] font-bold text-accent-fg">
                       {totalBadges > 99 ? "99+" : totalBadges}
                     </span>
                   )}
@@ -139,48 +175,50 @@ export function AdminSidebar({ open = false, onClose }: AdminSidebarProps) {
               </span>
             )}
           </Link>
-          <div className="flex shrink-0 items-center gap-1">
-            {onClose && open && (
-              <button type="button" onClick={onClose} aria-label="Close menu" className="p-2 rounded-lg hover:bg-surface-2 transition-colors lg:hidden">
-                <X className="w-4 h-4" />
-              </button>
-            )}
-            <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed} className="p-2 rounded-lg hover:bg-surface-2 transition-colors hidden lg:block">
-              {collapsed ? <PanelRightOpen className="w-4 h-4" /> : <PanelRightClose className="w-4 h-4" />}
+          {onClose && open && (
+            <button type="button" onClick={onClose} aria-label="Close menu" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition duration-300 ease-soft hover:rotate-90 lg:hidden">
+              <X className="h-5 w-5" />
             </button>
-          </div>
+          )}
+          <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!collapsed} className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg text-brand-fg/75 transition-colors hover:bg-brand-fg/10 hover:text-brand-fg lg:flex">
+            <Side className="h-[18px] w-[18px]" />
+          </button>
         </div>
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-          {visibleItems.map(({ href, label, icon: Icon, badge }) => {
-            const count = badge ? badges[badge] : 0;
-            return (
-              <Link key={href} href={href} onClick={handleNavClick} className={linkClass(href)} title={collapsed ? label : undefined}>
-                <Icon className="w-5 h-5 shrink-0" />
-                {!collapsed && (
-                  <>
-                    <span className="flex-1">{label}</span>
-                    {count > 0 && (
-                      <span className="min-w-[20px] h-5 flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-bold px-1.5">
+
+        <nav aria-label="Admin" className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 [scrollbar-color:rgb(255_255_255/0.25)_transparent] [scrollbar-width:thin]">
+          {visibleGroups.map((group, g) => (
+            <div key={group.title} className={collapsed && g > 0 ? "mt-2 border-t border-brand-fg/15 pt-2" : ""}>
+              {!collapsed && <p className="px-3 pb-1 pt-4 text-[13px] font-medium text-brand-fg/60">{group.title}</p>}
+              {group.items.map(({ href, label, icon: Icon, badge }) => {
+                const count = badge ? badges[badge] : 0;
+                const active = isActive(href);
+                return (
+                  <Link key={href} ref={active ? intoView : undefined} href={href} onClick={handleNavClick} aria-current={active ? "page" : undefined} aria-label={collapsed ? label : undefined} title={collapsed ? label : undefined} className={`group relative flex h-9 items-center gap-3 rounded-lg text-sm font-medium transition-colors duration-200 max-lg:h-11 ${collapsed ? "justify-center" : "px-3"} ${active ? "text-accent-fg" : "text-brand-fg/80 hover:bg-brand-fg/10 hover:text-brand-fg"}`}>
+                    {active && <motion.span layoutId="admin-nav" aria-hidden="true" transition={{ type: "spring", stiffness: 420, damping: 36 }} className="absolute inset-0 rounded-lg bg-accent" />}
+                    <Icon className="relative h-[18px] w-[18px] shrink-0 transition-transform duration-300 ease-swing group-hover:scale-110" aria-hidden="true" />
+                    {!collapsed && <span className="relative flex-1 truncate">{label}</span>}
+                    {count > 0 && (collapsed ? (
+                      <span className={`absolute right-1.5 top-1 h-2 w-2 rounded-full ${active ? "bg-brand-deep" : "bg-accent"}`} />
+                    ) : (
+                      <span className={`tabular relative flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold ${active ? "bg-brand-deep text-white" : "bg-accent text-accent-fg"}`}>
                         {count > 99 ? "99+" : count}
                       </span>
-                    )}
-                  </>
-                )}
-                {collapsed && count > 0 && (
-                  <span className="absolute top-0 right-0 w-2 h-2 rounded-full bg-red-500" />
-                )}
-              </Link>
-            );
-          })}
+                    ))}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
-        <div className="p-3 border-t border-line space-y-1">
-          <button onClick={toggleTheme} className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-muted hover:text-fg hover:bg-surface-2 w-full transition-colors">
-            {theme === "dark" ? <Sun className="w-5 h-5 shrink-0" /> : <Moon className="w-5 h-5 shrink-0" />}
-            {!collapsed && <span>{theme === "dark" ? "Light Mode" : "Dark Mode"}</span>}
+
+        <div className={`grid gap-1 border-t border-brand-fg/15 p-3 ${collapsed ? "" : "grid-cols-2"}`}>
+          <button type="button" onClick={toggleTheme} aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} className={footButton}>
+            {theme === "dark" ? <Sun className="h-[18px] w-[18px] shrink-0" /> : <Moon className="h-[18px] w-[18px] shrink-0" />}
+            {!collapsed && <span>{theme === "dark" ? "Light" : "Dark"}</span>}
           </button>
-          <button onClick={handleLogout} className="flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium text-danger hover:bg-danger-soft w-full transition-colors">
-            <LogOut className="w-5 h-5 shrink-0" />
-            {!collapsed && <span>Logout</span>}
+          <button type="button" onClick={handleLogout} aria-label="Sign out" className={footButton}>
+            <LogOut className="h-[18px] w-[18px] shrink-0" />
+            {!collapsed && <span>Sign out</span>}
           </button>
         </div>
       </aside>

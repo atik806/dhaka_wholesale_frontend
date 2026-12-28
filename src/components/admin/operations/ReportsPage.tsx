@@ -1,5 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { Download, Loader2 } from "lucide-react";
 import useSWR from "swr";
 import {
   opsGet,
@@ -8,7 +10,9 @@ import {
   type SalesReport,
 } from "@/src/lib/operations-api";
 import { RevenueChart } from "@/src/components/admin/RevenueChart";
-import { formatPrice } from "@/src/lib/utils";
+import { Stats } from "@/src/components/admin/StatsCard";
+import { buttonClasses } from "@/src/components/ui/Button";
+import { cn, formatPrice } from "@/src/lib/utils";
 import { useAdminAccess } from "./AccessContext";
 import {
   Panel,
@@ -17,8 +21,9 @@ import {
   ErrorMessage,
   inputClass,
   buttonClass,
-  secondaryClass,
-  labelFor,
+  LoadingRows,
+  Nothing,
+  Segmented,
 } from "./shared";
 type Options = {
   products: { id: string; name: string }[];
@@ -27,6 +32,65 @@ type Options = {
 };
 const today = () =>
   new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+const daysAgo = (n: number) =>
+  new Date(Date.now() + 6 * 3600000 - n * 86400000).toISOString().slice(0, 10);
+const ranges = [
+  { value: "7", label: "7 days" },
+  { value: "30", label: "30 days" },
+  { value: "month", label: "This month" },
+  { value: "last", label: "Last month" },
+];
+function rangeDates(range: string): [string, string] {
+  if (range === "month") return [today().slice(0, 8) + "01", today()];
+  if (range === "last") {
+    const end = new Date(today().slice(0, 8) + "01T00:00:00Z");
+    end.setUTCDate(0);
+    const last = end.toISOString().slice(0, 10);
+    return [last.slice(0, 8) + "01", last];
+  }
+  return [daysAgo(Number(range) - 1), today()];
+}
+
+/** Report lines in the order a shopkeeper reads them. */
+const sections: { title: string; note?: string; keys: [string, string][] }[] = [
+  {
+    title: "Money",
+    note: "Profit stays unknown until every item sold has a cost.",
+    keys: [
+      ["sales", "Sales"],
+      ["discounts", "Discounts given"],
+      ["refunds", "Refunds"],
+      ["net_sales", "Sales after refunds"],
+      ["known_cogs", "Cost of goods"],
+      ["estimated_gross_profit", "Estimated profit"],
+      ["shipping_revenue", "Delivery fees collected"],
+      ["known_delivery_costs", "Paid to couriers"],
+      ["estimated_contribution", "Left after delivery"],
+      ["cash_collected", "Cash collected"],
+      ["cash_refunded", "Cash refunded"],
+      ["missing_cost_lines", "Items sold without a cost"],
+      ["missing_delivery_costs", "Parcels without a cost"],
+    ],
+  },
+  {
+    title: "Orders",
+    keys: [
+      ["orders", "Placed"],
+      ["delivered_orders", "Delivered"],
+      ["cancelled_orders", "Cancelled"],
+      ["cancel_rate", "Cancelled, share"],
+      ["returned_orders", "Returned"],
+      ["return_rate", "Returned, share"],
+      ["failed_delivery_orders", "Failed deliveries"],
+      ["delivery_failure_rate", "Failed deliveries, share"],
+    ],
+  },
+];
+const money = (value: number | null | undefined) =>
+  value === null || value === undefined ? "Unknown" : formatPrice(value);
+const format = (key: string, value: number | null) =>
+  value === null ? "Unknown" : key.endsWith("_rate") ? value + "%" : /orders|missing/.test(key) ? String(value) : formatPrice(value);
+
 export function ReportsPage() {
   const { permissions } = useAdminAccess();
   const [from, setFrom] = useState(() =>
@@ -52,15 +116,14 @@ export function ReportsPage() {
         "settings",
       ),
   );
-  async function load() {
+  async function load(start = from, end = to) {
     setBusy(true);
     setError("");
-    setReport(null);
     try {
       const result = await opsGet<SalesReport>("reports", {
-        from: new Date(from + "T00:00:00+06:00").toISOString(),
+        from: new Date(start + "T00:00:00+06:00").toISOString(),
         to: new Date(
-          new Date(to + "T00:00:00+06:00").getTime() + 86400000,
+          new Date(end + "T00:00:00+06:00").getTime() + 86400000,
         ).toISOString(),
         product_id: product,
         category_id: category,
@@ -73,6 +136,25 @@ export function ReportsPage() {
       setBusy(false);
     }
   }
+  // The last 30 days are ready when the page opens.
+  const opened = useRef(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (opened.current) return;
+      opened.current = true;
+      void load();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  });
+  function pick(range: string) {
+    const [start, end] = rangeDates(range);
+    setFrom(start);
+    setTo(end);
+    void load(start, end);
+  }
+  const picked = ranges.find((r) => rangeDates(r.value).join() === [from, to].join())?.value ?? "";
+  const summary = report?.summary ?? {};
+  const bestSale = Math.max(1, ...(report?.products ?? []).map((p) => p.sales));
   function download() {
     if (!report) return;
     const url = URL.createObjectURL(
@@ -95,10 +177,18 @@ export function ReportsPage() {
     <>
       <PageTitle
         title="Business reports"
-        description="Review sales, refunds, costs, and cash collected. All report dates use Dhaka time."
-      />
+        description="Sales, refunds, costs and cash. All dates are Dhaka time."
+      >
+        {report && (
+          <button type="button" className={buttonClasses({ variant: "outline" })} onClick={download}>
+            <Download className="h-4 w-4" />
+            <span>Download <span className="sr-only">this report as </span>CSV</span>
+          </button>
+        )}
+      </PageTitle>
       <div className="space-y-6">
-        <Panel title="Report filters">
+        <Panel>
+          <Segmented label="Period" options={ranges} value={picked} onChange={pick} className="w-fit" />
           <form
             className="space-y-4"
             onSubmit={(e) => {
@@ -137,7 +227,7 @@ export function ReportsPage() {
                   placeholder="Search product names"
                 />
               </Field>
-              <Field label="Orders containing product">
+              <Field label="With product">
                 <select
                   className={inputClass}
                   value={product}
@@ -151,7 +241,7 @@ export function ReportsPage() {
                   ))}
                 </select>
               </Field>
-              <Field label="Orders containing category">
+              <Field label="With category">
                 <select
                   className={inputClass}
                   value={category}
@@ -181,100 +271,87 @@ export function ReportsPage() {
               </Field>
             </div>
             <button className={buttonClass} disabled={busy}>
-              {busy ? "Generating…" : "Generate report"}
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+              {busy ? "Adding it up" : "Generate report"}
             </button>
           </form>
           <ErrorMessage message={error} />
         </Panel>
+        {!report && busy && <LoadingRows rows={2} className="h-40" />}
         {report && (
-          <>
-            <Panel title="Sales and operations">
-              <p className="text-xs text-muted">
-                Sales metrics include delivered orders created during this
-                period and their completed refunds to date. Cash metrics use
-                actual collection/refund dates. Product and category filters
-                include whole matching orders.
-              </p>
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {Object.entries(report.summary).map(([key, value]) => (
-                  <div className="rounded-xl border border-line p-4" key={key}>
-                    <p className="text-xs text-muted">{labelFor(key)}</p>
-                    <p className="mt-2 text-xl font-bold">
-                      {value === null
-                        ? "Unknown"
-                        : key.endsWith("_rate")
-                          ? value + "%"
-                          : /orders|missing|lines/.test(key)
-                            ? value
-                            : formatPrice(value)}
-                    </p>
-                  </div>
-                ))}
-              </div>
-              <p className="text-xs text-muted">
-                Profit remains unknown when historical unit costs are missing.
-                Contribution also requires recorded delivery costs.
-              </p>
-              <button className={secondaryClass} onClick={download}>
-                Download this report as CSV
-              </button>
-            </Panel>
+          <div className={cn("space-y-6 transition-opacity duration-300", busy && "opacity-50")}>
+            <Stats
+              items={[
+                { label: "Sales after refunds", value: money(summary.net_sales) },
+                { label: "Estimated profit", value: money(summary.estimated_gross_profit) },
+                { label: "Cash collected", value: money(summary.cash_collected) },
+                { label: "Delivered orders", value: summary.delivered_orders ?? summary.orders ?? 0 },
+              ]}
+            />
             <Panel title="Delivered sales by order date">
               <RevenueChart
-                data={report.daily.map((d) => ({
+                data={(report.daily ?? []).map((d) => ({
                   date: d.report_date,
                   revenue: d.sales,
                   orders: d.orders,
                 }))}
               />
             </Panel>
-            <Panel title="Best-selling products">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-line">
-                      <th className="py-3">Product / SKU</th>
-                      <th>Units</th>
-                      <th>Sales after discounts</th>
-                    </tr>
-                  </thead>
-                  <tbody>
+            <div className="grid items-start gap-6 xl:grid-cols-2">
+              <Panel title="Best-selling products" description="Sales after discounts.">
+                {report.products.length ? (
+                  <ol className="space-y-4">
                     {report.products.map((p, i) => (
-                      <tr key={i} className="border-b border-line">
-                        <td className="py-3">
-                          {p.product_name}
-                          <span className="block text-xs text-muted">
-                            {p.sku_snapshot ??
-                              [p.size, p.color].filter(Boolean).join(" / ")}
-                          </span>
-                        </td>
-                        <td>{p.units}</td>
-                        <td>{formatPrice(p.sales)}</td>
-                      </tr>
+                      <li key={i}>
+                        <div className="flex items-baseline justify-between gap-4 text-[15px]">
+                          <span className="min-w-0 truncate font-semibold text-fg">{p.product_name}</span>
+                          <span className="tabular shrink-0 font-bold text-price">{formatPrice(p.sales)}</span>
+                        </div>
+                        <span aria-hidden="true" className="my-1.5 block h-2">
+                          <span className="grow-x block h-full rounded-r-[4px] bg-info" style={{ width: `${Math.max(1, (p.sales / bestSale) * 100)}%`, "--d": `${i * 60}ms` } as React.CSSProperties} />
+                        </span>
+                        <p className="tabular text-sm text-muted">{[`${p.units} units`, [p.size, p.color].filter(Boolean).join(" / "), p.sku_snapshot].filter(Boolean).join(", ")}</p>
+                      </li>
                     ))}
-                  </tbody>
-                </table>
-                {!report.products.length && (
-                  <p className="py-6 text-sm text-muted">
-                    No delivered sales in this period.
-                  </p>
+                  </ol>
+                ) : (
+                  <Nothing title="No delivered sales" description="Nothing was delivered in this period." drawing="bag" />
                 )}
+              </Panel>
+              <div className="space-y-6">
+                {sections.map(({ title, note, keys }) => {
+                  const lines = keys.filter(([key]) => key in summary);
+                  return lines.length ? (
+                    <Panel key={title} title={title} description={note}>
+                      <dl className="space-y-2.5 text-[15px]">
+                        {lines.map(([key, label]) => (
+                          <div key={key} className="flex items-baseline justify-between gap-4">
+                            <dt className="text-muted">{label}</dt>
+                            <dd className="tabular font-semibold text-fg">{format(key, summary[key])}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </Panel>
+                  ) : null;
+                })}
+                <Panel title="Stock on the shelf">
+                  <p className="tabular text-3xl font-bold tracking-tight text-fg">{formatPrice(report.stock_valuation.known_value)}</p>
+                  {report.stock_valuation.missing_cost_items > 0 && (
+                    <p className="text-sm text-muted">
+                      {report.stock_valuation.missing_cost_items} items have no cost yet, so they are not counted.{" "}
+                      <Link href="/admin/inventory" className="font-semibold text-link hover:underline">Add costs</Link>
+                    </p>
+                  )}
+                </Panel>
               </div>
-            </Panel>
-            <Panel title="Current stock valuation">
-              <p className="text-2xl font-bold">
-                {formatPrice(report.stock_valuation.known_value)}
-              </p>
-              <p className="text-sm text-muted">
-                Known-cost stock only.{" "}
-                {report.stock_valuation.missing_cost_items} stocked items have
-                unknown costs.
-              </p>
-            </Panel>
-          </>
+            </div>
+            <p className="max-w-[75ch] text-sm text-muted">
+              Sales count delivered orders placed in this period, minus refunds so far. Cash follows the day the money moved. Product and category filters include the whole matching order.
+            </p>
+          </div>
         )}
         {permissions.includes("*") && settings && (
-          <Panel title="Operations rules">
+          <Panel title="Rules" description="When an order counts as late, and how long customers can return things.">
             <form
               key={JSON.stringify(settings.data)}
               className="space-y-3"

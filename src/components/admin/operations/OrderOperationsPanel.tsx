@@ -1,5 +1,6 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import useSWR from "swr";
 import {
   can,
@@ -22,7 +23,13 @@ import {
   buttonClass,
   secondaryClass,
   labelFor,
+  dateTime,
+  LoadingRows,
+  CheckTile,
 } from "./shared";
+import { DrawnCheck } from "@/src/components/motion/DrawnCheck";
+import { buttonClasses } from "@/src/components/ui/Button";
+import { cn } from "@/src/lib/utils";
 
 function formValues(event: FormEvent<HTMLFormElement>) {
   event.preventDefault();
@@ -94,20 +101,13 @@ function ReviewForm({
           </select>
         </Field>
       </div>
-      <div className="flex flex-wrap gap-5 text-sm">
+      <div className="grid gap-2.5 sm:grid-cols-3">
         {[
           ["phone_confirmed", "Phone confirmed"],
           ["address_checked", "Address checked"],
           ["stock_checked", "Stock checked"],
         ].map(([key, label]) => (
-          <label key={key} className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              name={key}
-              defaultChecked={Boolean(review[key as keyof Review])}
-            />
-            {label}
-          </label>
+          <CheckTile key={key} name={key} label={label} defaultChecked={Boolean(review[key as keyof Review])} />
         ))}
       </div>
       <Field label="Contact attempts">
@@ -245,9 +245,12 @@ function ShipmentForm({
 export function OrderOperationsPanel({
   order,
   onChanged,
+  children,
 }: {
   order: Order;
   onChanged: () => void;
+  /** The items, shown between the task at hand and the notes. */
+  children?: ReactNode;
 }) {
   const { permissions, user_id } = useAdminAccess();
   const { data, error, mutate } = useSWR(
@@ -267,7 +270,7 @@ export function OrderOperationsPanel({
       await opsSave("order/" + order.id + "/" + path, payload, method);
       await mutate();
       onChanged();
-      setSuccess("Saved successfully.");
+      setSuccess("Saved");
       return true;
     } catch (e) {
       setSaveError((e as Error).message);
@@ -276,113 +279,12 @@ export function OrderOperationsPanel({
       setBusy(false);
     }
   };
-  return (
-    <div className="mb-6 space-y-6">
-      <ErrorMessage message={saveError || (error as Error)?.message || ""} />
-      {success && (
-        <p role="status" className="text-sm text-success">
-          {success}
-        </p>
-      )}
-      {!ops && !error && (
-        <p role="status" className="text-sm text-muted">
-          Loading order workspace…
-        </p>
-      )}
-      {ops && (
-        <>
-          <Panel title="Order review">
-            {order.status === "pending" && can(permissions, "orders.manage") ? (
-              <ReviewForm
-                key={ops.review.version}
-                review={ops.review}
-                assignees={ops.assignees}
-                submit={submit}
-                busy={busy}
-              />
-            ) : (
-              <p className="text-sm text-muted">
-                {labelFor(ops.review.status)} · {ops.review.contact_attempts}{" "}
-                contact attempts
-                {ops.review.reason ? " · " + ops.review.reason : ""}
-              </p>
-            )}
-          </Panel>
-          {["pending", "confirmed"].includes(order.status) &&
-            can(permissions, "orders.manage") && (
-              <Panel title="Cancel order">
-                <form
-                  className="space-y-3"
-                  onSubmit={(e) => {
-                    const f = formValues(e);
-                    void submit("cancel", {
-                      expected_status: order.status,
-                      reason: f.get("reason"),
-                    });
-                  }}
-                >
-                  <Field label="Cancellation reason">
-                    <textarea
-                      name="reason"
-                      maxLength={2000}
-                      className={inputClass}
-                      required
-                    />
-                  </Field>
-                  <p className="text-xs text-muted">
-                    Cancelling releases the reserved stock and cannot be undone.
-                  </p>
-                  <button className={secondaryClass} disabled={busy}>
-                    Cancel order and restore stock
-                  </button>
-                </form>
-              </Panel>
-            )}
-          <div className="grid gap-6 xl:grid-cols-2">
-            <Panel title="Private staff notes">
-              <div className="max-h-72 space-y-3 overflow-auto">
-                {ops.notes.length ? (
-                  ops.notes.map((n) => (
-                    <article
-                      key={n.id}
-                      className="rounded-xl bg-surface-2 p-3 text-sm"
-                    >
-                      <p className="whitespace-pre-wrap">{n.text}</p>
-                      <time className="mt-1 block text-xs text-muted">
-                        {new Date(n.created_at).toLocaleString()}
-                      </time>
-                    </article>
-                  ))
-                ) : (
-                  <p className="text-sm text-muted">No notes yet.</p>
-                )}
-              </div>
-              {(can(permissions, "orders.notes") ||
-                can(permissions, "orders.manage")) && (
-                <form
-                  onSubmit={async (e) => {
-                    const form = e.currentTarget;
-                    const f = formValues(e);
-                    if (await submit("notes", { text: f.get("text") }))
-                      form.reset();
-                  }}
-                  className="space-y-2"
-                >
-                  <Field label="Add an internal note">
-                    <textarea
-                      name="text"
-                      className={inputClass}
-                      maxLength={2000}
-                      required
-                    />
-                  </Field>
-                  <button disabled={busy} className={buttonClass}>
-                    Add note
-                  </button>
-                </form>
-              )}
-            </Panel>
-            <Panel title="Delivery tracking">
+  const reviewing = order.status === "pending";
+  const calls = ops?.review.contact_attempts ?? 0;
+  const reviewText = ops && [`Review ${ops.review.status.replaceAll("_", " ")}, called ${calls} ${calls === 1 ? "time" : "times"}.`, ops.review.reason].filter(Boolean).join(" ");
+  const cancellable = ["pending", "confirmed"].includes(order.status) && can(permissions, "orders.manage");
+  const deliveryPanel = ops && (
+            <Panel title="Delivery">
               <SteadfastPanel
                 orderId={order.id}
                 orderStatus={order.status}
@@ -422,11 +324,82 @@ export function OrderOperationsPanel({
                 </p>
               )}
             </Panel>
-          </div>
+  );
+  return (
+    <div className="space-y-6">
+      <ErrorMessage message={saveError || (error as Error)?.message || ""} />
+      {success && (
+        <p role="status" className="enter flex items-center gap-2 rounded-lg bg-success-soft px-4 py-3 text-sm font-semibold text-success">
+          <DrawnCheck />
+          {success}
+        </p>
+      )}
+      {!ops && !error && <LoadingRows rows={2} className="h-40" />}
+      {ops && (reviewing ? (
+          <Panel title="Order review">
+            {order.status === "pending" && can(permissions, "orders.manage") ? (
+              <ReviewForm
+                key={ops.review.version}
+                review={ops.review}
+                assignees={ops.assignees}
+                submit={submit}
+                busy={busy}
+              />
+            ) : (
+              <p className="text-[15px] text-muted">{reviewText}</p>
+            )}
+          </Panel>
+      ) : order.status === "cancelled" && !ops.shipment ? null : deliveryPanel)}
+      {children}
+      {ops && (
+        <>
+            <Panel title="Staff notes" description="Only your team sees these.">
+              <div className="max-h-80 space-y-3 overflow-auto">
+                {ops.notes.length ? (
+                  ops.notes.map((n) => (
+                    <article
+                      key={n.id}
+                      className="enter rounded-xl rounded-tl-none bg-surface-2 px-4 py-3 text-[15px]"
+                    >
+                      <p className="whitespace-pre-wrap">{n.text}</p>
+                      <time className="mt-1 block text-xs text-muted">
+                        {dateTime(n.created_at)}
+                      </time>
+                    </article>
+                  ))
+                ) : (
+                  <p className="text-sm text-muted">No notes yet.</p>
+                )}
+              </div>
+              {(can(permissions, "orders.notes") ||
+                can(permissions, "orders.manage")) && (
+                <form
+                  onSubmit={async (e) => {
+                    const form = e.currentTarget;
+                    const f = formValues(e);
+                    if (await submit("notes", { text: f.get("text") }))
+                      form.reset();
+                  }}
+                  className="space-y-2"
+                >
+                  <Field label="Add an internal note">
+                    <textarea
+                      name="text"
+                      className={inputClass}
+                      maxLength={2000}
+                      required
+                    />
+                  </Field>
+                  <button disabled={busy} className={buttonClass}>
+                    Add note
+                  </button>
+                </form>
+              )}
+            </Panel>
           {(order.status === "delivered" ||
             ops.shipment?.status === "returned") &&
             can(permissions, "returns.request") && (
-              <Panel title="Create a return or exchange">
+              <Panel title="Return or exchange">
                 <form
                   className="space-y-3"
                   onSubmit={(e) => {
@@ -501,36 +474,63 @@ export function OrderOperationsPanel({
                 </form>
               </Panel>
             )}
-          <Panel title="Order activity">
-            <button className={secondaryClass} onClick={() => void mutate()}>
-              Refresh workspace
-            </button>
+          <Panel title="What happened" description={reviewing ? undefined : reviewText} action={<button type="button" className={secondaryClass} onClick={() => void mutate()}>Refresh</button>}>
             {ops.activity.length ? (
-              <ol className="space-y-3">
-                {ops.activity.map((a) => (
-                  <li
-                    key={a.id}
-                    className="border-l-2 border-line pl-3 text-sm"
-                  >
-                    <p>
-                      {labelFor(a.entity_type)} ·{" "}
-                      {a.summary ?? labelFor(a.action)}
-                    </p>
-                    <p className="text-xs text-muted">
-                      {new Date(a.created_at).toLocaleString()} ·{" "}
+              <ol className="relative space-y-5 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-0.5 before:bg-line-strong">
+                {ops.activity.map((a, i) => (
+                  <li key={a.id} className="enter relative pl-7 text-[15px]" style={{ "--d": `${Math.min(i, 8) * 50}ms` } as React.CSSProperties}>
+                    <span aria-hidden="true" className={cn("absolute left-0 top-1.5 h-3 w-3 rounded-full ring-4 ring-surface", i === 0 ? "bg-accent" : "bg-line-strong")} />
+                    <p className="font-medium text-fg">{a.summary ?? `${labelFor(a.entity_type)}: ${labelFor(a.action)}`}</p>
+                    <p className="tabular text-sm text-muted">
+                      {dateTime(a.created_at)},{" "}
                       {a.actor_id === user_id
-                        ? "You"
+                        ? "you"
                         : a.actor_id
-                          ? (a.actor_name ?? "Staff")
-                          : "System"}
+                          ? (a.actor_name ?? "staff")
+                          : "automatic"}
                     </p>
                   </li>
                 ))}
               </ol>
             ) : (
-              <p className="text-sm text-muted">No activity recorded.</p>
+              <p className="text-sm text-muted">Nothing recorded yet.</p>
             )}
           </Panel>
+          {cancellable && (
+            <details className="group rounded-2xl bg-surface shadow-[0_0_0_1px_var(--line)]">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-4 text-[15px] font-semibold text-danger sm:px-6 [&::-webkit-details-marker]:hidden">
+                Cancel this order
+                <ChevronDown aria-hidden="true" className="h-5 w-5 transition-transform duration-300 ease-soft group-open:rotate-180" />
+              </summary>
+              <div className="px-4 pb-5 sm:px-6">
+                <form
+                  className="space-y-3"
+                  onSubmit={(e) => {
+                    const f = formValues(e);
+                    void submit("cancel", {
+                      expected_status: order.status,
+                      reason: f.get("reason"),
+                    });
+                  }}
+                >
+                  <Field label="Cancellation reason">
+                    <textarea
+                      name="reason"
+                      maxLength={2000}
+                      className={inputClass}
+                      required
+                    />
+                  </Field>
+                  <p className="text-xs text-muted">
+                    The reserved stock goes back on the shelf. This cannot be undone.
+                  </p>
+                  <button className={buttonClasses({ variant: "danger" })} disabled={busy}>
+                    Cancel order and restore stock
+                  </button>
+                </form>
+              </div>
+            </details>
+          )}
         </>
       )}
     </div>

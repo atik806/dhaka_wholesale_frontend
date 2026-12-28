@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import { motion } from "framer-motion";
-import { Breadcrumbs } from "@/src/components/ui/Breadcrumbs";
-import { Card } from "@/src/components/ui/Card";
+import { Reveal } from "@/src/components/motion/Reveal";
+import { InfoRow, PageHeader } from "@/src/components/ui/PageHeader";
+import { cn } from "@/src/lib/utils";
 
 const sizeTables = [
   {
@@ -47,97 +49,43 @@ const measuringTips = [
 ];
 
 export default function SizeGuidePage() {
+  const [active, setActive] = useState(0);
+  const table = sizeTables[active];
+
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="bg-canvas"
-    >
-      <header className="bg-surface border-b border-line">
-        <div className="container py-10 md:py-14">
-          <Breadcrumbs items={[{ label: "Size Guide" }]} />
-          <p className="label-caps text-accent-text mb-2">Fit &amp; sizing</p>
-          <h1 className="text-3xl md:text-4xl lg:text-[2.75rem] font-bold font-serif mb-3">
-            Size Guide
-          </h1>
-          <p className="text-muted text-base leading-relaxed max-w-[65ch]">
-            Find your perfect fit with our detailed size charts. Measurements are in
-            inches unless noted.
-          </p>
-        </div>
-      </header>
+    <div className="bg-canvas pb-16">
+      <PageHeader title="Size guide" crumb="Size Guide">All measurements are in inches unless noted.</PageHeader>
 
-      <div className="container py-12">
-        <div className="max-w-4xl mx-auto space-y-10">
-          {sizeTables.map((table, i) => (
-            <motion.section
-              key={table.category}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1 }}
-            >
-              <h2 className="text-xl font-bold mb-4">{table.category}</h2>
-              <div className="overflow-x-auto border border-line rounded-lg">
-                <table className="w-full text-sm border-collapse">
-                  <caption className="sr-only">
-                    {table.category} size chart
-                  </caption>
-                  <thead>
-                    <tr className="bg-surface-2">
-                      {table.headers.map((header) => (
-                        <th
-                          key={header}
-                          scope="col"
-                          className="text-left px-4 py-3 label-caps text-muted whitespace-nowrap border-b border-line"
-                        >
-                          {header}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {table.rows.map((row) => (
-                      <tr key={row[0]} className="bg-surface even:bg-surface-2">
-                        {row.map((val, k) =>
-                          k === 0 ? (
-                            <th
-                              key={k}
-                              scope="row"
-                              className="text-left px-4 py-3 font-semibold text-fg whitespace-nowrap border-b border-line"
-                            >
-                              {val || "-"}
-                            </th>
-                          ) : (
-                            <td
-                              key={k}
-                              className="px-4 py-3 tabular text-muted whitespace-nowrap border-b border-line"
-                            >
-                              {val || "-"}
-                            </td>
-                          ),
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </motion.section>
+      <div className="container max-w-5xl pt-9">
+        <div role="tablist" aria-label="Size charts" className="scrollbar-none mb-5 flex gap-2 overflow-x-auto">
+          {sizeTables.map(({ category }, i) => (
+            <button key={category} type="button" role="tab" id={`size-tab-${i}`} aria-selected={i === active} aria-controls="size-chart" onClick={() => setActive(i)} className={cn("relative h-11 shrink-0 rounded-full px-5 text-sm font-semibold", i === active ? "text-picked-fg" : "text-fg hover:bg-surface-2")}>
+              {i === active && <motion.span layoutId="size-tab" aria-hidden="true" transition={{ type: "spring", stiffness: 420, damping: 34 }} className="absolute inset-0 rounded-full bg-picked" />}
+              <span className="relative">{category}</span>
+            </button>
           ))}
-
-          <Card padded>
-            <h2 className="text-xl font-bold mb-4">How to Measure</h2>
-            <dl className="space-y-3 max-w-[68ch]">
-              {measuringTips.map(({ term, tip }) => (
-                <div key={term} className="text-[15px] leading-[1.7]">
-                  <dt className="inline font-semibold text-fg">{term}: </dt>
-                  <dd className="inline text-muted">{tip}</dd>
-                </div>
-              ))}
-            </dl>
-          </Card>
         </div>
+        <div key={active} id="size-chart" role="tabpanel" aria-labelledby={`size-tab-${active}`} tabIndex={0} className="overflow-x-auto rounded-2xl bg-surface shadow-[0_0_0_1px_var(--line)]">
+          <table className="w-full border-collapse text-left text-base">
+            <caption className="sr-only">{table.category} size chart</caption>
+            <thead>
+              <tr>{table.headers.map((header) => <th key={header} scope="col" className="whitespace-nowrap px-5 py-4 text-sm font-semibold text-muted">{header}</th>)}</tr>
+            </thead>
+            <tbody>
+              {table.rows.map((row, i) => (
+                <tr key={row[0]} className="enter border-t border-line transition-colors hover:bg-surface-2" style={{ "--d": `${i * 45}ms` } as React.CSSProperties}>
+                  {row.map((value, k) => k === 0
+                    ? <th key={k} scope="row" className="whitespace-nowrap px-5 py-4 font-bold text-fg">{value}</th>
+                    : <td key={k} className="tabular whitespace-nowrap px-5 py-4 text-fg">{value}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h2 className="mb-6 mt-14 text-3xl font-semibold text-fg">How to measure</h2>
+        {measuringTips.map(({ term, tip }) => <Reveal key={term}><InfoRow title={term}>{tip}</InfoRow></Reveal>)}
       </div>
-    </motion.div>
+    </div>
   );
 }

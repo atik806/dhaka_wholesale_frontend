@@ -55,6 +55,7 @@ function ForgotPasswordForm() {
 
   return (
     <AuthShell
+      staff={isAdmin}
       title={isAdmin ? "Reset admin password" : "Forgot password?"}
       subtitle={
         isAdmin

@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, Search, HelpCircle, MessageCircle } from "lucide-react";
+import { Plus, Search } from "lucide-react";
 import Link from "next/link";
-import { Breadcrumbs } from "@/src/components/ui/Breadcrumbs";
+import { AskOnWhatsApp } from "@/src/components/layout/ChatButtons";
+import { EmptyState } from "@/src/components/ui/EmptyState";
 import { Input } from "@/src/components/ui/Input";
-import { Card } from "@/src/components/ui/Card";
+import { PageHeader } from "@/src/components/ui/PageHeader";
+import { cn } from "@/src/lib/utils";
 
 const faqData = [
   {
@@ -55,10 +56,6 @@ export default function FAQPage() {
   const [search, setSearch] = useState("");
   const [openIndex, setOpenIndex] = useState<Record<string, boolean>>({});
 
-  const toggleQuestion = (key: string) => {
-    setOpenIndex((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
-
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     if (!q) return faqData;
@@ -77,141 +74,53 @@ export default function FAQPage() {
   const totalDisplayed = filtered.reduce((sum, cat) => sum + cat.questions.length, 0);
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="bg-canvas"
-    >
-      <header className="bg-surface border-b border-line">
-        <div className="container py-10 md:py-14">
-          <Breadcrumbs items={[{ label: "FAQ" }]} />
-          <p className="label-caps text-accent-text mb-2">Help centre</p>
-          <h1 className="text-3xl md:text-4xl lg:text-[2.75rem] font-bold font-serif mb-3">
-            Frequently Asked Questions
-          </h1>
-          <p className="text-muted text-base leading-relaxed max-w-[65ch]">
-            Find answers to common questions about ordering, shipping, returns, and more.
-          </p>
+    <div className="bg-canvas pb-16">
+      <PageHeader title="Questions, answered" crumb="FAQ">Ordering, delivery, returns and your account.</PageHeader>
+
+      <div className="container pt-8 sm:pt-10">
+        <div className="max-w-xl">
+          <Input type="search" aria-label="Search the questions" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search, for example: delivery" leadingIcon={<Search className="h-[18px] w-[18px]" />} className="h-13! rounded-full! pl-11! text-base!" />
         </div>
-      </header>
 
-      <div className="container py-12">
-        <div className="max-w-3xl mx-auto">
-          {/* Search — narrow for focus */}
-          <div className="max-w-md mx-auto mb-8">
-            <Input
-              type="search"
-              label="Search FAQs"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by keyword…"
-              leadingIcon={<Search className="w-4 h-4" />}
-            />
-          </div>
-
-          {totalDisplayed === 0 ? (
-            <Card padded className="text-center">
-              <div className="w-16 h-16 rounded-full bg-surface-2 border border-line flex items-center justify-center mx-auto mb-5">
-                <HelpCircle className="w-7 h-7 text-subtle" />
-              </div>
-              <h3 className="text-xl font-bold text-fg mb-2">No matching questions</h3>
-              <p className="text-muted text-sm max-w-sm mx-auto mb-6 leading-relaxed">
-                We couldn&apos;t find anything for &quot;{search.trim()}&quot;. Try a
-                different keyword, or reach out and we&apos;ll help directly.
-              </p>
-              <Link
-                href="/contact"
-                className="inline-flex items-center justify-center rounded-md font-semibold h-11 px-5 text-sm gap-2 bg-accent text-accent-fg hover:bg-accent-hover transition-colors"
-              >
-                <MessageCircle className="w-4 h-4" />
-                Contact support
-              </Link>
-            </Card>
-          ) : (
-            <div className="space-y-6">
-              {filtered.map((category) => (
-                <div key={category.category}>
-                  <h2 className="label-caps text-accent-text mb-3 px-1">
-                    {category.category}
-                  </h2>
-                  <div className="bg-surface border border-line rounded-xl overflow-hidden divide-y divide-line premium-shadow-sm">
-                    {category.questions.map((item) => {
-                      const key = `${category.category}-${item.q}`;
-                      const isOpen = openIndex[key] ?? false;
-                      return (
-                        <div key={key}>
-                          <h3>
-                            <button
-                              type="button"
-                              onClick={() => toggleQuestion(key)}
-                              aria-expanded={isOpen}
-                              aria-controls={`faq-panel-${key}`}
-                              id={`faq-trigger-${key}`}
-                              className={`flex items-start justify-between gap-4 w-full px-4 sm:px-6 py-4 text-left transition-all duration-200 ${
-                                isOpen
-                                  ? "bg-accent-soft/50"
-                                  : "hover:bg-surface-2"
-                              }`}
-                            >
-                              <span className="text-[15px] font-semibold text-fg break-words pr-2">
-                                {item.q}
-                              </span>
-                              <ChevronDown
-                                aria-hidden
-                                className={`w-5 h-5 text-subtle shrink-0 mt-0.5 transition-transform duration-200 ${
-                                  isOpen ? "rotate-180 text-accent-hover" : ""
-                                }`}
-                              />
-                            </button>
-                          </h3>
-                          <AnimatePresence initial={false}>
-                            {isOpen && (
-                              <motion.div
-                                key="panel"
-                                id={`faq-panel-${key}`}
-                                role="region"
-                                aria-labelledby={`faq-trigger-${key}`}
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: "auto", opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                transition={{ duration: 0.2, ease: "easeInOut" }}
-                                className="overflow-hidden"
-                              >
-                                <div className="px-4 sm:px-6 pb-5 pt-1">
-                                  <p className="text-[15px] text-muted leading-[1.7] max-w-[68ch]">
-                                    {item.a}
-                                  </p>
-                                </div>
-                              </motion.div>
-                            )}
-                          </AnimatePresence>
+        {totalDisplayed === 0 ? (
+          <EmptyState drawing="search" title="No question like that yet" description={`Nothing here mentions “${search.trim()}”. Ask us directly and we will help.`} actionLabel="Contact us" actionHref="/contact" />
+        ) : (
+          <div className="mt-6 sm:mt-10">
+            {filtered.map((category) => (
+              <section key={category.category} aria-label={category.category} className="grid gap-x-10 border-t border-line py-7 first:border-t-0 sm:py-9 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+                <h2 className="mb-2 text-2xl font-semibold text-fg md:sticky md:top-36 md:self-start sm:text-3xl">{category.category}</h2>
+                <div className="divide-y divide-line">
+                  {category.questions.map((item) => {
+                    const key = `${category.category}-${item.q}`;
+                    // Search results open by themselves.
+                    const isOpen = openIndex[key] ?? Boolean(search.trim());
+                    return (
+                      <div key={key}>
+                        <h3>
+                          <button type="button" onClick={() => setOpenIndex((prev) => ({ ...prev, [key]: !isOpen }))} aria-expanded={isOpen} aria-controls={`faq-panel-${key}`} id={`faq-trigger-${key}`} className="group flex w-full items-center justify-between gap-4 py-4 text-left">
+                            <span className="font-sans text-base font-semibold leading-snug tracking-normal text-fg transition-colors group-hover:text-link sm:text-lg">{item.q}</span>
+                            <span aria-hidden="true" className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition duration-400 ease-soft", isOpen ? "rotate-45 bg-accent text-accent-fg" : "bg-surface-2 text-fg group-hover:bg-surface-3")}>
+                              <Plus className="h-[18px] w-[18px]" />
+                            </span>
+                          </button>
+                        </h3>
+                        <div id={`faq-panel-${key}`} role="region" aria-labelledby={`faq-trigger-${key}`} inert={!isOpen} className={cn("grid transition-[grid-template-rows,opacity] duration-400 ease-soft", isOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
+                          <div className="overflow-hidden"><p className="max-w-[64ch] pb-6 pr-12 text-base leading-[1.7] text-muted">{item.a}</p></div>
                         </div>
-                      );
-                    })}
-                  </div>
+                      </div>
+                    );
+                  })}
                 </div>
-              ))}
+              </section>
+            ))}
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-3 border-t border-line pt-8">
+              <p className="text-lg font-semibold text-fg">Still wondering about something?</p>
+              <AskOnWhatsApp>Chat with us</AskOnWhatsApp>
+              <Link href="/contact" className="link-draw pb-0.5 text-[15px] font-semibold text-link">Send a message</Link>
             </div>
-          )}
-
-          {/* Still need help? */}
-          {totalDisplayed > 0 && !search.trim() && (
-            <div className="mt-10 text-center">
-              <p className="text-sm text-muted mb-3">
-                Still have questions? We&apos;re here to help.
-              </p>
-              <Link
-                href="/contact"
-                className="inline-flex items-center justify-center rounded-md font-semibold h-11 px-5 text-sm gap-2 bg-surface text-fg border border-line-strong hover:bg-surface-2 transition-colors"
-              >
-                <MessageCircle className="w-4 h-4" />
-                Contact us
-              </Link>
-            </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
-    </motion.div>
+    </div>
   );
 }

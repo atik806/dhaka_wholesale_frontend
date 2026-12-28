@@ -1,11 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useSWRConfig } from "swr";
 import { adminFetcher } from "@/src/lib/admin-api";
 import { useToast } from "@/src/providers/ToastProvider";
-import { WhatsAppIcon } from "@/src/components/layout/WhatsAppButton";
+import { ErrorMessage, Field, LoadingRows, Panel, inputClass } from "@/src/components/admin/operations/shared";
+import { SaveBar } from "@/src/components/admin/SaveBar";
+import { Button } from "@/src/components/ui/Button";
+import { WhatsAppIcon } from "@/src/components/layout/ChatButtons";
 import { WHATSAPP_UPDATED_KEY } from "@/src/hooks/useApi";
 import {
   MAX_WHATSAPP_NUMBERS,
@@ -38,7 +41,7 @@ const snapshot = (rows: Row[]) =>
 function rowError(row: Row, rows: Row[]): string | null {
   if (!row.number.trim()) return "Enter a number";
   const normalized = normalizeWhatsAppNumber(row.number);
-  if (!normalized) return "Not a valid number. Use e.g. 01712345678 or +8801712345678";
+  if (!normalized) return "This number is not right. Write it like 01712345678.";
   const duplicate = rows.some(
     (other) =>
       other.id < row.id && normalizeWhatsAppNumber(other.number) === normalized,
@@ -74,7 +77,7 @@ export function WhatsAppNumbersSettings() {
       setBaseline(snapshot(loaded));
       setLoadError("");
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : "Failed to load WhatsApp numbers");
+      setLoadError(err instanceof Error ? err.message : "The numbers did not load");
     }
   }, []);
 
@@ -123,7 +126,7 @@ export function WhatsAppNumbersSettings() {
     if (saving || baseline === null) return;
     if (hasErrors) {
       setShowErrors(true);
-      setSaveError("Fix the highlighted numbers before saving.");
+      setSaveError("One of the numbers needs a look first.");
       return;
     }
     const value: WhatsAppSettings = {
@@ -156,7 +159,7 @@ export function WhatsAppNumbersSettings() {
         "success",
       );
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to save WhatsApp numbers";
+      const message = err instanceof Error ? err.message : "The numbers were not saved";
       setSaveError(message);
       addToast(message, "error");
     } finally {
@@ -164,156 +167,79 @@ export function WhatsAppNumbersSettings() {
     }
   }
 
-  const inputClass =
-    "w-full px-4 py-2.5 rounded-xl border bg-surface-2 text-sm focus:outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent";
-
   return (
-    <section className="max-w-2xl space-y-4">
-      <fieldset
-        disabled={saving || baseline === null}
-        className="min-w-0 bg-surface rounded-2xl border border-line p-4 sm:p-6 space-y-5 disabled:opacity-60"
-      >
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#25d366]/10 flex items-center justify-center">
-            <WhatsAppIcon className="w-5 h-5 text-[#25d366]" />
-          </div>
-          <div>
-            <h2 className="font-semibold">WhatsApp Numbers</h2>
-            <p className="text-xs text-muted">
-              Shown on the chat button, footer and contact page. Remove them all to hide WhatsApp.
-            </p>
-          </div>
+    <Panel title="WhatsApp numbers" description="Used by the chat button, the footer and the contact page. Remove them all to hide WhatsApp.">
+      {loadError && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-danger-soft px-4 py-3 text-sm font-medium text-danger">
+          <p>{loadError}</p>
+          <button type="button" onClick={() => void load()} className="font-bold underline underline-offset-2">Try again</button>
         </div>
-
-        {loadError && (
-          <div role="alert" className="rounded-xl border border-danger/30 bg-danger-soft p-4 text-sm text-danger">
-            <p>{loadError}</p>
-            <button type="button" onClick={() => void load()} className="mt-2 font-semibold underline">
-              Retry loading numbers
-            </button>
-          </div>
-        )}
-
+      )}
+      <fieldset disabled={saving || baseline === null} className="min-w-0 space-y-4 disabled:opacity-60">
         {baseline === null && !loadError ? (
-          <div className="flex justify-center py-6">
-            <Loader2 className="w-5 h-5 animate-spin text-link" />
-          </div>
+          <LoadingRows rows={2} />
         ) : rows.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-muted">
-            No WhatsApp numbers yet. Shoppers won&apos;t see a WhatsApp button until you add one.
-          </p>
+          <p className="rounded-xl bg-surface-2 px-4 py-6 text-center text-sm text-muted">No numbers, so shoppers do not see a WhatsApp button.</p>
         ) : (
-          <ul className="space-y-3">
+          <ul className="divide-y divide-line">
             {rows.map((row, index) => {
               // Flag a row once a full number is typed, or after a save attempt.
               const visibleError =
                 showErrors || row.number.replace(/\D/g, "").length >= 11 ? errors[index] : null;
               return (
-                <li key={row.id} className="rounded-xl border border-line p-3 sm:p-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_1.3fr_auto] gap-3 sm:items-start">
-                    <div>
-                      <label htmlFor={`whatsapp-label-${row.id}`} className="block text-xs font-medium mb-1">
-                        Label <span className="text-muted font-normal">(optional)</span>
-                      </label>
-                      <input
-                        id={`whatsapp-label-${row.id}`}
-                        type="text"
-                        maxLength={WHATSAPP_LABEL_MAX}
-                        value={row.label}
-                        onChange={(e) => updateRow(row.id, { label: e.target.value })}
-                        placeholder="e.g. Orders"
-                        className={`${inputClass} border-line`}
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor={`whatsapp-number-${row.id}`} className="block text-xs font-medium mb-1">
-                        WhatsApp number
-                      </label>
-                      <input
-                        id={`whatsapp-number-${row.id}`}
-                        type="tel"
-                        inputMode="tel"
-                        maxLength={32}
-                        value={row.number}
-                        onChange={(e) => updateRow(row.id, { number: e.target.value })}
-                        placeholder="e.g. 01712345678"
-                        aria-invalid={visibleError ? true : undefined}
-                        aria-describedby={visibleError ? `whatsapp-error-${row.id}` : undefined}
-                        className={`${inputClass} tabular ${visibleError ? "border-danger" : "border-line"}`}
-                      />
-                      {visibleError && (
-                        <p id={`whatsapp-error-${row.id}`} className="mt-1 text-xs text-danger">
-                          {visibleError}
-                        </p>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => removeRow(row.id)}
-                      aria-label={`Remove ${row.label || row.number || "this number"}`}
-                      className="inline-flex items-center justify-center gap-1.5 h-10 px-3 rounded-xl text-sm text-danger hover:bg-danger-soft sm:mt-5"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      <span className="sm:sr-only">Remove</span>
-                    </button>
+                <li key={row.id} className="enter grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-3 py-4 [animation-duration:.4s] first:pt-0 sm:grid-cols-[auto_minmax(0,1fr)_minmax(0,1.4fr)_auto]">
+                  <span aria-hidden="true" className="mt-6 flex h-11 w-11 items-center justify-center rounded-full bg-success-soft text-success max-sm:row-span-2"><WhatsAppIcon className="h-5 w-5" /></span>
+                  <Field label="Name, optional">
+                    <input type="text" maxLength={WHATSAPP_LABEL_MAX} value={row.label} onChange={(e) => updateRow(row.id, { label: e.target.value })} placeholder="Orders" className={inputClass} />
+                  </Field>
+                  <div className="space-y-1.5 max-sm:col-start-2 max-sm:row-start-2">
+                    <label htmlFor={`whatsapp-number-${row.id}`} className="block text-[13px] font-semibold text-fg">WhatsApp number</label>
+                    <input
+                      id={`whatsapp-number-${row.id}`}
+                      type="tel"
+                      inputMode="tel"
+                      maxLength={32}
+                      value={row.number}
+                      onChange={(e) => updateRow(row.id, { number: e.target.value })}
+                      placeholder="01712345678"
+                      aria-invalid={visibleError ? true : undefined}
+                      aria-describedby={visibleError ? `whatsapp-error-${row.id}` : undefined}
+                      className={`${inputClass} tabular`}
+                    />
+                    {visibleError && <p id={`whatsapp-error-${row.id}`} className="text-[13px] font-medium text-danger">{visibleError}</p>}
                   </div>
+                  <button type="button" onClick={() => removeRow(row.id)} aria-label={`Remove ${row.label || row.number || "this number"}`} className="mt-6 flex h-11 w-11 items-center justify-center rounded-full text-muted transition-colors hover:bg-danger-soft hover:text-danger max-sm:col-start-3 max-sm:row-start-1">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
                 </li>
               );
             })}
           </ul>
         )}
-
         {baseline !== null && (
-          <button
-            type="button"
-            onClick={addRow}
-            disabled={rows.length >= MAX_WHATSAPP_NUMBERS}
-            className="inline-flex items-center gap-2 rounded-xl border border-line px-4 py-2 text-sm font-medium hover:bg-surface-2 disabled:opacity-50"
-          >
-            <Plus className="w-4 h-4" />
-            {rows.length >= MAX_WHATSAPP_NUMBERS
-              ? `Maximum ${MAX_WHATSAPP_NUMBERS} numbers`
-              : "Add number"}
-          </button>
+          <Button variant="outline" onClick={addRow} disabled={rows.length >= MAX_WHATSAPP_NUMBERS}>
+            <Plus className="h-4 w-4" />
+            {rows.length >= MAX_WHATSAPP_NUMBERS ? `${MAX_WHATSAPP_NUMBERS} is the most you can add` : "Add number"}
+          </Button>
         )}
       </fieldset>
-
-      {saveError && (
-        <p role="alert" className="rounded-xl bg-danger-soft p-4 text-sm text-danger">
-          {saveError}
-        </p>
-      )}
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          onClick={() => void handleSave()}
-          disabled={saving || baseline === null || !dirty}
-          className="inline-flex items-center gap-2 bg-accent text-accent-fg px-6 py-2.5 rounded-xl font-medium text-sm hover:bg-accent-hover transition-colors disabled:opacity-50"
-        >
-          {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          {saving ? "Saving..." : "Save WhatsApp Numbers"}
-        </button>
-        {dirty && !saving && (
-          <>
-            <span className="text-sm text-muted">Unsaved changes</span>
-            <button
-              type="button"
-              onClick={() => {
-                if (baseline === null) return;
-                const restored = (JSON.parse(baseline) as { label: string; number: string }[]).map(
-                  (entry) => ({ ...entry, id: nextRowId++ }),
-                );
-                setRows(restored);
-                setShowErrors(false);
-                setSaveError("");
-              }}
-              className="text-sm text-muted underline underline-offset-4"
-            >
-              Discard changes
-            </button>
-          </>
-        )}
-      </div>
-    </section>
+      <ErrorMessage message={saveError} />
+      <SaveBar
+        label="Save numbers"
+        dirty={dirty}
+        saving={saving}
+        disabled={saving || baseline === null || !dirty}
+        onSave={() => void handleSave()}
+        onDiscard={() => {
+          if (baseline === null) return;
+          const restored = (JSON.parse(baseline) as { label: string; number: string }[]).map(
+            (entry) => ({ ...entry, id: nextRowId++ }),
+          );
+          setRows(restored);
+          setShowErrors(false);
+          setSaveError("");
+        }}
+      />
+    </Panel>
   );
 }
