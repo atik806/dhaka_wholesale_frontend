@@ -152,7 +152,8 @@ export const Footer = memo(function Footer() {
 
       <div className="border-t border-brand-fg/10">
         <div className="container flex flex-col items-center justify-between gap-3 py-5 text-xs text-brand-fg/70 sm:flex-row">
-          <p>&copy; {new Date().getFullYear()} {SITE_NAME}. All rights reserved.</p>
+          {/* A page prepared in December is still served in January, so the two years may differ. */}
+          <p suppressHydrationWarning>&copy; {new Date().getFullYear()} {SITE_NAME}. All rights reserved.</p>
           <p className="flex items-center gap-1.5"><Banknote className="h-4 w-4 text-accent" aria-hidden="true" />Cash on delivery accepted</p>
           <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_REPORT_EVENT))} className="inline-flex min-h-8 items-center gap-1.5 transition-colors hover:text-accent">
             <MessageSquareWarning className="h-3.5 w-3.5" aria-hidden="true" />

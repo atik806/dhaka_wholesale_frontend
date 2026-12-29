@@ -467,6 +467,147 @@
   animation: hang-in 0.6s var(--ease-soft) calc(var(--d, 0ms) / 2) backwards;
 }
 
+/* The running sale in the hero (HeroOffer.tsx): "20%" as gold characters that
+   drop from the top edge on threads, and swing. */
+.offer-sign {
+  --gold-size: clamp(8.25rem, 40vw, 10.5rem);
+  position: relative;
+  display: flex;
+  width: fit-content;
+  margin-top: -3.5rem;
+  font-size: var(--gold-size);
+  line-height: 0.86;
+  touch-action: manipulation;
+  user-select: none;
+}
+.offer-drop {
+  display: block;
+  position: relative;
+  z-index: 1;
+  animation: hang-in 0.75s var(--ease-soft) calc(var(--i) * 130ms) backwards;
+}
+.offer-part,
+.offer-sway {
+  display: block;
+  transform-origin: top;
+}
+.offer-sway {
+  animation: offer-sway 5.5s ease-in-out calc(3s + var(--i) * -700ms) infinite;
+}
+@keyframes offer-sway {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: rotate(1.3deg);
+  }
+  75% {
+    transform: rotate(-1.3deg);
+  }
+}
+.offer-thread {
+  display: block;
+  width: 2px;
+  height: calc(5.1rem + var(--thread) * 1.4rem);
+  margin: -1.5rem auto -0.06em;
+  background: linear-gradient(#ffe0a1, #b97700);
+}
+/* The side of the letter is its shadow; the polished front lies over it. */
+.offer-gold {
+  position: relative;
+  display: block;
+  color: #7a4a00;
+  letter-spacing: -0.02em;
+  text-shadow:
+    0 0.008em #b87800,
+    0 0.016em #a86c00,
+    0 0.024em #986100,
+    0 0.032em #875500,
+    0 0.04em #734700,
+    0 0.12em 0.16em rgb(0 0 0 / 0.55);
+}
+.offer-gold::after {
+  content: attr(data-char);
+  content: attr(data-char) / "";
+  position: absolute;
+  inset: 0;
+  color: transparent;
+  text-shadow: none;
+  background:
+    linear-gradient(105deg, transparent 42%, rgb(255 255 255 / 0.95) 50%, transparent 58%) 130% 0 / 260% 100% no-repeat,
+    linear-gradient(175deg, #fff6d2 8%, #ffd15e 30%, #f5a300 52%, #c47a00 66%, #ffcf57 82%, #fff0bd 98%);
+  background-clip: text;
+  animation: offer-shine 1.5s ease-in-out calc(0.95s + var(--i) * 0.14s) 2 backwards;
+}
+@keyframes offer-shine {
+  from {
+    background-position:
+      130% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      -40% 0,
+      0 0;
+  }
+}
+.offer-glow {
+  position: absolute;
+  inset: 0 -30% -25%;
+  background: radial-gradient(closest-side, rgb(245 163 0 / 0.34), rgb(245 163 0 / 0.1) 55%, transparent);
+  animation: offer-glow 1.4s var(--ease-soft) 0.35s backwards;
+}
+@keyframes offer-glow {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+/* Scraps of gold foil fly off when it lands. */
+.offer-foil {
+  position: absolute;
+  left: 42%;
+  top: 66%;
+}
+.offer-foil > span {
+  position: absolute;
+  width: var(--size);
+  height: calc(var(--size) * 0.55);
+  border-radius: 1px;
+  background: linear-gradient(120deg, #fff3c9, #f5a300);
+  opacity: 0;
+  animation: offer-foil 1.7s cubic-bezier(0.12, 0.7, 0.3, 1) calc(0.5s + var(--i) * 22ms);
+}
+@keyframes offer-foil {
+  0% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--x), calc(var(--y) + 3.5rem)) rotate(var(--turn)) rotateX(320deg);
+  }
+}
+/* A small glass window for each part of the time left. */
+.offer-window {
+  display: flex;
+  width: 4rem;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.7rem 0 0.55rem;
+  border-radius: 0.8rem;
+  color: var(--brand-fg);
+  background: linear-gradient(rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    inset 0 0 0 1px rgb(255 209 94 / 0.38),
+    0 10px 24px rgb(0 0 0 / 0.3);
+}
+
 /* ---------------------------------------------------------------------------
    Small interactions
 --------------------------------------------------------------------------- */
@@ -2037,6 +2178,8 @@ html[data-theme-wipe]::view-transition-new(root) {
   }
   /* These only exist to move, so they rest instead of flashing once. */
   .twinkle,
+  .offer-sway,
+  .offer-foil > span,
   .bob,
   .sway,
   .jaw,

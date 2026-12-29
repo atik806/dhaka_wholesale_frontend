@@ -8,7 +8,7 @@ const { getImageProps } = require("next/image");
 
 const photo = (n) => ({ id: `p${n}`, slug: `p-${n}`, name: `Product ${n}`, price: n * 50, images: [`https://example.com/${n}.jpg`] });
 
-async function loadHero() {
+async function loadHero(sale = null) {
   const Image = () => null;
   const { HeroSection } = await loadComponentWithMocks(new URL("../src/components/home/HeroSection.tsx", import.meta.url), {
     "react/jsx-runtime": require("react/jsx-runtime"),
@@ -19,6 +19,8 @@ async function loadHero() {
     "@/src/components/ui/Button": { buttonClasses: () => "button" },
     "@/src/components/motion/Reveal": { Words: "span" },
     "@/src/components/motion/Glint": { Glint: "span" },
+    "@/src/components/home/HeroOffer": { OfferHeadline: "offer-headline", OfferClock: "offer-clock", useLiveSale: () => sale },
+    "@/src/lib/swing": { swing: () => {} },
     "@/src/hooks/useApi": { useFeaturedProducts: (fallback) => ({ data: fallback }) },
     "@/src/lib/motion": { prefersReducedMotion: () => true },
     "@/src/lib/utils": { formatPrice: String, safeImage: (images) => images[0], IMAGE_BLUR_PLACEHOLDER: "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///w==" },
@@ -29,7 +31,7 @@ async function loadHero() {
     if (node.type === Image) return [node.props];
     return imageProps(node.props?.children);
   };
-  return (props) => imageProps(HeroSection(props));
+  return Object.assign((props) => imageProps(HeroSection(props)), { page: (props) => JSON.stringify(HeroSection(props)) });
 }
 
 test("every hero photo uses image props accepted by the installed Next.js", async () => {
@@ -44,4 +46,21 @@ test("the hero still shows a photo when the catalogue cannot be reached", async 
   const images = (await loadHero())();
   assert.equal(images.length, 1);
   assert.doesNotThrow(() => getImageProps(images[0]));
+});
+
+test("without a sale the hero shows the shop's own headline", async () => {
+  const page = (await loadHero()).page({ fallbackData: [photo(1)] });
+  assert.match(page, /Fashion Accessories at wholesale prices/);
+  assert.match(page, /Shop all products/);
+  assert.doesNotMatch(page, /offer-headline|offer-clock|Shop the offer/);
+});
+
+test("a running sale takes the place of the headline, with the old prices struck through", async () => {
+  const sale = { title: "20% off all products", enabled: true, starts_at: "2026-12-29T13:50:00Z", ends_at: "2026-12-31T17:59:00Z" };
+  const page = (await loadHero(sale)).page({ fallbackData: [{ ...photo(1), price: 40, originalPrice: 50 }] });
+  assert.match(page, /"type":"offer-headline"[^}]*"title":"20% off all products"/);
+  assert.match(page, /offer-clock/);
+  assert.match(page, /Shop the offer/);
+  assert.match(page, /"type":"s"/);
+  assert.doesNotMatch(page, /Fashion Accessories at wholesale prices/);
 });

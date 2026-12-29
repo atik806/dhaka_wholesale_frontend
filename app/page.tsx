@@ -68,12 +68,12 @@ const homeJsonLd = {
 export const revalidate = 3600;
 
 export default async function Home() {
-  const { featured, categories, peeks, promo, sale, reviews } = await getHomeData();
+  const { featured, categories, peeks, promo, sale, at, reviews } = await getHomeData();
 
   return (
     <div className="bg-canvas">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(homeJsonLd) }} />
-      <HeroSection fallbackData={featured} />
+      <HeroSection fallbackData={featured} fallbackSale={sale} renderedAt={at} />
       <FeaturedCategories fallbackData={categories} peeks={peeks} />
       <TrendingProducts fallbackData={featured} />
       <ColourStrand fallbackData={featured} />
