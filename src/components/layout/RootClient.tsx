@@ -8,7 +8,7 @@ import { CartDrawer } from "./CartDrawer";
 import { ChatButtons } from "./ChatButtons";
 import { OfferPriceSync } from "./OfferPriceSync";
 import { Toaster } from "../ui/Toaster";
-import { ScrollToTop } from "../ui/ScrollToTop";
+import { ScrollProgress } from "../ui/ScrollProgress";
 import { PageLoader } from "../ui/PageLoader";
 import { ReportButton } from "../report/ReportButton";
 import { loadServerCartAndWishlist } from "@/src/lib/cart-sync";
@@ -82,6 +82,7 @@ export function RootClient({ children }: { children: React.ReactNode }) {
   return (
     <>
       <PageLoader />
+      <ScrollProgress />
       <OfferPriceSync />
       <Header />
       <main id="main-content" className="min-w-0 flex-1">{page}</main>
@@ -91,7 +92,6 @@ export function RootClient({ children }: { children: React.ReactNode }) {
       </div>
       <CartDrawer />
       <Toaster />
-      <ScrollToTop />
       <ChatButtons />
       <ReportButton />
     </>
