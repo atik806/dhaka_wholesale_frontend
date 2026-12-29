@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { CategoryChips } from "@/src/components/category/CategoryChips";
 import { CategoryHero } from "@/src/components/category/CategoryHero";
-import { CategoryTile } from "@/src/components/category/CategoryTile";
+import { CategoryStacks } from "@/src/components/category/CategoryStacks";
 import { Reveal, Words } from "@/src/components/motion/Reveal";
 import { Pagination } from "@/src/components/ui/Pagination";
 import { ProductGrid } from "@/src/components/product/ProductGrid";
@@ -48,7 +48,7 @@ function MoreFromShop({ shown }: { shown: Product[] }) {
   const more = (data?.products ?? []).filter((product) => !shown.some((item) => item.id === product.id)).slice(0, 4);
   if (more.length === 0) return null;
   return (
-    <section className="mt-14 border-t border-line pt-10">
+    <section className="mt-14 overflow-x-clip border-t border-line pb-3 pt-10">
       <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <h2 className="text-2xl font-semibold text-fg sm:text-3xl"><Words>More from the shop</Words></h2>
         <Link href="/shop" className="link-draw pb-0.5 text-[15px] font-semibold text-link">See all products</Link>
@@ -64,15 +64,9 @@ function OtherCategories({ current, peeks }: { current: Category; peeks: Categor
   const others = data.filter((c) => c.id !== current.id && c.parentId === current.parentId).slice(0, 4);
   if (others.length === 0) return null;
   return (
-    <section className="mt-14 border-t border-line pt-10">
-      <Reveal variant="words"><h2 className="mb-6 text-2xl font-semibold text-fg sm:text-3xl"><Words>Other categories</Words></h2></Reveal>
-      <ul className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:gap-4">
-        {others.map((category, i) => (
-          <li key={category.id} className="aspect-[4/5] max-md:last:odd:col-span-2 max-md:last:odd:aspect-[2/1] lg:aspect-square">
-            <Reveal variant="curtain" delay={i * 90} className="h-full"><CategoryTile category={category} peek={peeks[category.slug]} sizes="(max-width: 768px) 50vw, 25vw" /></Reveal>
-          </li>
-        ))}
-      </ul>
+    <section className="mt-14 overflow-x-clip border-t border-line pb-3 pt-10">
+      <Reveal variant="words"><h2 className="mb-7 text-2xl font-semibold text-fg sm:text-3xl"><Words>Other categories</Words></h2></Reveal>
+      <CategoryStacks categories={others} peeks={peeks} />
     </section>
   );
 }

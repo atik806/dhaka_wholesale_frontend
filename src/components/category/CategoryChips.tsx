@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "@/src/components/ui/Image";
-import { categoryFact } from "@/src/components/category/CategoryTile";
+import { categoryFact } from "@/src/components/category/CategoryStacks";
 import type { CategoryPeeks } from "@/src/lib/category-peek";
 import { IMAGE_BLUR_PLACEHOLDER } from "@/src/lib/utils";
 import type { Category } from "@/src/types/product";

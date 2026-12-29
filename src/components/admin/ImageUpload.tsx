@@ -15,7 +15,7 @@ interface ImageUploadProps {
   maxImages?: number;
 }
 
-export function ImageUpload({ value, onChange, maxImages = 8 }: ImageUploadProps) {
+export function ImageUpload({ value, onChange, maxImages = 12 }: ImageUploadProps) {
   // How many photos are on their way.
   const [uploading, setUploading] = useState(0);
   const [dragging, setDragging] = useState(false);

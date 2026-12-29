@@ -4,11 +4,12 @@ import { ViewTransition } from "react";
 import { usePathname } from "next/navigation";
 import Image from "@/src/components/ui/Image";
 import { ProductDetailSkeleton, Skeleton } from "@/src/components/ui/Skeleton";
+import { withOpeningPhoto } from "@/src/lib/opening-photo";
 import { tappedProduct } from "@/src/lib/product-preview";
 import { formatPrice, safeImage } from "@/src/lib/utils";
 
 export default function ProductLoading() {
-  const product = tappedProduct(decodeURIComponent(usePathname().split("/").pop() ?? ""));
+  const product = withOpeningPhoto(tappedProduct(decodeURIComponent(usePathname().split("/").pop() ?? "")));
   if (!product) return <ProductDetailSkeleton />;
   const several = product.images.length > 1;
 

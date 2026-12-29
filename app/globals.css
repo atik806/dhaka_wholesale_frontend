@@ -830,6 +830,131 @@
   }
 }
 
+/* ---------------------------------------------------------------------------
+   Category stacks (src/components/category/CategoryStacks.tsx)
+   Each category is a small stack of prints. --fan is how far it is open:
+   a little at rest, wide under a pointer, focus or a press.
+--------------------------------------------------------------------------- */
+.stack {
+  --fan: 0.32;
+  --open: 12;
+  @media (width >= 40rem) {
+    --fan: 0.42;
+    --open: 17;
+  }
+}
+.stack:is(:hover, :focus-visible, :active) {
+  --fan: 1;
+}
+.stack-print {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 3px solid #fff;
+  border-radius: 0.8rem;
+  transform-origin: 50% 115%;
+  box-shadow: 0 10px 24px -10px hsl(var(--shadow-color) / 0.45);
+  transition:
+    rotate 0.75s var(--ease-swing),
+    translate 0.75s var(--ease-swing),
+    scale 0.75s var(--ease-swing),
+    box-shadow 0.5s var(--ease-soft);
+}
+.stack-print[data-side="left"] {
+  rotate: calc(var(--fan) * -15deg);
+  translate: calc(var(--fan) * -9%) 0;
+  scale: 0.95;
+}
+.stack-print[data-side="right"] {
+  rotate: calc(var(--fan) * 15deg);
+  translate: calc(var(--fan) * 9%) 0;
+  scale: 0.95;
+}
+.stack:is(:hover, :focus-visible, :active) .stack-front {
+  translate: 0 -5%;
+  scale: 1.03;
+  box-shadow: 0 22px 34px -14px hsl(var(--shadow-color) / 0.55);
+}
+.stack-shine {
+  position: absolute;
+  inset: 0;
+  translate: -110%;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.65) 50%, transparent 70%);
+  pointer-events: none;
+}
+
+/* The deal: out from the middle, open wide, close, then a light crosses the prints.
+   It plays at load, or when scrolled to if the row starts below the fold. */
+[data-reveal="wait"][data-variant="deal"] {
+  opacity: 1;
+}
+.stack-deal {
+  position: relative;
+  &:is(:hover, :focus-within) {
+    z-index: 1;
+  }
+  --dx: calc(var(--px) * (100% + 1rem));
+  --dy: calc(var(--py) * 100%);
+  @media (width >= 40rem) {
+    --dx: calc(var(--wx) * (100% + 1.5rem));
+    --dy: 0%;
+  }
+  --at: calc(var(--i) * 110ms);
+  animation: stack-deal 1s cubic-bezier(0.22, 0.9, 0.24, 1) var(--at) backwards;
+}
+@keyframes stack-deal {
+  0% {
+    opacity: 0;
+    translate: var(--dx) calc(var(--dy) + 46px);
+    rotate: calc(var(--wx) * 11deg - 8deg);
+    scale: 0.72;
+  }
+  22% {
+    opacity: 1;
+  }
+}
+.stack-deal .stack-print[data-side] {
+  animation: stack-fan 1.5s var(--ease-soft) calc(var(--at) + 0.5s) backwards;
+}
+@keyframes stack-fan {
+  0% {
+    rotate: 0deg;
+    translate: 0 0;
+    animation-timing-function: var(--ease-soft);
+  }
+  45% {
+    rotate: var(--wide);
+    translate: var(--out) 0;
+    animation-timing-function: ease-in-out;
+  }
+}
+.stack-print[data-side="left"] {
+  --wide: calc(var(--open) * -1deg);
+  --out: calc(var(--open) * -0.65%);
+}
+.stack-print[data-side="right"] {
+  --wide: calc(var(--open) * 1deg);
+  --out: calc(var(--open) * 0.65%);
+}
+.stack-deal .stack-shine {
+  animation: stack-shine 1s ease-in-out calc(var(--at) + 1.5s) backwards;
+}
+@keyframes stack-shine {
+  to {
+    translate: 110%;
+  }
+}
+.stack-deal .stack-name {
+  animation: rise-in 0.7s var(--ease-soft) calc(var(--at) + 0.45s) backwards;
+}
+[data-reveal="wait"] > .stack-deal {
+  opacity: 0;
+  &,
+  & * {
+    animation: none !important;
+  }
+}
+
 /* Bars and lines that grow from one end. */
 @keyframes grow-x {
   from {
