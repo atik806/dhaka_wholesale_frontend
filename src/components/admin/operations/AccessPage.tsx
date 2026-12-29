@@ -4,11 +4,18 @@ import Link from "next/link";
 import useSWR from "swr";
 import { opsSave, type AccessRecord } from "@/src/lib/operations-api";
 import { fetchAllStaff } from "@/src/lib/admin-api";
+import { cn } from "@/src/lib/utils";
 import { useConfirm } from "@/src/components/admin/ConfirmDialog";
 import {
   useOpsList,
   PageTitle,
   Panel,
+  SidePanel,
+  SearchBox,
+  CheckTile,
+  Avatar,
+  Row,
+  Rows,
   Field,
   Pager,
   ListState,
@@ -19,11 +26,11 @@ import {
   labelFor,
 } from "./shared";
 const groups = [
-  ["owner", "Full access, including staff permissions"],
-  ["orders", "Review orders and manage shipments"],
-  ["inventory", "Manage products, SKUs, stock, and costs"],
-  ["support", "Customer lookup, notes, and return requests"],
-  ["finance", "Approve/record refunds and view financial reports"],
+  ["owner", "Everything, including who gets access"],
+  ["orders", "Reviews orders and books couriers"],
+  ["inventory", "Products, stock and costs"],
+  ["support", "Finds customers, writes notes, opens returns"],
+  ["finance", "Refunds and business reports"],
 ];
 export function AccessPage() {
   const [page, setPage] = useState(1),
@@ -39,72 +46,68 @@ export function AccessPage() {
       {dialog}
       <PageTitle
         title="Staff access"
-        description="Link login accounts to staff records and grant only the access each person needs."
-      />
-      <div className="space-y-6">
-        <Panel title="Login accounts">
-          <p className="text-sm text-muted">
-            Create accounts in{" "}
-            <Link className="text-link underline" href="/admin/users">
-              Users
-            </Link>
-            . Staff directory availability is separate from login access.
-          </p>
-          <Field label="Search accounts">
-            <input
-              className={inputClass}
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Account name"
-            />
-          </Field>
-          <ListState
-            loading={list.loading}
-            error={list.error}
-            empty={!list.data.length}
-          />
-          {!list.loading &&
-            list.data.map((u) => (
-              <article
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-4"
-                key={u.id}
-              >
-                <div>
-                  <p className="font-semibold">{u.name}</p>
-                  <p className="text-sm text-muted">{u.email}</p>
-                  <p className="mt-1 text-xs text-muted">
-                    {u.admin_access?.enabled
-                      ? u.admin_access.groups.map(labelFor).join(", ")
-                      : "No active admin access"}
-                  </p>
-                </div>
-                <button
-                  className={secondaryClass}
-                  onClick={() => {
-                    setSelected(u);
-                    setError("");
-                  }}
-                >
-                  Manage access
-                </button>
-              </article>
-            ))}
-          <Pager meta={list.meta} onPage={setPage} />
-        </Panel>
+        description="Who can sign in to this admin, and what they can touch."
+      >
+        <Link href="/admin/users" className={secondaryClass}>Create a login account</Link>
+      </PageTitle>
+      <Panel>
+        <SearchBox
+          label="Search accounts"
+          value={search}
+          onChange={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
+          className="max-w-md"
+        />
+        <ListState
+          loading={list.loading}
+          error={list.error}
+          onRetry={list.refresh}
+          empty={!list.data.length}
+          drawing="search"
+          emptyTitle="No accounts found"
+        />
+        {!list.loading && list.data.length > 0 && (
+          <Rows>
+            {list.data.map((u, i) => {
+              const access = u.admin_access?.enabled ? u.admin_access.groups : [];
+              return (
+                <Row key={u.id} index={i}>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
+                    <Avatar name={u.name} muted={!access.length} />
+                    <div className="min-w-0 flex-1 basis-40">
+                      <p className="text-[15px] font-semibold text-fg">{u.name}</p>
+                      <p className="truncate text-sm text-muted">{u.email}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {access.map((g) => <span key={g} className={cn("rounded-full px-3 py-1 text-[13px] font-semibold", g === "owner" ? "bg-accent-soft text-accent-text" : "bg-surface-3 text-fg")}>{labelFor(g)}</span>)}
+                      {!access.length && <span className="text-sm text-muted">No admin access</span>}
+                    </div>
+                    <button
+                      type="button"
+                      className={secondaryClass}
+                      onClick={() => {
+                        setSelected(u);
+                        setError("");
+                      }}
+                    >
+                      Manage access
+                    </button>
+                  </div>
+                </Row>
+              );
+            })}
+          </Rows>
+        )}
+        <Pager meta={list.meta} onPage={setPage} />
+      </Panel>
+      <SidePanel open={selected !== null} title={selected?.name} description={selected?.email} onClose={() => !busy && setSelected(null)}>
         {selected && (
-          <Panel key={selected.id} title={selected.name + " · Permissions"}>
-            <button
-              className={secondaryClass}
-              disabled={busy}
-              onClick={() => setSelected(null)}
-            >
-              Close
-            </button>
+          <>
             <ErrorMessage message={error} />
             <form
+              key={selected.id}
               className="space-y-4"
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -117,8 +120,8 @@ export function AccessPage() {
                 };
                 if (
                   !(await confirm(
-                    "Change staff access",
-                    `Save ${payload.enabled ? "enabled" : "disabled"} admin access for ${selected.name}? Selected groups: ${payload.groups.join(", ") || "none"}.`,
+                    "Change this access?",
+payload.enabled ? `${selected.name} gets: ${payload.groups.map((g) => labelFor(String(g))).join(", ") || "nothing"}.` : `${selected.name} will not be able to open the admin.`,
                     {
                       confirmLabel: "Save access",
                       danger:
@@ -141,14 +144,7 @@ export function AccessPage() {
                 }
               }}
             >
-              <label className="flex items-center gap-2 text-sm font-semibold">
-                <input
-                  type="checkbox"
-                  name="enabled"
-                  defaultChecked={selected.admin_access?.enabled ?? true}
-                />
-                Enable admin access
-              </label>
+              <CheckTile name="enabled" label="Can open the admin" description="Turn this off to lock the account out at once." defaultChecked={selected.admin_access?.enabled ?? true} />
               <Field label="Linked staff directory record">
                 <select
                   name="staff_id"
@@ -163,44 +159,22 @@ export function AccessPage() {
                   ))}
                 </select>
               </Field>
-              <fieldset className="space-y-3">
+              <fieldset className="space-y-2.5">
                 <legend className="mb-3 text-sm font-semibold">
-                  Permission groups
+                  What this person can do
                 </legend>
                 {groups.map(([value, description]) => (
-                  <label
-                    key={value}
-                    className="flex items-start gap-3 rounded-xl border border-line p-3"
-                  >
-                    <input
-                      type="checkbox"
-                      name="groups"
-                      value={value}
-                      defaultChecked={selected.admin_access?.groups.includes(
-                        value,
-                      )}
-                      className="mt-1"
-                    />
-                    <span>
-                      <strong className="text-sm">{labelFor(value)}</strong>
-                      <span className="block text-xs text-muted">
-                        {description}
-                      </span>
-                    </span>
-                  </label>
+                  <CheckTile key={value} name="groups" value={value} label={labelFor(value)} description={description} defaultChecked={selected.admin_access?.groups.includes(value)} />
                 ))}
               </fieldset>
-              <p className="text-xs text-muted">
-                At least one active owner must remain. Disabling access takes
-                effect on the next protected request.
-              </p>
+              <p className="text-sm text-muted">The shop always keeps at least one owner.</p>
               <button className={buttonClass} disabled={busy}>
                 Save access
               </button>
             </form>
-          </Panel>
+          </>
         )}
-      </div>
+      </SidePanel>
     </>
   );
 }

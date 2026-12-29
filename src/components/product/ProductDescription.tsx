@@ -156,12 +156,12 @@ export function ProductDescription({ description, productName }: { description: 
   if (blocks.length === 0) return null;
 
   return (
-    <div className="max-w-3xl space-y-4 text-sm leading-relaxed text-muted">
+    <div className="max-w-3xl space-y-4 text-[15px] leading-relaxed text-muted">
       {blocks.map((block, i) => {
         switch (block.kind) {
           case "heading":
             return (
-              <h3 key={i} className="label-caps pt-2 text-accent-text first:pt-0">
+              <h3 key={i} className="pt-3 text-xl font-semibold text-fg first:pt-0">
                 {block.text}
               </h3>
             );
@@ -207,10 +207,10 @@ export function ProductDescription({ description, productName }: { description: 
               <p
                 key={i}
                 className={cn(
-                  "flex items-start gap-2.5 rounded-lg border px-3.5 py-2.5 font-medium",
+                  "flex items-start gap-2.5 rounded-xl px-4 py-3 font-medium",
                   block.tone === "warranty"
-                    ? "border-success/25 bg-success-soft text-success"
-                    : "border-accent/30 bg-accent-soft text-fg",
+                    ? "bg-success-soft text-success"
+                    : "bg-accent-soft text-fg",
                 )}
               >
                 <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

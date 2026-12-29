@@ -55,6 +55,7 @@ function ForgotPasswordForm() {
 
   return (
     <AuthShell
+      staff={isAdmin}
       title={isAdmin ? "Reset admin password" : "Forgot password?"}
       subtitle={
         isAdmin
@@ -63,7 +64,7 @@ function ForgotPasswordForm() {
       }
       footer={
         <>
-          Remembered it?{" "}
+          Remembered your password?{" "}
           <Link href={isAdmin ? "/admin/login" : "/login"} className={authLinkClass}>
             {isAdmin ? "Admin login" : "Log in"}
           </Link>

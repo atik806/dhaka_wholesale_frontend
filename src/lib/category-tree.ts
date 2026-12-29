@@ -45,3 +45,8 @@ export function countCategoryProducts(category: Category): number {
   }
   return count;
 }
+
+/** Categories to show in navigation: a lone department only repeats "all products", so use its children. */
+export function navCategories(tree: Category[]): Category[] {
+  return tree.length === 1 && tree[0].children?.length ? tree[0].children : tree;
+}

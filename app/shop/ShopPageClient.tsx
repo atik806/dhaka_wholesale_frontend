@@ -1,8 +1,8 @@
 "use client";
 
-import { Suspense, useState, useCallback, useMemo } from "react";
-import { motion } from "framer-motion";
-import { SlidersHorizontal, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Suspense, useState, useCallback, useMemo, useRef } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { SlidersHorizontal, X } from "lucide-react";
 import { useSearchParams, useRouter } from "next/navigation";
 import useSWR from "swr";
 import { sortOptions, priceRanges } from "@/src/lib/constants";
@@ -14,8 +14,11 @@ import {
 } from "@/src/components/product/ProductFilters";
 import { Breadcrumbs } from "@/src/components/ui/Breadcrumbs";
 import { Button } from "@/src/components/ui/Button";
+import { EmptyState } from "@/src/components/ui/EmptyState";
 import { Select } from "@/src/components/ui/Field";
 import { Modal } from "@/src/components/ui/Modal";
+import { Pagination } from "@/src/components/ui/Pagination";
+import { Words } from "@/src/components/motion/Reveal";
 import { ShopSkeleton } from "@/src/components/ui/Skeleton";
 import { fetchProducts, type ProductListResult } from "@/src/lib/api";
 import { cn } from "@/src/lib/utils";
@@ -36,23 +39,6 @@ export function ShopPageClient({ initialProducts }: ShopPageProps) {
       <ShopPage initialProducts={initialProducts} />
     </Suspense>
   );
-}
-
-/** Compact page list: 1 … n-1 n n+1 … last */
-function pageWindow(current: number, total: number): (number | "gap")[] {
-  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
-  const pages = new Set<number>([1, total, current]);
-  if (current - 1 > 1) pages.add(current - 1);
-  if (current + 1 < total) pages.add(current + 1);
-  if (current <= 3) [2, 3, 4].forEach((p) => pages.add(p));
-  if (current >= total - 2) [total - 3, total - 2, total - 1].forEach((p) => pages.add(p));
-  const sorted = [...pages].filter((p) => p >= 1 && p <= total).sort((a, b) => a - b);
-  const out: (number | "gap")[] = [];
-  sorted.forEach((p, i) => {
-    if (i > 0 && p - sorted[i - 1] > 1) out.push("gap");
-    out.push(p);
-  });
-  return out;
 }
 
 function ShopPage({ initialProducts }: ShopPageProps) {
@@ -76,6 +62,7 @@ function ShopPage({ initialProducts }: ShopPageProps) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const [filterOpen, setFilterOpen] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const categoriesParam = searchParams.get("categories") || "";
   const priceRange = searchParams.get("price") || "all";
@@ -133,7 +120,7 @@ function ShopPage({ initialProducts }: ShopPageProps) {
     return params;
   }, [selectedCategoryNames, priceRange, ratingParam, sort, page, CATEGORY_SLUG]);
 
-  const { data, isLoading: listFetching } = useSWR(
+  const { data, isLoading: listFetching, isValidating, error, mutate } = useSWR(
     swrKey,
     () => {
       const params = buildFetchParams();
@@ -147,7 +134,7 @@ function ShopPage({ initialProducts }: ShopPageProps) {
   );
   // SWR reports isLoading during its first revalidation even with server
   // data in hand; only treat "no data yet" as loading.
-  const isLoading = listFetching && !data;
+  const isLoading = (listFetching || !categorySlugReady) && !data;
 
   const updateParams = useCallback(
     (updates: Record<string, string | null>) => {
@@ -208,152 +195,84 @@ function ShopPage({ initialProducts }: ShopPageProps) {
       : []),
   ];
 
+  const title = selectedCategoryNames.length === 1
+    ? CATEGORY_NAME[selectedCategoryNames[0]] ?? "Products"
+    : sort === "newest" ? "New arrivals" : "All products";
+
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="min-h-screen bg-canvas"
-    >
-      <div className="container py-6 sm:py-8">
+    <div className="min-h-screen bg-canvas">
+      <div className="container py-5 sm:py-8">
         <Breadcrumbs items={[{ label: "Shop" }]} />
 
-        <header className="mb-5">
-          <h1 className="text-2xl font-bold font-serif text-fg sm:text-3xl">
-            {selectedCategoryNames.length === 1
-              ? CATEGORY_NAME[selectedCategoryNames[0]] ?? selectedCategoryNames[0]
-              : "All products"}
-          </h1>
-          <p className="mt-1.5 text-sm text-muted">
-            {isLoading ? (
-              "Loading products…"
-            ) : (
-              <>
-                <span className="tabular font-semibold text-fg">{total}</span>{" "}
-                {total === 1 ? "product" : "products"}
-                {totalPages > 1 && (
-                  <>
-                    {" · page "}
-                    <span className="tabular">{safePage}</span> of{" "}
-                    <span className="tabular">{totalPages}</span>
-                  </>
-                )}
-              </>
-            )}
-          </p>
-        </header>
-
-        <div className="mb-6 flex flex-col gap-3 rounded-lg border border-line bg-surface p-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <Button variant="outline" onClick={() => setFilterOpen(true)}>
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+          <div>
+            <h1 key={title} className="text-4xl font-semibold leading-tight text-fg sm:text-5xl"><Words now>{title}</Words></h1>
+            <p aria-live="polite" className="tabular mt-1.5 text-[15px] text-muted">
+              {isLoading ? "Loading products" : `${total} ${total === 1 ? "product" : "products"}`}
+            </p>
+          </div>
+          <div className="flex w-full items-center gap-2.5 sm:w-auto">
+            <Button variant="outline" onClick={() => setFilterOpen(true)} className="flex-1 sm:flex-none">
               <SlidersHorizontal className="h-4 w-4" />
               Filters
               {activeFilterCount > 0 && (
-                <span className="tabular ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-accent-fg">
-                  {activeFilterCount}
-                </span>
+                <span key={activeFilterCount} className="pop tabular ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[11px] font-bold text-accent-fg">{activeFilterCount}</span>
               )}
             </Button>
-            {filterChips.map((chip) => (
-              <button
-                key={chip.key}
-                type="button"
-                onClick={chip.remove}
-                aria-label={`Remove filter ${chip.label}`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-line-strong bg-surface-2 pl-3 pr-2 text-[13px] font-medium text-fg hover:border-brand transition-colors"
-              >
-                {chip.label}
-                <X className="h-3.5 w-3.5 text-muted" />
-              </button>
-            ))}
-            {filterChips.length > 1 && (
-              <button
-                type="button"
-                onClick={() => setFilters({ categories: [], priceRange: "all", rating: null })}
-                className="h-9 px-2 text-[13px] font-semibold text-link hover:text-link-hover"
-              >
-                Clear all
-              </button>
-            )}
-          </div>
-
-          <div className="w-full sm:w-56">
-            <Select
-              aria-label="Sort products"
-              value={sort}
-              onChange={(e) =>
-                updateParams({
-                  sort: e.target.value !== "popular" ? e.target.value : null,
-                  page: null,
-                })
-              }
-            >
-              {sortOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  Sort: {opt.label}
-                </option>
-              ))}
-            </Select>
+            <div className="min-w-0 flex-[1.4] sm:w-52 sm:flex-none">
+              <Select aria-label="Sort products" value={sort} onChange={(e) => updateParams({ sort: e.target.value !== "popular" ? e.target.value : null, page: null })}>
+                {sortOptions.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+              </Select>
+            </div>
           </div>
         </div>
 
-        <div>
-          <div className="min-w-0 flex-1">
-            {isLoading ? (
-              <ProductGrid products={[]} loading />
-            ) : (
-              <>
-                <ProductGrid products={products} />
-
-                {totalPages > 1 && (
-                  <nav
-                    aria-label="Pagination"
-                    className="mt-10 flex flex-wrap items-center justify-center gap-1.5"
-                  >
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      onClick={() => updateParams({ page: String(safePage - 1) })}
-                      disabled={safePage <= 1}
-                      aria-label="Previous page"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </Button>
-                    {pageWindow(safePage, totalPages).map((p, i) =>
-                      p === "gap" ? (
-                        <span key={`gap-${i}`} className="px-1 text-subtle">
-                          …
-                        </span>
-                      ) : (
-                        <button
-                          key={p}
-                          onClick={() => updateParams({ page: String(p) })}
-                          aria-current={safePage === p ? "page" : undefined}
-                          className={cn(
-                            "tabular h-10 w-10 rounded-md border text-sm font-semibold transition-colors",
-                            safePage === p
-                              ? "border-brand bg-brand text-brand-fg"
-                              : "border-line-strong bg-surface text-fg hover:bg-surface-2",
-                          )}
-                        >
-                          {p}
-                        </button>
-                      ),
-                    )}
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      onClick={() => updateParams({ page: String(safePage + 1) })}
-                      disabled={safePage >= totalPages}
-                      aria-label="Next page"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </nav>
-                )}
-              </>
+        {filterChips.length > 0 && (
+          <div className="mb-6 flex flex-wrap items-center gap-2">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {filterChips.map((chip) => (
+                <motion.button
+                  key={chip.key}
+                  layout
+                  type="button"
+                  onClick={chip.remove}
+                  aria-label={`Remove filter ${chip.label}`}
+                  initial={{ opacity: 0, scale: 0.7 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.7 }}
+                  transition={{ duration: 0.25 }}
+                  className="group inline-flex h-10 items-center gap-1.5 rounded-full bg-picked pl-4 pr-3 text-sm font-medium text-picked-fg"
+                >
+                  {chip.label}
+                  <X className="h-4 w-4 transition-transform duration-300 ease-soft group-hover:rotate-90" />
+                </motion.button>
+              ))}
+            </AnimatePresence>
+            {filterChips.length > 1 && (
+              <button type="button" onClick={() => setFilters({ categories: [], priceRange: "all", rating: null })} className="link-draw ml-1 pb-0.5 text-sm font-semibold text-link">Clear all</button>
             )}
           </div>
+        )}
+
+        <div ref={listRef} className="scroll-mt-36">
+          <h2 className="sr-only">Products</h2>
+          {isLoading ? (
+            <ProductGrid products={[]} loading />
+          ) : error && !data ? (
+            <EmptyState title="The products could not be loaded" description="Please check your connection and try again." actionLabel="Try again" onAction={() => void mutate()} />
+          ) : (
+            <div className={cn("transition-opacity duration-300", isValidating && swrKey !== DEFAULT_LIST_KEY && "opacity-60")}>
+              <ProductGrid products={products} />
+              <Pagination
+                page={safePage}
+                totalPages={totalPages}
+                onChange={(next) => {
+                  updateParams({ page: String(next) });
+                  listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+                }}
+              />
+            </div>
+          )}
         </div>
       </div>
 
@@ -361,7 +280,6 @@ function ShopPage({ initialProducts }: ShopPageProps) {
         open={filterOpen}
         onClose={() => setFilterOpen(false)}
         title="Filters"
-        description="Narrow down products by category, price and rating."
         footer={
           <div className="flex items-center gap-3">
             <Button
@@ -380,8 +298,8 @@ function ShopPage({ initialProducts }: ShopPageProps) {
           </div>
         }
       >
-        <ProductFilters filters={filters} onChange={setFilters} bare />
+        <ProductFilters filters={filters} onChange={setFilters} />
       </Modal>
-    </motion.div>
+    </div>
   );
 }

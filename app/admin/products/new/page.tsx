@@ -2,13 +2,11 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import { fetchCategories } from "@/src/lib/api";
 import type { Category } from "@/src/types/product";
 import { ProductForm, colorsForApi, type ProductFormValues } from "@/src/components/admin/ProductForm";
-import { Button } from "@/src/components/ui/Button";
+import { BackLink, PageTitle } from "@/src/components/admin/operations/shared";
+import { Skeleton } from "@/src/components/ui/Skeleton";
 import { useToast } from "@/src/providers/ToastProvider";
 import { adminFetcher } from "@/src/lib/admin-api";
 
@@ -54,7 +52,7 @@ export default function NewProductPage() {
         method: "POST",
         body: JSON.stringify(body),
       });
-      addToast("Product created successfully", "success");
+      addToast(`${values.name} is in the shop`, "success");
       router.push("/admin/products");
     } catch (err) {
       addToast(err instanceof Error ? err.message : "Failed to create product", "error");
@@ -65,39 +63,18 @@ export default function NewProductPage() {
 
   if (categoriesLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="animate-spin w-8 h-8 border-2 border-primary border-t-transparent rounded-full" />
+      <div role="status" aria-label="Loading">
+        <Skeleton className="mb-6 h-11 w-64" />
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]"><Skeleton className="h-[36rem] rounded-2xl" /><Skeleton className="h-96 rounded-2xl" /></div>
       </div>
     );
   }
 
   return (
     <div>
-      <div className="mb-8">
-        <div className="flex items-center gap-4 mb-2">
-          <Link href="/admin/products">
-            <Button variant="ghost" size="sm">
-              <ArrowLeft className="w-4 h-4" />
-              Back
-            </Button>
-          </Link>
-        </div>
-        <h1 className="font-serif text-2xl font-bold">New Product</h1>
-        <p className="text-sm text-muted mt-1">Add a new product to your store</p>
-      </div>
-
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="bg-surface rounded-2xl border border-line p-6"
-      >
-        <ProductForm
-          onSubmit={handleSubmit}
-          loading={loading}
-          categories={categories}
-          mode="create"
-        />
-      </motion.div>
+      <BackLink href="/admin/products">All products</BackLink>
+      <PageTitle title="New product" description="It goes live in the shop as soon as you add it." />
+      <ProductForm onSubmit={handleSubmit} loading={loading} categories={categories} mode="create" />
     </div>
   );
 }

@@ -60,7 +60,7 @@ test("guest checkout validates courier details and submits server-confirmed tota
   await expect(page.getByRole("alert").filter({ hasText: "Enter your name" })).toBeVisible();
   expect(orders).toHaveLength(0);
   await address(page);
-  await page.getByLabel("Message for us").fill("QA delivery note");
+  await page.getByLabel("Notes for this order").fill("QA delivery note");
   await place.click();
   await expect(page.getByRole("heading", { name: "Thank you — your order is placed" })).toBeVisible();
   expect(orders).toHaveLength(1);
@@ -116,9 +116,9 @@ test("the report dialog keeps keyboard focus inside and restores its trigger", a
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect.poll(() => dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
-  await page.getByLabel("Describe the bug").fill("Keyboard test only; do not submit");
-  await expect(page.getByLabel("Describe the bug")).toBeFocused();
-  const submit = page.getByRole("button", { name: "Submit Report", exact: true });
+  await page.getByLabel("Describe the problem").fill("Keyboard test only; do not submit");
+  await expect(page.getByLabel("Describe the problem")).toBeFocused();
+  const submit = page.getByRole("button", { name: "Send report", exact: true });
   await submit.focus();
   await page.keyboard.press("Tab");
   await expect(dialog.getByRole("button", { name: "Close", exact: true })).toBeFocused();

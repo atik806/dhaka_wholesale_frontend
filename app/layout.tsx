@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Fraunces, Work_Sans, IBM_Plex_Mono } from "next/font/google";
+import { Fraunces, Work_Sans, IBM_Plex_Mono, Noto_Serif_Bengali } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/src/providers/ToastProvider";
 import { ThemeProvider } from "@/src/providers/ThemeProvider";
@@ -25,6 +25,14 @@ const ibmPlexMono = IBM_Plex_Mono({
   variable: "--font-ibm-plex-mono",
   subsets: ["latin"],
   display: "swap",
+});
+
+// Headings and the motto in Bangla. Only pages that show Bangla text download it.
+const notoSerifBengali = Noto_Serif_Bengali({
+  variable: "--font-bangla",
+  subsets: ["bengali"],
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -83,7 +91,7 @@ export default function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${fraunces.variable} ${workSans.variable} ${ibmPlexMono.variable}`}
+      className={`${fraunces.variable} ${workSans.variable} ${ibmPlexMono.variable} ${notoSerifBengali.variable}`}
       suppressHydrationWarning
     >
       <head>

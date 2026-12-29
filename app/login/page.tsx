@@ -22,6 +22,7 @@ import {
 } from "@/src/components/auth/AuthLanding";
 import { Button } from "@/src/components/ui/Button";
 import { Input } from "@/src/components/ui/Input";
+import { PasswordInput } from "@/src/components/ui/PasswordInput";
 
 function safeRedirect(path: string | null): string {
   if (!path || !path.startsWith("/") || path.startsWith("//")) return "/";
@@ -173,9 +174,8 @@ function LoginForm() {
               required
               autoComplete="email"
             />
-            <Input
+            <PasswordInput
               label="Password"
-              type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Min 8 characters"
@@ -183,9 +183,8 @@ function LoginForm() {
               minLength={8}
               autoComplete="new-password"
             />
-            <Input
+            <PasswordInput
               label="Confirm password"
-              type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Repeat password"
@@ -209,9 +208,8 @@ function LoginForm() {
               autoComplete="email"
             />
             <div>
-              <Input
+              <PasswordInput
                 label="Password"
-                type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
@@ -219,7 +217,7 @@ function LoginForm() {
                 autoComplete="current-password"
               />
               <div className="flex justify-end mt-2">
-                <Link href="/forgot-password" className={`text-[13px] ${authLinkClass}`}>
+                <Link href="/forgot-password" className={`text-sm ${authLinkClass}`}>
                   Forgot password?
                 </Link>
               </div>

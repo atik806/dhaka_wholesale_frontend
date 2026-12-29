@@ -15,7 +15,7 @@ async function setup(kind, { config = { combos: [], coupons: [] }, failure = fal
   const calls = [];
   const messages = [];
   let reloads = 0;
-  const icons = Object.fromEntries(['Edit', 'Loader2', 'PackagePlus', 'Plus', 'TicketPercent', 'Trash2', 'X'].map((name) => [name, 'span']));
+  const icons = Object.fromEntries(['Copy', 'Plus', 'Trash2', 'X'].map((name) => [name, 'span']));
   const { PromotionsManager } = await loadComponentWithMocks(new URL('../src/components/admin/PromotionsManager.tsx', import.meta.url), {
     'react/jsx-runtime': require('react/jsx-runtime'),
     react: {
@@ -24,12 +24,15 @@ async function setup(kind, { config = { combos: [], coupons: [] }, failure = fal
     },
     'lucide-react': icons,
     '@/src/components/ui/Button': { Button: 'button' },
+    '@/src/components/ui/Image': 'img',
+    './StatusBadge': { StatusBadge: 'span' },
+    './operations/shared': { ...Object.fromEntries(['CheckTile', 'Nothing', 'Panel', 'Row', 'Rows'].map((name) => [name, 'div'])), dateTime: (iso) => iso, inputClass: '', sideDialog: '' },
     './OfferProductPicker': { OfferProductPicker: 'product-picker' },
     './ConfirmDialog': { useConfirm: () => ({ confirm: async () => true, dialog: null }) },
     '@/src/lib/admin-api': { adminFetcher: async (url, options) => { calls.push({ url, options }); if (failure) throw new Error('Save rejected'); return { data: {} }; } },
     '@/src/lib/api': { fetchProducts: async () => ({ products: [] }) },
     '@/src/lib/offers': offers,
-    '@/src/lib/utils': { formatPrice: (value) => `৳${value}` },
+    '@/src/lib/utils': { formatPrice: (value) => `৳${value}`, safeImage: () => '/placeholder.svg' },
     '@/src/providers/ToastProvider': { useToast: () => ({ addToast: (message, type) => messages.push({ message, type }) }) },
   }, { crypto: { randomUUID: () => a }, Error });
   const render = () => { index = 0; return PromotionsManager({ kind, config, onUpdate: async () => { reloads++; } }); };

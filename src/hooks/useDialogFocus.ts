@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 
+/** Open dialogs, oldest first: only the last one answers the keyboard. */
+const openDialogs: HTMLElement[] = [];
+
 /** Keep keyboard focus in an open dialog and return it when dismissed. */
 export function useDialogFocus(
   open: boolean,
@@ -20,9 +23,11 @@ export function useDialogFocus(
       'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
     )).filter((element) => !element.matches(':disabled, [aria-disabled="true"]') && element.getClientRects().length > 0);
     document.body.style.overflow = "hidden";
+    openDialogs.push(dialog);
     (focusable()[0] ?? dialog).focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
+      if (openDialogs.at(-1) !== dialog) return;
       if (event.key === "Escape") {
         event.preventDefault();
         closeRef.current();
@@ -41,6 +46,7 @@ export function useDialogFocus(
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
+      openDialogs.splice(openDialogs.indexOf(dialog), 1);
       document.body.style.overflow = previousOverflow;
       if (previousFocus?.isConnected) previousFocus.focus();
     };

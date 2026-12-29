@@ -1,31 +1,35 @@
 "use client";
 
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
-import { motion } from "framer-motion";
-import { Lock, Loader2, Truck, ShieldCheck, AlertTriangle } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import Link from "next/link";
 import Image from "@/src/components/ui/Image";
-import { useCartStore } from "@/src/store/useCartStore";
+import { useCartHydrated, useCartStore } from "@/src/store/useCartStore";
 import { useIsLoggedIn, useAuthHydrated, useAuthStore } from "@/src/store/useAuthStore";
 import { Button } from "@/src/components/ui/Button";
-import { Card, CardHeader } from "@/src/components/ui/Card";
+import { Textarea } from "@/src/components/ui/Field";
+import { Skeleton } from "@/src/components/ui/Skeleton";
+import { lineKey } from "@/src/components/cart/CartLine";
+import { OrderTotals } from "@/src/components/cart/OrderTotals";
+import { RollingNumber } from "@/src/components/motion/RollingNumber";
 import { Breadcrumbs } from "@/src/components/ui/Breadcrumbs";
 import { EmptyState } from "@/src/components/ui/EmptyState";
-import { CheckoutStepper } from "@/src/components/checkout/CheckoutStepper";
-import { ShippingForm } from "@/src/components/checkout/ShippingForm";
+import { AskOnWhatsApp } from "@/src/components/layout/ChatButtons";
+import { ParcelRoute } from "@/src/components/checkout/ParcelRoute";
+import { ShippingForm, SHIPPING_FIELD_COUNT, SHIPPING_FIELD_ID } from "@/src/components/checkout/ShippingForm";
 import type { ShippingFormValues } from "@/src/components/checkout/ShippingForm";
 import { PaymentForm } from "@/src/components/checkout/PaymentForm";
-import { ReviewOrder } from "@/src/components/checkout/ReviewOrder";
 import { CouponEntry } from "@/src/components/checkout/CouponEntry";
 import { OrderComplete } from "@/src/components/checkout/OrderComplete";
-import { API_BASE, DELIVERY_ZONE_LABELS, QUOTE_REFRESH_MS, type DeliveryZone } from "@/src/lib/constants";
+import { API_BASE, QUOTE_REFRESH_MS, type DeliveryZone } from "@/src/lib/constants";
 import {
   authFetch,
   computeLocalCheckoutQuote,
   fetchCheckoutQuote,
   type CheckoutQuote,
 } from "@/src/lib/auth-api";
-import { formatPrice, variantImage } from "@/src/lib/utils";
+import { nudge } from "@/src/lib/motion";
+import { cn, formatPrice, variantImage } from "@/src/lib/utils";
 import { createCheckoutKeyStore } from "@/src/lib/order-pricing";
 import { validateShipping } from "@/src/lib/checkout-validation";
 import { trackInitiateCheckout, trackPurchase, type TrackedItem } from "@/src/lib/analytics";
@@ -34,6 +38,25 @@ import { trackInitiateCheckout, trackPurchase, type TrackedItem } from "@/src/li
 const ORDER_NOTE_MAX = 500;
 
 export default function CheckoutPage() {
+  const authHydrated = useAuthHydrated();
+  const cartHydrated = useCartHydrated();
+  if (!authHydrated || !cartHydrated) {
+    return (
+      <div className="container min-h-[70vh] py-8" aria-label="Loading checkout">
+        <Skeleton className="mb-8 h-11 w-52" />
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-12">
+          <Skeleton className="h-96 rounded-2xl" />
+          <Skeleton className="h-96 rounded-2xl" />
+        </div>
+      </div>
+    );
+  }
+
+  // Mounted once the saved user and cart are known, so the form starts filled in.
+  return <Checkout />;
+}
+
+function Checkout() {
   const authHydrated = useAuthHydrated();
   const isLoggedIn = useIsLoggedIn();
   const user = useAuthStore((s) => s.user);
@@ -181,10 +204,7 @@ export default function CheckoutPage() {
     orderSummary.fromServer && orderSummary.can_checkout === false;
   const quoteRejected = !!quoteError;
 
-  const shippingComplete = useMemo(
-    () => Object.keys(validateShipping(shipping)).length === 0,
-    [shipping],
-  );
+  const fieldsLeft = Object.keys(validateShipping(shipping)).length;
 
   const handlePlaceOrder = useCallback(async () => {
     if (quoteLoading || couponBusy || !orderSummary.fromServer || quoteRejected) {
@@ -193,7 +213,14 @@ export default function CheckoutPage() {
     }
     const errs = validateShipping(shipping);
     setErrors(errs);
-    if (Object.keys(errs).length > 0) return;
+    const firstProblem = Object.keys(errs)[0];
+    if (firstProblem) {
+      // On phones the form is scrolled away by the time this is tapped.
+      const field = document.getElementById(SHIPPING_FIELD_ID(firstProblem));
+      nudge(field?.parentElement ?? null);
+      field?.focus({ preventScroll: true });
+      return;
+    }
 
     if (outOfStockInCart.length > 0) {
       setPlaceError(
@@ -284,325 +311,131 @@ export default function CheckoutPage() {
     note,
   ]);
 
-  if (!authHydrated) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh] bg-canvas">
-        <Loader2 className="w-8 h-8 animate-spin text-accent" aria-label="Loading checkout" />
-      </div>
-    );
-  }
-
-  if (items.length === 0 && !completed) {
-    return (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="bg-canvas min-h-[70vh]"
-      >
-        <div className="container py-6 sm:py-8">
-          <Breadcrumbs items={[{ label: "Checkout" }]} />
-          <Card>
-            <EmptyState
-              title="Your cart is empty"
-              description="Add a few items to your cart before proceeding to checkout."
-              actionLabel="Browse catalog"
-              actionHref="/shop"
-            />
-          </Card>
-        </div>
-      </motion.div>
-    );
-  }
-
   if (completed) {
     return <OrderComplete orderId={orderId} guest={isGuest} />;
   }
 
+  if (items.length === 0) {
+    return (
+      <div className="min-h-[70vh] bg-canvas">
+        <div className="container py-5 sm:py-8">
+          <Breadcrumbs items={[{ label: "Checkout" }]} />
+          <EmptyState drawing="bag" page title="Your cart is empty" description="Add products to your cart before checking out." actionLabel="Browse products" actionHref="/shop" />
+        </div>
+      </div>
+    );
+  }
+
   const blocked = outOfStockInCart.length > 0 || quoteBlocksCheckout || quoteRejected || quoteLoading || couponBusy || !orderSummary.fromServer;
+  const unavailable = quoteBlocksCheckout
+    ? orderSummary.unavailable_items.map((u) => u.name)
+    : outOfStockInCart.map((i) => i.product.name);
+  // The server's price wins over the one saved when the item was added.
+  const unitPrice = (product: { id: string; price: number }) =>
+    orderSummary.items.find((line) => line.product_id === product.id)?.price ?? product.price;
+  const placeButton = (className: string) => (
+    <Button className={`sheen ${className}`} size="lg" loading={placing} onClick={handlePlaceOrder} disabled={placing || blocked}>
+      {placing ? "Placing your order" : "Place order"}
+    </Button>
+  );
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="bg-canvas min-h-screen overflow-x-hidden"
-    >
-      <div className="container py-6 sm:py-8 pb-32 lg:pb-8">
-        <Breadcrumbs items={[{ label: "Checkout" }]} />
+    <div className="min-h-screen bg-canvas">
+      <div className="container py-5 pb-32 sm:py-8 lg:pb-16">
+        <Breadcrumbs items={[{ label: "Cart", href: "/cart" }, { label: "Checkout" }]} />
 
-        <div className="flex flex-wrap items-end justify-between gap-3 mb-6 sm:mb-8">
-          <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold font-serif tracking-tight">
-              Checkout
-            </h1>
-            <p className="text-sm text-muted mt-1.5 flex items-center gap-1.5">
-              <Lock className="w-3.5 h-3.5 text-subtle" />
-              Secure checkout · cash on delivery nationwide
-            </p>
+        <div className="mb-7 grid items-end gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_25rem]">
+          <div>
+            <h1 className="text-4xl font-semibold leading-tight text-fg sm:text-5xl">Checkout</h1>
             {isGuest && (
-              <p className="text-[13px] text-muted mt-1">
-                No account needed.{" "}
-                <Link
-                  href="/login?redirect=/checkout"
-                  className="font-semibold text-link hover:text-link-hover underline underline-offset-4"
-                >
-                  Sign in
-                </Link>{" "}
-                to see your orders later.
+              <p className="mt-1.5 text-[15px] text-muted">
+                No account needed. <Link href="/login?redirect=/checkout" className="font-semibold text-link underline underline-offset-4">Sign in</Link> if you want to follow your orders later.
               </p>
             )}
           </div>
-          <Link
-            href="/cart"
-            className="text-[13px] font-semibold text-link hover:text-link-hover underline underline-offset-4 shrink-0 flex items-center gap-1"
-          >
-            Edit cart
-          </Link>
+          <ParcelRoute progress={(SHIPPING_FIELD_COUNT - Math.min(fieldsLeft, SHIPPING_FIELD_COUNT)) / SHIPPING_FIELD_COUNT} label="Checkout progress" className="text-fg" />
         </div>
 
-        <Card className="p-3 sm:p-4 mb-6 shadow-sm">
-          <CheckoutStepper step={shippingComplete ? 2 : 0} />
-        </Card>
-
-        {(outOfStockInCart.length > 0 || quoteBlocksCheckout || quoteRejected) && (
-          <div
-            role="alert"
-            className="mb-6 flex items-start gap-3 rounded-lg border border-danger/30 bg-danger-soft p-4"
-          >
-            <AlertTriangle className="w-5 h-5 text-danger shrink-0 mt-0.5" />
-            <p className="text-[13px] text-fg break-words">
-              {quoteRejected
-                ? `${quoteError}. `
-                : quoteBlocksCheckout
-                  ? `Unavailable: ${
-                      orderSummary.unavailable_items.map((u) => u.name).join(", ") ||
-                      "some items"
-                    }. Update `
-                  : "Some items in your cart are out of stock. Please update "}
-              {!quoteRejected && (
-                <Link href="/cart" className="font-semibold text-danger underline underline-offset-2">
-                  your cart
-                </Link>
-              )}
-              {quoteRejected ? "Please update your cart and try again." : " before placing the order."}
+        {(unavailable.length > 0 || quoteBlocksCheckout || quoteRejected) && (
+          <div role="alert" className="enter mb-6 flex items-start gap-3 rounded-xl bg-danger-soft p-4 text-[15px] text-fg">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-danger" aria-hidden="true" />
+            <p className="min-w-0 break-words">
+              {quoteRejected ? quoteError : <>Out of stock: {unavailable.join(", ") || "some items"}.</>}{" "}
+              <Link href="/cart" className="font-semibold text-danger underline underline-offset-2">Change your cart</Link>
             </p>
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6 items-start">
-          <div className="lg:col-span-2 space-y-4 min-w-0">
-            <Card>
-              <CardHeader
-                title="Shipping details"
-                description="Where should we deliver this order?"
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-12">
+          <div className="min-w-0 space-y-9 rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--line)] sm:p-8">
+            <section aria-labelledby="where">
+              <h2 id="where" className="mb-5 text-2xl font-semibold text-fg">Delivery details</h2>
+              <ShippingForm values={shipping} onChange={setShipping} errors={errors} deliveryZone={deliveryZone} onDeliveryZoneChange={setDeliveryZone} />
+            </section>
+            <section aria-labelledby="extra">
+              <h2 id="extra" className="mb-4 text-2xl font-semibold text-fg">Order notes</h2>
+              <Textarea
+                label="Notes for this order (optional)"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={ORDER_NOTE_MAX}
+                rows={3}
+                placeholder="e.g. Please call before delivery. Near the mosque gate."
+                hint={note ? `${note.length}/${ORDER_NOTE_MAX}` : undefined}
+                className="text-base! sm:text-[15px]!"
               />
-              <div className="p-5 sm:p-6">
-                <ShippingForm
-                  values={shipping}
-                  onChange={setShipping}
-                  errors={errors}
-                  deliveryZone={deliveryZone}
-                  onDeliveryZoneChange={setDeliveryZone}
-                />
-              </div>
-            </Card>
-
-            <Card>
-              <CardHeader
-                title="Payment method"
-                description="Cash on delivery is the only method for this store"
-              />
-              <div className="p-5 sm:p-6">
-                <PaymentForm />
-              </div>
-            </Card>
-
-            <Card>
-              <CardHeader
-                title="Message for us"
-                description="Optional: a delivery time, landmark, gift note or anything else"
-              />
-              <div className="p-5 sm:p-6">
-                <label htmlFor="order-note" className="sr-only">
-                  Message for us (optional)
-                </label>
-                <textarea
-                  id="order-note"
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  maxLength={ORDER_NOTE_MAX}
-                  rows={3}
-                  placeholder="e.g. Please call before delivery. Near the mosque gate."
-                  aria-describedby="order-note-count"
-                  className="w-full resize-y rounded-lg border border-line bg-surface px-3.5 py-3 text-[15px] text-fg outline-none transition-colors placeholder:text-subtle focus:border-accent focus:ring-2 focus:ring-accent/30"
-                />
-                <p id="order-note-count" className="mt-1.5 text-right text-xs tabular text-subtle">
-                  {note.length}/{ORDER_NOTE_MAX}
-                </p>
-              </div>
-            </Card>
-
-            <Card>
-              <CardHeader
-                title="Review your order"
-                description="Check everything before you confirm"
-              />
-              <div className="p-5 sm:p-6">
-                <ReviewOrder
-                  shipping={shipping}
-                  note={note.trim()}
-                  deliveryZone={deliveryZone}
-                  subtotal={orderSummary.original_subtotal}
-                  discountTotal={orderSummary.discount_total}
-                  shippingCost={orderSummary.shipping_cost}
-                  tax={orderSummary.tax}
-                  total={orderSummary.total}
-                />
-              </div>
-            </Card>
+            </section>
+            <section aria-labelledby="pay">
+              <h2 id="pay" className="mb-4 text-2xl font-semibold text-fg">Payment method</h2>
+              <PaymentForm />
+            </section>
           </div>
 
-          <div className="lg:col-span-1 min-w-0">
-            <div className="lg:sticky lg:top-24 space-y-4">
-              <Card>
-                <div className="flex items-center gap-2 px-5 py-4 border-b border-line">
-                  <h2 className="text-base font-bold">Order summary</h2>
-                  {quoteLoading && (
-                    <Loader2
-                      className="w-3.5 h-3.5 animate-spin text-accent"
-                      aria-label="Updating totals"
-                    />
-                  )}
-                </div>
-
-                <ul className="max-h-64 overflow-y-auto divide-y divide-line">
-                  {items.map((item) => (
-                    <li
-                      key={`${item.product.id}-${item.selectedSize}-${item.selectedColor}`}
-                      className="flex items-center gap-3 px-5 py-3 min-w-0"
-                    >
-                      <div className="relative w-10 h-10 rounded-md overflow-hidden bg-surface-2 border border-line shrink-0">
-                        <Image
-                          src={variantImage(item.product, item.selectedColor)}
-                          alt={item.product.name}
-                          fill
-                          className="object-cover"
-                          sizes="40px"
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[13px] font-semibold text-fg truncate">
-                          {item.product.name}
-                        </p>
-                        <p className="tabular text-[12px] text-muted">
-                          Qty {item.quantity}
-                        </p>
-                      </div>
-                      <span className="tabular text-[13px] font-semibold text-price shrink-0">
-                        {formatPrice(item.product.price * item.quantity)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-
-                <div className="p-5 border-t border-line">
-                  <CouponEntry code={couponCode} disabled={placing || couponBusy} onApply={applyCoupon} onRemove={() => setCouponCode("")} />
-                  <dl className="space-y-2.5 text-sm">
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-muted">Subtotal</dt>
-                      <dd className="tabular font-semibold text-fg shrink-0">
-                        {formatPrice(orderSummary.original_subtotal)}
-                      </dd>
-                    </div>
-                    {orderSummary.combo_discount > 0 && <div className="flex justify-between gap-3 text-success"><dt>Combo savings</dt><dd className="font-semibold">−{formatPrice(orderSummary.combo_discount)}</dd></div>}
-                    {orderSummary.coupon_discount > 0 && <div className="flex justify-between gap-3 text-success"><dt>Coupon {orderSummary.coupon_code}</dt><dd className="font-semibold">−{formatPrice(orderSummary.coupon_discount)}</dd></div>}
-                    {orderSummary.applied_combos.map((combo) => <div key={combo.id} className="text-xs text-muted">{combo.title} × {combo.quantity}</div>)}
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-muted flex items-center gap-1.5 min-w-0">
-                        <Truck className="w-4 h-4 text-subtle shrink-0" />
-                        <span className="truncate">
-                          Shipping · {DELIVERY_ZONE_LABELS[deliveryZone]}
-                        </span>
-                      </dt>
-                      <dd className="tabular font-semibold text-fg shrink-0">
-                        {formatPrice(orderSummary.shipping_cost)}
-                      </dd>
-                    </div>
-                    {orderSummary.tax > 0 && (
-                      <div className="flex justify-between gap-3">
-                        <dt className="text-muted">Tax</dt>
-                        <dd className="tabular font-semibold text-fg shrink-0">
-                          {formatPrice(orderSummary.tax)}
-                        </dd>
-                      </div>
-                    )}
-                    <div className="flex items-baseline justify-between gap-3 pt-3 border-t border-line">
-                      <dt className="text-[15px] font-bold text-fg">Total due</dt>
-                      <dd className="tabular text-2xl font-bold text-price shrink-0">
-                        {formatPrice(orderSummary.total)}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  {placeError && (
-                    <p
-                      role="alert"
-                      className="mt-4 text-[13px] font-medium text-danger bg-danger-soft border border-danger/25 rounded-md px-3 py-2.5 break-words"
-                    >
-                      {placeError}
-                    </p>
-                  )}
-
-                  <Button
-                    className="hidden lg:inline-flex mt-4"
-                    size="lg"
-                    fullWidth
-                    loading={placing}
-                    onClick={handlePlaceOrder}
-                    disabled={placing || blocked}
-                  >
-                    {placing ? "Placing order..." : "Place order"}
-                  </Button>
-
-                  <p className="hidden lg:flex items-center justify-center gap-1.5 text-[12px] text-muted mt-3">
-                    <ShieldCheck className="w-3.5 h-3.5 text-success" />
-                    No payment now — pay cash on delivery
-                  </p>
-                </div>
-              </Card>
+          <section aria-label="Order summary" className="rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--line)] sm:p-6 lg:sticky lg:top-32">
+            <div className="mb-2 flex items-baseline justify-between gap-3">
+              <h2 className="text-2xl font-semibold text-fg">Your order</h2>
+              <Link href="/cart" className="link-draw pb-0.5 text-sm font-semibold text-link">Edit</Link>
             </div>
-          </div>
+            <ul className="-mr-2 max-h-72 divide-y divide-line overflow-y-auto pr-2">
+              {items.map((item) => (
+                <li key={lineKey(item)} className="flex items-center gap-3.5 py-3">
+                  <span className="relative h-16 w-[3.2rem] shrink-0 overflow-hidden rounded-lg bg-surface-2">
+                    <Image src={variantImage(item.product, item.selectedColor)} alt="" fill className="object-cover" sizes="52px" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 text-sm font-medium leading-snug text-fg">{item.product.name}</span>
+                    <span className="tabular mt-0.5 block text-[13px] text-muted">{[item.selectedSize, item.selectedColor, `${item.quantity} × ${formatPrice(unitPrice(item.product))}`].filter(Boolean).join(", ")}</span>
+                  </span>
+                  <span className="tabular shrink-0 text-sm font-semibold text-price">{formatPrice(unitPrice(item.product) * item.quantity)}</span>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-3 border-t border-line pt-5">
+              <CouponEntry code={couponCode} disabled={placing || couponBusy} onApply={applyCoupon} onRemove={() => setCouponCode("")} />
+              <div className={cn("transition-opacity duration-200", quoteLoading && "opacity-60")} aria-busy={quoteLoading}>
+                <OrderTotals quote={orderSummary} zone={deliveryZone} totalLabel="Pay on delivery" />
+              </div>
+              {placeError && <p role="alert" className="enter mt-4 break-words rounded-lg bg-danger-soft px-3.5 py-3 text-sm font-medium text-danger max-lg:hidden">{placeError}</p>}
+              <div className="mt-6 max-lg:hidden">{placeButton("h-14 w-full")}</div>
+              <AskOnWhatsApp className="mx-auto mt-5">Need help? Message us</AskOnWhatsApp>
+            </div>
+          </section>
         </div>
       </div>
 
-      {/* Mobile / tablet sticky action bar — sits above the bottom tab bar */}
-      <div className="lg:hidden fixed left-0 right-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] md:bottom-0 z-30 border-t border-line bg-surface shadow-lg md:safe-area-bottom">
-        <div className="container py-3">
-          {placeError && (
-            <p role="alert" className="text-[12px] font-medium text-danger mb-2 break-words">
-              {placeError}
-            </p>
-          )}
-          <div className="flex items-center gap-3">
-            <div className="min-w-0">
-              <p className="label-caps text-subtle">Total due</p>
-              <p className="tabular text-lg font-bold text-price leading-tight">
-                {formatPrice(orderSummary.total)}
-              </p>
+      {/* Phones and tablets: total and the order button stay in reach. */}
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-surface shadow-[0_-8px_24px_hsl(var(--shadow-color)/0.12)] md:bottom-0 lg:hidden">
+        <div className="container py-2.5">
+          {placeError && <p role="alert" className="mb-2 break-words text-sm font-medium text-danger">{placeError}</p>}
+          <div className="flex items-center gap-4">
+            <div className="shrink-0">
+              <p className="text-xs text-muted">Pay on delivery</p>
+              <RollingNumber value={formatPrice(orderSummary.total)} className="text-xl font-bold leading-tight text-price" />
             </div>
-            <Button
-              className="flex-1 min-w-0"
-              size="lg"
-              loading={placing}
-              onClick={handlePlaceOrder}
-              disabled={placing || blocked}
-            >
-              {placing ? "Placing..." : "Place order"}
-            </Button>
+            {placeButton("min-w-0 flex-1")}
           </div>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

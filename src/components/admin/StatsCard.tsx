@@ -1,33 +1,35 @@
-"use client";
+import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { CountUp } from "@/src/components/motion/RollingNumber";
+import { cn } from "@/src/lib/utils";
 
-import { motion } from "framer-motion";
-import type { LucideIcon } from "lucide-react";
-
-interface StatsCardProps {
-  title: string;
-  value: string | number;
-  icon: LucideIcon;
-  color?: string;
-  index?: number;
+export interface Stat {
+  label: string;
+  value: string | number | null;
+  /** Where the number leads. */
+  href?: string;
+  /** Colour for numbers that need somebody. */
+  tone?: "waiting" | "bad";
 }
 
-export function StatsCard({ title, value, icon: Icon, color = "text-link", index = 0 }: StatsCardProps) {
+/** Figures side by side in one panel, hairlines between them. */
+export function Stats({ items, className }: { items: Stat[]; className?: string }) {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.1 }}
-      className="bg-surface rounded-2xl border border-line p-6"
-    >
-      <div className="flex items-center justify-between">
-        <div>
-          <p className="text-sm text-muted">{title}</p>
-          <p className="text-2xl font-bold mt-1">{typeof value === "number" ? value.toLocaleString() : value}</p>
-        </div>
-        <div className={`w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center ${color}`}>
-          <Icon className="w-6 h-6" />
-        </div>
-      </div>
-    </motion.div>
+    <dl className={cn("grid overflow-hidden rounded-2xl bg-line shadow-[0_0_0_1px_var(--line)] gap-px", items.length === 4 ? "grid-cols-2 xl:grid-cols-4" : "grid-cols-3", className)}>
+      {items.map(({ label, value, href, tone }) => {
+        const active = tone && Number(value) > 0;
+        return (
+          <div key={label} className={cn("group relative flex flex-col-reverse justify-end bg-surface px-3 py-3.5 sm:px-6 sm:py-5", href && "transition-colors duration-200 hover:bg-surface-2")}>
+            <dt className="text-[13px] leading-snug text-muted sm:text-sm">
+              {href ? <Link href={href} className="after:absolute after:inset-0">{label}</Link> : label}
+              {href && <ArrowUpRight aria-hidden="true" className="absolute right-4 top-4 h-4 w-4 text-muted transition-transform duration-300 ease-soft group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-fg max-sm:hidden" />}
+            </dt>
+            <dd className={cn("text-2xl font-bold leading-tight tracking-tight sm:text-3xl", active ? (tone === "bad" ? "text-danger" : "text-accent-text") : "text-fg")}>
+              {value === null ? <span aria-label="Loading">–</span> : <CountUp value={typeof value === "number" ? value.toLocaleString("en-US") : value} />}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
   );
 }

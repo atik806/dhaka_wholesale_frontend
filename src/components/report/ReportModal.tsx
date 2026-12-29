@@ -1,15 +1,9 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
-import {
-  X,
-  Image as ImageIcon,
-  AlertTriangle,
-  ArrowUp,
-  Minus,
-  ChevronDown,
-  Check,
-} from "lucide-react";
+import { ImagePlus, X } from "lucide-react";
+import { DrawnCheck } from "@/src/components/motion/DrawnCheck";
+import { shrinkImage } from "@/src/lib/shrink-image";
 import { submitReport, uploadReportScreenshot } from "@/src/lib/api";
 import { Modal } from "@/src/components/ui/Modal";
 import { Button } from "@/src/components/ui/Button";
@@ -22,10 +16,10 @@ interface ReportModalProps {
 }
 
 const priorities = [
-  { value: "low", label: "Low", icon: Minus, color: "text-subtle" },
-  { value: "medium", label: "Medium", icon: ChevronDown, color: "text-info" },
-  { value: "high", label: "High", icon: ArrowUp, color: "text-accent" },
-  { value: "critical", label: "Critical", icon: AlertTriangle, color: "text-danger" },
+  { value: "low", label: "Low" },
+  { value: "medium", label: "Medium" },
+  { value: "high", label: "High" },
+  { value: "critical", label: "Critical" },
 ] as const;
 
 export function ReportModal({ open, onClose }: ReportModalProps) {
@@ -46,12 +40,8 @@ export function ReportModal({ open, onClose }: ReportModalProps) {
   }, [preview]);
 
   const handleFile = useCallback((f: File) => {
-    if (f.size > 2 * 1024 * 1024) {
-      setError("Screenshot must be under 2MB");
-      return;
-    }
     if (!f.type.startsWith("image/")) {
-      setError("Only image files are allowed");
+      setError("Please choose an image file");
       return;
     }
     setFile(f);
@@ -71,7 +61,7 @@ export function ReportModal({ open, onClose }: ReportModalProps) {
 
   const handleSubmit = async () => {
     if (!message.trim()) {
-      setError("Please describe the bug");
+      setError("Tell us what went wrong");
       return;
     }
     setLoading(true);
@@ -79,7 +69,7 @@ export function ReportModal({ open, onClose }: ReportModalProps) {
     try {
       let screenshotUrl: string | null = null;
       if (file) {
-        screenshotUrl = await uploadReportScreenshot(file);
+        screenshotUrl = await uploadReportScreenshot(await shrinkImage(file));
       }
       await submitReport({
         message: message.trim(),
@@ -90,7 +80,7 @@ export function ReportModal({ open, onClose }: ReportModalProps) {
       setSuccess(true);
       setTimeout(() => onClose(), 2000);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to submit report");
+      setError(err instanceof Error ? err.message : "Your report was not sent. Try again.");
     } finally {
       setLoading(false);
     }
@@ -101,9 +91,9 @@ export function ReportModal({ open, onClose }: ReportModalProps) {
       open={open}
       onClose={onClose}
       size="sm"
-      title="Report a Bug"
+      title="Report a problem"
       description={
-        success ? undefined : "Tell us what went wrong so we can fix it quickly."
+        success ? undefined : "Tell us what went wrong and we will look into it."
       }
       footer={
         success ? undefined : (
@@ -118,39 +108,35 @@ export function ReportModal({ open, onClose }: ReportModalProps) {
               disabled={loading || !message.trim()}
               loading={loading}
             >
-              {loading ? "Submitting..." : "Submit Report"}
+              {loading ? "Sending" : "Send report"}
             </Button>
           </div>
         )
       }
     >
       {success ? (
-        <div className="text-center py-8">
-          <div className="w-12 h-12 rounded-full bg-success-soft flex items-center justify-center mx-auto mb-3">
-            <Check className="w-6 h-6 text-success" strokeWidth={2.5} />
-          </div>
-          <p className="text-base font-bold text-fg">Thank you for your report!</p>
-          <p className="text-[13px] text-muted mt-1">We&apos;ll look into it.</p>
+        <div role="status" className="flex flex-col items-center py-8 text-center">
+          <span className="pop flex h-16 w-16 items-center justify-center rounded-full bg-success-soft text-success"><DrawnCheck className="h-8 w-8" /></span>
+          <p className="enter mt-4 font-serif text-2xl font-semibold text-fg">Thank you</p>
+          <p className="enter mt-1 text-[15px] text-muted">We review every report.</p>
         </div>
       ) : (
         <div className="space-y-5">
           <div>
             <Textarea
-              label="Describe the bug"
+              label="Describe the problem"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="What happened? What did you expect?"
               rows={4}
               maxLength={2000}
             />
-            <p className="text-[12px] text-subtle mt-1.5 text-right tabular">
-              {message.length}/2000
-            </p>
+            {message.length > 1500 && <p className="tabular mt-1.5 text-right text-[13px] text-muted">{message.length} of 2000</p>}
           </div>
 
           <fieldset>
-            <legend className={fieldLabel}>Priority</legend>
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <legend className={fieldLabel}>How serious is it?</legend>
+            <div className="flex flex-wrap gap-2">
               {priorities.map((p) => {
                 const selected = priority === p.value;
                 return (
@@ -159,13 +145,8 @@ export function ReportModal({ open, onClose }: ReportModalProps) {
                     type="button"
                     aria-pressed={selected}
                     onClick={() => setPriority(p.value)}
-                    className={`flex items-center justify-center gap-1.5 h-9 px-2 rounded-md text-[13px] border transition-colors ${
-                      selected
-                        ? "border-accent bg-accent-soft text-fg font-semibold"
-                        : "border-line-strong bg-surface text-muted font-medium hover:bg-surface-2 hover:text-fg"
-                    }`}
+                    className={`h-10 rounded-full px-4 text-sm font-semibold transition duration-200 active:scale-95 ${selected ? "bg-picked text-picked-fg" : "bg-surface-3 text-muted hover:text-fg"}`}
                   >
-                    <p.icon className={`w-3.5 h-3.5 shrink-0 ${p.color}`} />
                     {p.label}
                   </button>
                 );
@@ -178,7 +159,7 @@ export function ReportModal({ open, onClose }: ReportModalProps) {
               Screenshot (optional)
             </label>
             {preview ? (
-              <div className="relative rounded-lg overflow-hidden border border-line">
+              <div className="pop relative overflow-hidden rounded-xl bg-surface-3">
                 <img
                   src={preview}
                   alt="Screenshot preview"
@@ -192,7 +173,7 @@ export function ReportModal({ open, onClose }: ReportModalProps) {
                     setFile(null);
                     setPreview(null);
                   }}
-                  className="absolute top-2 right-2 w-8 h-8 rounded-md bg-black/60 text-white flex items-center justify-center hover:bg-black/80 transition-colors"
+                  className="absolute right-2 top-2 flex h-9 w-9 items-center justify-center rounded-full bg-surface text-fg shadow-md transition-colors hover:bg-danger hover:text-danger-fg"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -207,20 +188,14 @@ export function ReportModal({ open, onClose }: ReportModalProps) {
                 onDragLeave={() => setDragOver(false)}
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
-                className={`w-full border border-dashed rounded-lg p-6 text-center transition-colors ${
+                className={`w-full rounded-xl border-2 border-dashed p-6 text-center transition-colors duration-300 ${
                   dragOver
                     ? "border-accent bg-accent-soft"
-                    : "border-line-strong bg-surface-2 hover:border-brand hover:bg-surface-3"
+                    : "border-line-strong hover:border-accent hover:bg-accent-soft"
                 }`}
               >
-                <ImageIcon className="w-7 h-7 mx-auto text-subtle mb-2" strokeWidth={1.75} />
-                <p className="text-[13px] text-muted">
-                  Drop an image or{" "}
-                  <span className="font-semibold text-link">browse</span>
-                </p>
-                <p className="text-[12px] text-subtle mt-1">
-                  PNG, JPG, WebP — max 2MB
-                </p>
+                <ImagePlus aria-hidden="true" className={`mx-auto mb-2 h-6 w-6 text-muted transition-transform duration-300 ease-swing ${dragOver ? "scale-125" : ""}`} />
+                <span className="text-sm text-muted">Drop a picture or <span className="font-semibold text-link">choose one</span></span>
               </button>
             )}
             <input
@@ -239,7 +214,7 @@ export function ReportModal({ open, onClose }: ReportModalProps) {
           {error && (
             <p
               role="alert"
-              className="text-[13px] font-medium text-danger bg-danger-soft border border-danger/25 rounded-md px-3.5 py-2.5"
+              className="enter rounded-lg bg-danger-soft px-4 py-3 text-sm font-medium text-danger"
             >
               {error}
             </p>

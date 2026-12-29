@@ -1,32 +1,18 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
-import { Mail, Phone, MapPin, Clock, Send, CheckCircle } from "lucide-react";
-import { Breadcrumbs } from "@/src/components/ui/Breadcrumbs";
+import { Mail, Phone, MapPin, Clock } from "lucide-react";
+import { DrawnCheck } from "@/src/components/motion/DrawnCheck";
+import { PageHeader } from "@/src/components/ui/PageHeader";
 import { Button } from "@/src/components/ui/Button";
-import { Card, CardHeader } from "@/src/components/ui/Card";
 import { Input } from "@/src/components/ui/Input";
 import { Textarea } from "@/src/components/ui/Field";
-import { API_BASE, SHOP_ADDRESS, SHOP_EMAIL, SHOP_PHONE } from "@/src/lib/constants";
+import { API_BASE, SHOP_ADDRESS, SHOP_EMAIL, SHOP_PHONE, SUPPORT_HOURS } from "@/src/lib/constants";
 import { useWhatsAppNumbers } from "@/src/hooks/useApi";
-import { WhatsAppIcon } from "@/src/components/layout/WhatsAppButton";
+import { WhatsAppIcon } from "@/src/components/layout/ChatButtons";
 import { formatWhatsAppNumber, whatsAppLink } from "@/src/lib/whatsapp";
 
-const contactDetails = [
-  { icon: Mail, label: "Email", lines: [SHOP_EMAIL] },
-  { icon: Phone, label: "Phone", lines: [SHOP_PHONE] },
-  { icon: MapPin, label: "Address", lines: [SHOP_ADDRESS] },
-  {
-    icon: Clock,
-    label: "Hours",
-    lines: [
-      "Messenger chat: 24/7",
-      "Phone, Sun – Thu: 9:00 AM – 7:00 PM",
-      "Phone, Fri – Sat: 10:00 AM – 5:00 PM",
-    ],
-  },
-];
+const hours = [`Phone: ${SUPPORT_HOURS.toLowerCase()}`, "Messenger: 24/7"];
 
 export default function ContactPage() {
   const [form, setForm] = useState({ first_name: "", last_name: "", email: "", subject: "", message: "" });
@@ -61,176 +47,56 @@ export default function ContactPage() {
     }
   };
 
+  const row = "flex gap-4 py-5";
+  const mark = "mt-0.5 h-6 w-6 shrink-0 text-accent-text";
+
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="bg-canvas min-h-screen"
-    >
-      <header className="bg-surface border-b border-line">
-        <div className="container py-10 md:py-14">
-          <Breadcrumbs items={[{ label: "Contact" }]} />
-          <p className="label-caps text-accent-text mb-2">Get in touch</p>
-          <h1 className="text-3xl md:text-4xl lg:text-[2.75rem] font-bold font-serif mb-3">
-            Contact Us
-          </h1>
-          <p className="text-muted text-base leading-relaxed max-w-[65ch]">
-            Have questions about our products or your order? We&apos;re here to help.
-          </p>
-        </div>
-      </header>
+    <div className="bg-canvas pb-16">
+      <PageHeader title="Contact us" crumb="Contact">Questions about a product, an order or a bulk price? Our team is happy to help.</PageHeader>
 
-      <div className="container py-12">
-        <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-5 gap-6">
-          <div className="lg:col-span-3">
-            <Card>
-              <CardHeader
-                title="Send us a message"
-                description="We usually reply within one business day."
-              />
-              <div className="p-5 sm:p-6">
-                {success ? (
-                  <div className="flex flex-col items-center justify-center text-center bg-success-soft border border-success/30 rounded-lg py-10 px-6">
-                    <div className="w-12 h-12 rounded-full bg-success text-white flex items-center justify-center mb-4">
-                      <CheckCircle className="w-6 h-6" />
-                    </div>
-                    <h3 className="text-lg font-bold mb-1.5">Message sent</h3>
-                    <p className="text-sm text-muted max-w-sm leading-relaxed">
-                      We&apos;ve received your message and will get back to you shortly.
-                    </p>
-                  </div>
-                ) : (
-                  <form className="space-y-4" onSubmit={handleSubmit}>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <Input
-                        label="First name"
-                        type="text"
-                        name="first_name"
-                        value={form.first_name}
-                        onChange={handleChange}
-                        placeholder="John"
-                        required
-                        autoComplete="given-name"
-                      />
-                      <Input
-                        label="Last name"
-                        type="text"
-                        name="last_name"
-                        value={form.last_name}
-                        onChange={handleChange}
-                        placeholder="Doe"
-                        required
-                        autoComplete="family-name"
-                      />
-                    </div>
-                    <Input
-                      label="Email"
-                      type="email"
-                      name="email"
-                      value={form.email}
-                      onChange={handleChange}
-                      placeholder="you@example.com"
-                      required
-                      autoComplete="email"
-                    />
-                    <Input
-                      label="Subject"
-                      type="text"
-                      name="subject"
-                      value={form.subject}
-                      onChange={handleChange}
-                      placeholder="e.g. Order question"
-                      required
-                    />
-                    <Textarea
-                      label="Message"
-                      rows={5}
-                      name="message"
-                      value={form.message}
-                      onChange={handleChange}
-                      placeholder="Tell us how we can help…"
-                      required
-                    />
-                    {error && (
-                      <p
-                        role="alert"
-                        className="text-[13px] font-medium text-danger bg-danger-soft border border-danger/30 rounded-md px-4 py-3"
-                      >
-                        {error}
-                      </p>
-                    )}
-                    <Button
-                      type="submit"
-                      size="lg"
-                      loading={loading}
-                      disabled={loading}
-                      className="w-full sm:w-auto"
-                    >
-                      {!loading && <Send className="w-4 h-4" />}
-                      {loading ? "Sending…" : "Send message"}
-                    </Button>
-                  </form>
-                )}
-              </div>
-            </Card>
-          </div>
-
-          <div className="lg:col-span-2 space-y-4">
-            <Card>
-              <CardHeader title="Central office" />
-              <ul className="p-5 sm:p-6 space-y-5">
-                {contactDetails.map(({ icon: Icon, label, lines }) => (
-                  <li key={label} className="flex items-start gap-3">
-                    <span className="w-9 h-9 rounded-md bg-accent-soft text-accent-hover flex items-center justify-center shrink-0">
-                      <Icon className="w-4 h-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="label-caps text-subtle mb-1">{label}</p>
-                      {lines.map((line) => (
-                        <p key={line} className="text-sm text-fg break-words">
-                          {line}
-                        </p>
-                      ))}
-                    </div>
-                  </li>
-                ))}
-                {whatsAppNumbers.length > 0 && (
-                  <li className="flex items-start gap-3">
-                    <span className="w-9 h-9 rounded-md bg-accent-soft text-accent-hover flex items-center justify-center shrink-0">
-                      <WhatsAppIcon className="w-4 h-4" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="label-caps text-subtle mb-1">WhatsApp</p>
-                      {whatsAppNumbers.map((entry) => (
-                        <a
-                          key={entry.number}
-                          href={whatsAppLink(entry.number)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex min-h-8 items-center gap-1 text-sm text-fg break-words hover:text-link"
-                        >
-                          <span className="tabular">{formatWhatsAppNumber(entry.number)}</span>
-                          {entry.label && <span className="text-muted"> · {entry.label}</span>}
-                        </a>
-                      ))}
-                    </div>
-                  </li>
-                )}
-              </ul>
-            </Card>
-
-            <div className="bg-brand text-brand-fg border border-line rounded-lg p-5">
-              <p className="label-caps text-accent mb-2 flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5" /> Location
-              </p>
-              <p className="text-sm leading-relaxed opacity-90">
-                {SHOP_ADDRESS}, Bangladesh
-              </p>
+      <div className="container grid gap-10 pt-9 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-16">
+        <section aria-label="Send a message" className="rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--line)] sm:p-8">
+          {success ? (
+            <div role="status" className="flex flex-col items-center px-4 py-14 text-center">
+              <span className="pop flex h-20 w-20 items-center justify-center rounded-full bg-success-soft text-success"><DrawnCheck className="h-10 w-10" /></span>
+              <h2 className="enter mt-6 text-3xl font-semibold text-fg" style={{ "--d": "120ms" } as React.CSSProperties}>Message received</h2>
+              <p className="enter mt-2 max-w-sm text-base text-muted" style={{ "--d": "180ms" } as React.CSSProperties}>Thank you. We usually reply within one business day.</p>
+              <Button variant="outline" className="mt-7" onClick={() => setSuccess(false)}>Send another message</Button>
             </div>
-          </div>
-        </div>
+          ) : (
+            <form className="space-y-5" onSubmit={handleSubmit}>
+              <h2 className="text-2xl font-semibold text-fg">Send a message</h2>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <Input label="First name" name="first_name" value={form.first_name} onChange={handleChange} required autoComplete="given-name" />
+                <Input label="Last name" name="last_name" value={form.last_name} onChange={handleChange} required autoComplete="family-name" />
+              </div>
+              <Input label="Email" type="email" name="email" value={form.email} onChange={handleChange} placeholder="you@example.com" required autoComplete="email" />
+              <Input label="Subject" name="subject" value={form.subject} onChange={handleChange} placeholder="e.g. Question about my order" required />
+              <Textarea label="Message" rows={5} name="message" value={form.message} onChange={handleChange} required />
+              {error && <p role="alert" className="enter rounded-lg bg-danger-soft px-4 py-3 text-sm font-medium text-danger">{error}</p>}
+              <Button type="submit" size="lg" loading={loading} disabled={loading} className="sheen w-full sm:w-auto">{loading ? "Sending" : "Send message"}</Button>
+            </form>
+          )}
+        </section>
+
+        <section aria-label="Contact details">
+          <h2 className="mb-2 text-2xl font-semibold text-fg">Or reach us directly</h2>
+          <ul className="divide-y divide-line text-base text-fg">
+            {whatsAppNumbers.map((entry) => (
+              <li key={entry.number}>
+                <a href={whatsAppLink(entry.number)} target="_blank" rel="noopener noreferrer" className={`${row} group`}>
+                  <WhatsAppIcon className="mt-0.5 h-6 w-6 shrink-0 text-[#1a9e4b]" />
+                  <span><span className="block font-semibold">WhatsApp{entry.label && `, ${entry.label}`}</span><span className="link-draw tabular pb-0.5 text-muted">{formatWhatsAppNumber(entry.number)}</span></span>
+                </a>
+              </li>
+            ))}
+            <li><a href={`tel:${SHOP_PHONE}`} className={`${row} group`}><Phone className={mark} strokeWidth={1.8} /><span><span className="block font-semibold">Phone</span><span className="link-draw tabular pb-0.5 text-muted">{SHOP_PHONE}</span></span></a></li>
+            <li><a href={`mailto:${SHOP_EMAIL}`} className={`${row} group`}><Mail className={mark} strokeWidth={1.8} /><span className="min-w-0"><span className="block font-semibold">Email</span><span className="link-draw break-all pb-0.5 text-muted">{SHOP_EMAIL}</span></span></a></li>
+            <li className={row}><MapPin className={mark} strokeWidth={1.8} /><span><span className="block font-semibold">Office</span><span className="text-muted">{SHOP_ADDRESS}, Bangladesh</span></span></li>
+            <li className={row}><Clock className={mark} strokeWidth={1.8} /><span><span className="block font-semibold">Hours</span>{hours.map((line) => <span key={line} className="tabular block text-muted">{line}</span>)}</span></li>
+          </ul>
+        </section>
       </div>
-    </motion.div>
+    </div>
   );
 }

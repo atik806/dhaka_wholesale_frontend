@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { API_BASE } from "@/src/lib/constants";
-import { SiteLogo } from "@/src/components/brand/SiteLogo";
+import { AuthBanner, AuthShell } from "@/src/components/auth/AuthLanding";
+import { Button } from "@/src/components/ui/Button";
+import { Input } from "@/src/components/ui/Input";
+import { PasswordInput } from "@/src/components/ui/PasswordInput";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -48,72 +50,16 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-canvas p-4">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-sm"
-      >
-        <div className="bg-surface rounded-2xl border border-line shadow-xl p-8 premium-shadow">
-          <div className="text-center mb-8">
-            <div className="flex justify-center mb-5">
-              <SiteLogo variant="auth" href="/" priority showWordmark />
-            </div>
-            <h1 className="font-serif text-2xl font-bold">Admin Login</h1>
-            <p className="text-sm text-muted mt-1">Sign in to manage the store</p>
-          </div>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-sm font-semibold text-fg mb-1.5" htmlFor="admin-email">
-                Email
-              </label>
-              <input
-                id="admin-email"
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@example.com"
-                required
-                className="w-full rounded-lg border border-line-strong px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent bg-surface text-fg placeholder:text-muted transition-colors"
-              />
-            </div>
-            <div>
-              <div className="mb-1.5 flex items-center justify-between gap-3">
-                <label className="block text-sm font-semibold text-fg" htmlFor="admin-password">
-                  Password
-                </label>
-                <Link
-                  href="/forgot-password?admin=1"
-                  className="text-xs font-semibold text-link hover:text-link-hover"
-                >
-                  Forgot password?
-                </Link>
-              </div>
-              <input
-                id="admin-password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                required
-                autoComplete="current-password"
-                className="w-full rounded-lg border border-line-strong px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-accent/30 focus:border-accent bg-surface text-fg placeholder:text-muted transition-colors"
-              />
-            </div>
-            {error && (
-              <p className="text-sm text-danger bg-danger-soft border border-danger/30 rounded-lg px-4 py-2.5">{error}</p>
-            )}
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-accent text-accent-fg rounded-lg py-2.5 text-sm font-semibold hover:bg-accent-hover transition-colors disabled:opacity-50"
-            >
-              {loading ? "Signing in..." : "Sign In"}
-            </button>
-          </form>
+    <AuthShell staff title="Admin sign in" subtitle="Sign in to manage the store.">
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <Input label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="h-12!" />
+        <div>
+          <PasswordInput label="Password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required className="h-12!" />
+          <Link href="/forgot-password?admin=1" className="link-draw mt-2.5 block w-fit pb-0.5 text-sm font-semibold text-link">Forgot password?</Link>
         </div>
-      </motion.div>
-    </div>
+        {error && <AuthBanner tone="error">{error}</AuthBanner>}
+        <Button type="submit" size="lg" fullWidth loading={loading} disabled={loading}>{loading ? "Signing in" : "Sign in"}</Button>
+      </form>
+    </AuthShell>
   );
 }

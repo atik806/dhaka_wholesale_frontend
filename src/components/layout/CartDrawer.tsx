@@ -2,28 +2,24 @@
 
 import { useState, useEffect, useRef, memo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ShoppingBag, Plus, Minus, Trash2 } from "lucide-react";
-import Image from "@/src/components/ui/Image";
+import { ArrowRight, X } from "lucide-react";
 import Link from "next/link";
-import { useCartStore } from "@/src/store/useCartStore";
-import { useDialogFocus } from "@/src/hooks/useDialogFocus";
+import { CartLine, lineKey } from "@/src/components/cart/CartLine";
+import { RollingNumber } from "@/src/components/motion/RollingNumber";
 import { buttonClasses } from "@/src/components/ui/Button";
-import { formatPrice, IMAGE_BLUR_PLACEHOLDER, variantImage } from "@/src/lib/utils";
-
-const stepperButton =
-  "w-9 h-9 flex items-center justify-center text-fg hover:bg-surface-2 transition-colors disabled:opacity-40 disabled:pointer-events-none";
+import { Drawing } from "@/src/components/ui/Drawing";
+import { useDialogFocus } from "@/src/hooks/useDialogFocus";
+import { EASE_SOFT } from "@/src/lib/motion";
+import { formatPrice } from "@/src/lib/utils";
+import { useCartStore } from "@/src/store/useCartStore";
 
 export const CartDrawer = memo(function CartDrawer() {
   const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
   const drawerRef = useRef<HTMLDivElement>(null);
   const items = useCartStore((s) => s.items);
-  const removeItem = useCartStore((s) => s.removeItem);
-  const updateQuantity = useCartStore((s) => s.updateQuantity);
-  const computedTotal = items.reduce(
-    (sum, item) => sum + (item.product.price || 0) * item.quantity,
-    0
-  );
-  const computedCount = items.reduce((sum, item) => sum + item.quantity, 0);
+  const total = items.reduce((sum, item) => sum + (item.product.price || 0) * item.quantity, 0);
+  const count = items.reduce((sum, item) => sum + item.quantity, 0);
 
   useEffect(() => {
     const handler = () => setOpen(true);
@@ -31,211 +27,77 @@ export const CartDrawer = memo(function CartDrawer() {
     return () => window.removeEventListener("open-cart", handler);
   }, []);
 
-  useDialogFocus(open, () => setOpen(false), drawerRef);
+  useDialogFocus(open, close, drawerRef);
 
   return (
-    <>
-      <AnimatePresence>
-        {open && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setOpen(false)}
-              className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-[80]"
-            />
-            <motion.div
-              ref={drawerRef}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Shopping cart"
-              tabIndex={-1}
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{ type: "spring", stiffness: 300, damping: 30 }}
-              className="fixed top-0 right-0 bottom-0 w-full max-w-md bg-canvas z-[90] shadow-xl flex flex-col"
-            >
-              <div className="flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 bg-surface border-b border-line shrink-0">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <ShoppingBag className="w-5 h-5 text-link shrink-0" strokeWidth={1.75} />
-                  <h2 className="text-base font-bold text-fg truncate">
-                    Your Cart
-                  </h2>
-                  <span className="shrink-0 px-2 py-0.5 rounded-sm bg-surface-2 text-[11px] font-bold tabular text-muted">
-                    {computedCount}
-                  </span>
+    <AnimatePresence>
+      {open && (
+        <>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={close}
+            className="fixed inset-0 z-[80] bg-brand-deep/60"
+          />
+          <motion.div
+            ref={drawerRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Shopping cart"
+            tabIndex={-1}
+            initial={{ x: "100%" }}
+            animate={{ x: 0 }}
+            exit={{ x: "100%", transition: { duration: 0.22, ease: "easeIn" } }}
+            transition={{ duration: 0.5, ease: EASE_SOFT }}
+            className="fixed inset-y-0 right-0 z-[90] flex w-full max-w-md flex-col bg-surface shadow-xl"
+          >
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-line py-2.5 pl-5 pr-3">
+              <h2 className="flex items-baseline gap-2 text-2xl font-semibold text-fg">
+                Your cart
+                {count > 0 && <RollingNumber value={String(count)} className="font-sans text-base font-medium tracking-normal text-muted" />}
+              </h2>
+              <button type="button" onClick={close} aria-label="Close cart" className="flex h-11 w-11 items-center justify-center rounded-full text-muted transition duration-300 ease-soft hover:rotate-90 hover:text-fg">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto overscroll-contain px-5">
+              {items.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center pb-10 text-center">
+                  <div className="pop"><Drawing name="bag" /></div>
+                  <p className="mt-5 font-serif text-2xl font-semibold text-fg">Your cart is empty</p>
+                  <p className="mt-1.5 max-w-[18rem] text-[15px] text-muted">Products you add to your cart will appear here.</p>
+                  <Link href="/shop" onClick={close} className={buttonClasses({ className: "sheen mt-6" })}>Start Shopping</Link>
                 </div>
-                <button
-                  onClick={() => setOpen(false)}
-                  aria-label="Close cart"
-                  className="shrink-0 p-2 -mr-2 rounded-md text-subtle hover:text-fg hover:bg-surface-2 transition-colors"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto">
-                {items.length === 0 ? (
-                  <div className="flex flex-col items-center justify-center h-full text-center px-6">
-                    <div className="w-16 h-16 rounded-full bg-surface-2 flex items-center justify-center mb-4">
-                      <ShoppingBag className="w-7 h-7 text-subtle" strokeWidth={1.75} />
-                    </div>
-                    <p className="text-base font-bold text-fg">Your cart is empty</p>
-                    <p className="text-[13px] text-muted mt-1 max-w-[16rem]">
-                      Add some items to get started.
-                    </p>
-                    <Link
-                      href="/shop"
-                      onClick={() => setOpen(false)}
-                      className={buttonClasses({ variant: "primary", size: "md", className: "mt-5" })}
-                    >
-                      Start Shopping
-                    </Link>
-                  </div>
-                ) : (
-                  <ul className="divide-y divide-line bg-surface border-b border-line">
-                    {items.map((item) => (
-                      <motion.li
-                        key={`${item.product.id}-${item.selectedSize}-${item.selectedColor}`}
-                        layout
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        className="flex gap-3 p-4 sm:px-5"
-                      >
-                        <div className="relative w-20 h-20 rounded-md overflow-hidden shrink-0 bg-surface-2 border border-line">
-                          <Image
-                            src={variantImage(item.product, item.selectedColor)}
-                            alt={item.product.name}
-                            fill
-                            placeholder="blur"
-                            blurDataURL={IMAGE_BLUR_PLACEHOLDER}
-                            loading="lazy"
-                            className="object-cover"
-                            sizes="80px"
-                            onError={(e) => { (e.target as HTMLImageElement).src = "/placeholder.svg" }}
-                          />
-                        </div>
-
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-2">
-                            <Link
-                              href={`/product/${item.product.slug}`}
-                              onClick={() => setOpen(false)}
-                              className="text-[13px] font-semibold text-fg line-clamp-2 hover:text-link transition-colors"
-                            >
-                              {item.product.name}
-                            </Link>
-                            <button
-                              onClick={() => removeItem(item.product.id, item.selectedSize, item.selectedColor)}
-                              aria-label={`Remove ${item.product.name} from cart`}
-                              className="shrink-0 p-1.5 -mr-1 -mt-1 rounded-md text-subtle hover:text-danger hover:bg-danger-soft transition-colors"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          </div>
-
-                          {(item.selectedSize || item.selectedColor) && (
-                            <p className="text-xs text-muted mt-1">
-                              {[item.selectedSize, item.selectedColor]
-                                .filter(Boolean)
-                                .join(" · ")}
-                            </p>
-                          )}
-
-                          <div className="flex items-center justify-between gap-2 mt-2.5">
-                            <div className="inline-flex items-center rounded-md border border-line-strong bg-surface overflow-hidden">
-                              <button
-                                onClick={() =>
-                                  updateQuantity(
-                                    item.product.id,
-                                    item.quantity - 1,
-                                    item.selectedSize,
-                                    item.selectedColor
-                                  )
-                                }
-                                aria-label={`Decrease quantity of ${item.product.name}`}
-                                className={stepperButton}
-                              >
-                                <Minus className="w-3.5 h-3.5" />
-                              </button>
-                              <span
-                                aria-live="polite"
-                                className="w-9 text-center text-sm font-semibold tabular text-fg border-x border-line"
-                              >
-                                {item.quantity}
-                              </span>
-                              <button
-                                onClick={() =>
-                                  updateQuantity(
-                                    item.product.id,
-                                    item.quantity + 1,
-                                    item.selectedSize,
-                                    item.selectedColor
-                                  )
-                                }
-                                aria-label={`Increase quantity of ${item.product.name}`}
-                                className={stepperButton}
-                              >
-                                <Plus className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-
-                            <div className="text-right">
-                              <p className="text-sm font-bold text-price tabular">
-                                {formatPrice((item.product.price || 0) * item.quantity)}
-                              </p>
-                              {item.quantity > 1 && (
-                                <p className="text-[11px] text-subtle tabular">
-                                  {formatPrice(item.product.price)} each
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </motion.li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-
-              {items.length > 0 && (
-                <div className="bg-surface border-t border-line shrink-0 safe-area-bottom">
-                  <div className="px-4 sm:px-5 py-4 space-y-3">
-                    <div className="flex items-baseline justify-between gap-3">
-                      <div>
-                        <p className="text-sm font-semibold text-fg">Subtotal</p>
-                        <p className="text-xs text-muted mt-0.5">
-                          Delivery calculated at checkout
-                        </p>
-                      </div>
-                      <span className="text-xl font-bold text-price tabular">
-                        {formatPrice(computedTotal)}
-                      </span>
-                    </div>
-                    <Link
-                      href="/checkout"
-                      onClick={() => setOpen(false)}
-                      className={buttonClasses({ variant: "primary", size: "lg", fullWidth: true })}
-                    >
-                      Proceed to Checkout
-                    </Link>
-                    <Link
-                      href="/cart"
-                      onClick={() => setOpen(false)}
-                      className={buttonClasses({ variant: "ghost", size: "sm", fullWidth: true })}
-                    >
-                      View full cart
-                    </Link>
-                  </div>
-                </div>
+              ) : (
+                <ul>
+                  <AnimatePresence initial={false}>
+                    {items.map((item) => <CartLine key={lineKey(item)} item={item} onNavigate={close} />)}
+                  </AnimatePresence>
+                </ul>
               )}
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-    </>
+            </div>
+
+            {items.length > 0 && (
+              <div className="shrink-0 space-y-3 border-t border-line px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4 shadow-[0_-10px_28px_hsl(var(--shadow-color)/0.08)]">
+                <div className="flex items-end justify-between gap-3">
+                  <div>
+                    <p className="text-base font-semibold text-fg">Subtotal</p>
+                    <p className="text-[13px] text-muted">Delivery is ৳80 in Dhaka, ৳120 outside</p>
+                  </div>
+                  <RollingNumber value={formatPrice(total)} className="text-2xl font-bold text-price" />
+                </div>
+                <Link href="/checkout" onClick={close} className={buttonClasses({ size: "lg", fullWidth: true, className: "sheen group h-14" })}>
+                  Go to checkout
+                  <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-soft group-hover:translate-x-1" />
+                </Link>
+                <Link href="/cart" onClick={close} className="mx-auto block w-fit py-1 text-sm font-semibold text-link"><span className="link-draw pb-0.5">Open the full cart</span></Link>
+              </div>
+            )}
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
   );
 });

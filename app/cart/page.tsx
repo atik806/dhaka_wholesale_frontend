@@ -1,14 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
-import { Minus, Plus, Trash2, ShoppingBag, Truck, ShieldCheck, Loader2, ArrowRight } from "lucide-react";
-import Image from "@/src/components/ui/Image";
+import { AnimatePresence } from "framer-motion";
+import { ShieldCheck, ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { useCartStore } from "@/src/store/useCartStore";
+import { useCartHydrated, useCartStore } from "@/src/store/useCartStore";
 import { useIsLoggedIn, useAuthHydrated } from "@/src/store/useAuthStore";
-import { formatPrice as fp, variantImage } from "@/src/lib/utils";
-import { DELIVERY_CHARGES, DELIVERY_ZONE_LABELS, QUOTE_REFRESH_MS, type DeliveryZone } from "@/src/lib/constants";
+import { cn, formatPrice as fp } from "@/src/lib/utils";
+import { QUOTE_REFRESH_MS, type DeliveryZone } from "@/src/lib/constants";
 import {
   computeLocalCheckoutQuote,
   fetchCheckoutQuote,
@@ -16,13 +15,17 @@ import {
 } from "@/src/lib/auth-api";
 import { Breadcrumbs } from "@/src/components/ui/Breadcrumbs";
 import { EmptyState } from "@/src/components/ui/EmptyState";
-import { Card } from "@/src/components/ui/Card";
 import { buttonClasses } from "@/src/components/ui/Button";
+import { Skeleton } from "@/src/components/ui/Skeleton";
+import { AskOnWhatsApp } from "@/src/components/layout/ChatButtons";
+import { CartLine, lineKey } from "@/src/components/cart/CartLine";
+import { OrderTotals } from "@/src/components/cart/OrderTotals";
+import { ZonePicker } from "@/src/components/cart/ZonePicker";
+import { RollingNumber } from "@/src/components/motion/RollingNumber";
 
 export default function CartPage() {
   const items = useCartStore((s) => s.items);
-  const removeItem = useCartStore((s) => s.removeItem);
-  const updateQuantity = useCartStore((s) => s.updateQuantity);
+  const cartHydrated = useCartHydrated();
   const totalItems = useCartStore((s) => s.totalItems);
   const authHydrated = useAuthHydrated();
   const isLoggedIn = useIsLoggedIn();
@@ -124,342 +127,88 @@ export default function CartPage() {
 
   const checkoutBlocked = !orderSummary.can_checkout || !!quoteError;
 
+  if (!cartHydrated) return <CartSkeleton />;
+
   if (items.length === 0) {
     return (
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="bg-canvas min-h-[70vh]"
-      >
-        <div className="container py-6 sm:py-8">
+      <div className="min-h-[70vh] bg-canvas">
+        <div className="container py-5 sm:py-8">
           <Breadcrumbs items={[{ label: "Cart" }]} />
-          <Card>
-            <EmptyState
-              icon={<ShoppingBag className="w-7 h-7 text-subtle" />}
-              title="Your cart is empty"
-              description="You have no items in your cart yet. Browse the catalog to find wholesale stock at the right price."
-              actionLabel="Browse products"
-              actionHref="/shop"
-            />
-          </Card>
+          <EmptyState drawing="bag" page title="Your cart is empty" description="Products you add to your cart will appear here." actionLabel="Browse products" actionHref="/shop" />
         </div>
-      </motion.div>
+      </div>
     );
   }
 
+  const problem = quoteError || (orderSummary.fromServer && !orderSummary.can_checkout
+    ? `Some items are unavailable${orderSummary.unavailable_items.length ? `: ${orderSummary.unavailable_items.map((u) => u.name).join(", ")}` : ""}.`
+    : "");
+  const checkoutLink = (label: string, className: string) =>
+    checkoutBlocked ? (
+      <button type="button" disabled title={problem || undefined} className={buttonClasses({ size: "lg", className })}>{label}</button>
+    ) : (
+      <Link href="/checkout" className={buttonClasses({ size: "lg", className: `sheen group ${className}` })}>
+        {label}
+        <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-soft group-hover:translate-x-1" />
+      </Link>
+    );
+
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      className="bg-canvas min-h-screen overflow-x-hidden"
-    >
-      <div className="container py-6 sm:py-8 pb-28 lg:pb-8">
+    <div className="min-h-screen bg-canvas">
+      <div className="container py-5 pb-28 sm:py-8 lg:pb-16">
         <Breadcrumbs items={[{ label: "Cart" }]} />
-
-        <div className="flex flex-wrap items-end justify-between gap-3 mb-6 sm:mb-8">
-          <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold font-serif tracking-tight">
-              Shopping cart
-            </h1>
-            <p className="text-sm text-muted mt-1.5">
-              <span className="tabular">{totalItems()}</span>{" "}
-              {totalItems() === 1 ? "item" : "items"} ready for checkout
-            </p>
-          </div>
-          <Link
-            href="/shop"
-            className="group text-[13px] font-semibold text-link hover:text-link-hover transition-colors shrink-0 flex items-center gap-1"
-          >
-            Continue shopping
-            <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-          </Link>
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <h1 className="flex items-baseline gap-3 text-4xl font-semibold leading-tight text-fg sm:text-5xl">
+            Your cart
+            <span className="tabular font-sans text-lg font-medium tracking-normal text-muted">{totalItems()} {totalItems() === 1 ? "item" : "items"}</span>
+          </h1>
+          <Link href="/shop" className="link-draw pb-0.5 text-sm font-semibold text-link">Keep shopping</Link>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 lg:gap-6 items-start">
-          <div className="lg:col-span-2 min-w-0">
-            <Card className="overflow-hidden">
-              <ul className="divide-y divide-line">
-                {items.map((item) => {
-                  const unitPrice = serverUnitPrice.get(item.product.id) ?? item.product.price;
-                  const lineTotal = (unitPrice || 0) * item.quantity;
-                  return (
-                    <motion.li
-                      key={`${item.product.id}-${item.selectedSize}-${item.selectedColor}`}
-                      layout
-                      initial={{ opacity: 0, y: 8 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -8 }}
-                      className="p-4 sm:p-5"
-                    >
-                      <div className="flex gap-3 sm:gap-4 min-w-0">
-                        <Link
-                          href={`/product/${item.product.slug}`}
-                          className="relative w-20 h-20 sm:w-24 sm:h-24 shrink-0 rounded-md overflow-hidden bg-surface-2 border border-line"
-                        >
-                          <Image
-                            src={variantImage(item.product, item.selectedColor)}
-                            alt={item.product.name}
-                            fill
-                            className="object-cover"
-                            sizes="96px"
-                          />
-                        </Link>
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-10">
+          <ul className="min-w-0 rounded-2xl bg-surface px-4 shadow-[0_0_0_1px_var(--line)] sm:px-6">
+            <AnimatePresence initial={false}>
+              {items.map((item) => <CartLine key={lineKey(item)} item={item} unitPrice={serverUnitPrice.get(item.product.id) ?? item.product.price} />)}
+            </AnimatePresence>
+          </ul>
 
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-start gap-3">
-                            <div className="min-w-0 flex-1">
-                              <Link
-                                href={`/product/${item.product.slug}`}
-                                className="text-sm sm:text-[15px] font-semibold text-fg hover:text-accent-hover transition-colors line-clamp-2"
-                              >
-                                {item.product.name}
-                              </Link>
-                              <p className="text-[12px] text-muted mt-1 truncate">
-                                {item.product.category}
-                                {item.selectedSize && ` · Size ${item.selectedSize}`}
-                                {item.selectedColor && ` · ${item.selectedColor}`}
-                              </p>
-                              <p className="text-[13px] text-muted mt-1.5">
-                                <span className="tabular font-semibold text-price">
-                                  {fp(unitPrice)}
-                                </span>{" "}
-                                / unit
-                              </p>
-                            </div>
-
-                            <div className="text-right shrink-0">
-                              <p className="tabular text-base sm:text-lg font-bold text-price">
-                                {fp(lineTotal)}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center justify-between gap-3 mt-3">
-                            <div className="inline-flex items-center rounded-md border border-line-strong bg-surface overflow-hidden">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateQuantity(item.product.id, item.quantity - 1, item.selectedSize, item.selectedColor)
-                                }
-                                aria-label={`Decrease quantity of ${item.product.name}`}
-                                className="h-11 w-11 sm:h-10 sm:w-10 flex items-center justify-center text-fg hover:bg-surface-2 transition-colors"
-                              >
-                                <Minus className="w-4 h-4" />
-                              </button>
-                              <span
-                                aria-live="polite"
-                                className="tabular text-sm font-bold w-9 text-center text-fg border-x border-line"
-                              >
-                                {item.quantity}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateQuantity(item.product.id, item.quantity + 1, item.selectedSize, item.selectedColor)
-                                }
-                                aria-label={`Increase quantity of ${item.product.name}`}
-                                className="h-11 w-11 sm:h-10 sm:w-10 flex items-center justify-center text-fg hover:bg-surface-2 transition-colors"
-                              >
-                                <Plus className="w-4 h-4" />
-                              </button>
-                            </div>
-
-                            <button
-                              type="button"
-                              onClick={() => removeItem(item.product.id, item.selectedSize, item.selectedColor)}
-                              className="inline-flex items-center gap-1.5 h-11 sm:h-10 px-2 -mr-2 rounded-md text-[13px] font-semibold text-muted hover:text-danger hover:bg-danger-soft transition-colors"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                              <span className="hidden sm:inline">Remove</span>
-                              <span className="sr-only sm:hidden">
-                                Remove {item.product.name}
-                              </span>
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </motion.li>
-                  );
-                })}
-              </ul>
-            </Card>
-          </div>
-
-          <div className="lg:col-span-1 min-w-0">
-            <div className="lg:sticky lg:top-24 space-y-4">
-              <Card>
-                <div className="flex items-center gap-2 px-5 py-4 border-b border-line">
-                  <h2 className="text-base font-bold">Order summary</h2>
-                  {quoteLoading && (
-                    <Loader2 className="w-3.5 h-3.5 animate-spin text-accent" aria-label="Updating totals" />
-                  )}
-                </div>
-
-                <div className="p-5">
-                  <fieldset>
-                    <legend className="label-caps text-muted mb-2.5">
-                      Delivery zone
-                    </legend>
-                    <div className="space-y-2">
-                      {(["inside_dhaka", "outside_dhaka"] as const).map((zone) => (
-                        <label
-                          key={zone}
-                          className={`flex items-center justify-between gap-3 min-h-11 px-3 py-2.5 rounded-md border cursor-pointer transition-colors ${
-                            deliveryZone === zone
-                              ? "border-accent bg-accent-soft"
-                              : "border-line hover:bg-surface-2"
-                          }`}
-                        >
-                          <span className="flex items-center gap-2.5 min-w-0">
-                            <input
-                              type="radio"
-                              name="delivery_zone"
-                              value={zone}
-                              checked={deliveryZone === zone}
-                              onChange={() => setDeliveryZone(zone)}
-                              className="accent-accent shrink-0 w-4 h-4"
-                            />
-                            <span className="text-[13px] font-semibold text-fg truncate">
-                              {DELIVERY_ZONE_LABELS[zone]}
-                            </span>
-                          </span>
-                          <span className="tabular text-[13px] font-semibold text-muted shrink-0">
-                            ৳{DELIVERY_CHARGES[zone]}
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-
-                  <dl className="mt-5 pt-4 border-t border-line space-y-2.5 text-sm">
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-muted">Subtotal</dt>
-                      <dd className="tabular font-semibold text-fg shrink-0">
-                        {fp(orderSummary.original_subtotal)}
-                      </dd>
-                    </div>
-                    {orderSummary.combo_discount > 0 && <div className="flex justify-between gap-3 text-success"><dt>Combo savings</dt><dd className="font-semibold">−{fp(orderSummary.combo_discount)}</dd></div>}
-                    {orderSummary.applied_combos.map((combo) => <div key={combo.id} className="text-xs text-muted">{combo.title} × {combo.quantity}</div>)}
-                    <div className="flex justify-between gap-3">
-                      <dt className="text-muted flex items-center gap-1.5 min-w-0">
-                        <Truck className="w-4 h-4 text-subtle shrink-0" />
-                        <span className="truncate">
-                          Shipping · {DELIVERY_ZONE_LABELS[deliveryZone]}
-                        </span>
-                      </dt>
-                      <dd className="tabular font-semibold text-fg shrink-0">
-                        {fp(orderSummary.shipping_cost)}
-                      </dd>
-                    </div>
-                    {orderSummary.tax > 0 && (
-                      <div className="flex justify-between gap-3">
-                        <dt className="text-muted">Tax</dt>
-                        <dd className="tabular font-semibold text-fg shrink-0">
-                          {fp(orderSummary.tax)}
-                        </dd>
-                      </div>
-                    )}
-                    <div className="flex items-baseline justify-between gap-3 pt-3 border-t border-line">
-                      <dt className="text-[15px] font-bold text-fg">Total</dt>
-                      <dd className="tabular text-2xl font-bold text-price shrink-0">
-                        {fp(orderSummary.total)}
-                      </dd>
-                    </div>
-                  </dl>
-
-                  {orderSummary.fromServer && !orderSummary.can_checkout && (
-                    <p className="mt-4 text-[13px] font-medium text-danger bg-danger-soft border border-danger/25 rounded-md px-3 py-2.5 break-words">
-                      Some items are unavailable
-                      {orderSummary.unavailable_items.length > 0
-                        ? `: ${orderSummary.unavailable_items.map((u) => u.name).join(", ")}`
-                        : ""}
-                      .
-                    </p>
-                  )}
-
-                  {quoteError && (
-                    <p className="mt-4 text-[13px] font-medium text-danger bg-danger-soft border border-danger/25 rounded-md px-3 py-2.5 break-words">
-                      {quoteError}
-                    </p>
-                  )}
-
-                  {checkoutBlocked ? (
-                    <button
-                      type="button"
-                      disabled
-                      aria-disabled="true"
-                      className={buttonClasses({
-                        size: "lg",
-                        fullWidth: true,
-                        className: "mt-5 opacity-60 cursor-not-allowed",
-                      })}
-                      title={quoteError || "Some items are unavailable"}
-                    >
-                      Proceed to checkout
-                    </button>
-                  ) : (
-                    <Link
-                      href="/checkout"
-                      className={buttonClasses({ size: "lg", fullWidth: true, className: "mt-5" })}
-                    >
-                      Proceed to checkout
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                  )}
-                </div>
-              </Card>
-
-              <Card className="p-4 space-y-2.5 text-[13px] text-muted">
-                <div className="flex items-center gap-2.5">
-                  <ShieldCheck className="w-4 h-4 text-success shrink-0" />
-                  <span>Cash on delivery on every order</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Truck className="w-4 h-4 text-info shrink-0" />
-                  <span className="tabular">
-                    Flat ৳80 inside Dhaka · ৳120 outside Dhaka
-                  </span>
-                </div>
-              </Card>
+          <section aria-label="Order summary" className="rounded-2xl bg-surface p-5 shadow-[0_0_0_1px_var(--line)] sm:p-6 lg:sticky lg:top-32">
+            <p className="mb-2.5 text-[15px] font-semibold text-fg">Delivery area</p>
+            <ZonePicker id="cart" zone={deliveryZone} onChange={setDeliveryZone} />
+            <div className={cn("mt-6 transition-opacity duration-200", quoteLoading && "opacity-60")} aria-busy={quoteLoading}>
+              <OrderTotals quote={orderSummary} zone={deliveryZone} />
             </div>
-          </div>
+            {problem && <p role="alert" className="enter mt-4 break-words rounded-lg bg-danger-soft px-3.5 py-3 text-sm font-medium text-danger">{problem}</p>}
+            <div className="mt-6 max-lg:hidden">{checkoutLink("Go to checkout", "h-14 w-full")}</div>
+            <p className="mt-4 flex items-center justify-center gap-2 text-sm text-muted"><ShieldCheck className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />Check your parcel, then pay in cash</p>
+            <AskOnWhatsApp className="mx-auto mt-3">Need help? Message us</AskOnWhatsApp>
+          </section>
         </div>
       </div>
 
-      {/* Mobile / tablet sticky action bar — sits above the bottom tab bar */}
-      <div className="lg:hidden fixed left-0 right-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] md:bottom-0 z-30 border-t border-line bg-surface shadow-lg md:safe-area-bottom">
-        <div className="container flex items-center gap-3 py-3">
-          <div className="min-w-0">
-            <p className="label-caps text-subtle">Total</p>
-            <p className="tabular text-lg font-bold text-price leading-tight">
-              {fp(orderSummary.total)}
-            </p>
+      {/* Phones and tablets: total and checkout stay in reach above the bottom bar. */}
+      <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-surface shadow-[0_-8px_24px_hsl(var(--shadow-color)/0.12)] md:bottom-0 lg:hidden">
+        <div className="container flex items-center gap-4 py-2.5">
+          <div className="shrink-0">
+            <p className="text-xs text-muted">Total with delivery</p>
+            <RollingNumber value={fp(orderSummary.total)} className="text-xl font-bold leading-tight text-price" />
           </div>
-          {checkoutBlocked ? (
-            <button
-              type="button"
-              disabled
-              aria-disabled="true"
-              className={buttonClasses({
-                size: "lg",
-                className: "flex-1 min-w-0 opacity-60 cursor-not-allowed",
-              })}
-            >
-              Checkout
-            </button>
-          ) : (
-            <Link
-              href="/checkout"
-              className={buttonClasses({ size: "lg", className: "flex-1 min-w-0" })}
-            >
-              Checkout
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          )}
+          {checkoutLink("Checkout", "min-w-0 flex-1")}
         </div>
       </div>
-    </motion.div>
+    </div>
+  );
+}
+
+/** Shown until the saved cart has been read, so a full cart never flashes as empty. */
+function CartSkeleton() {
+  return (
+    <div className="container min-h-[70vh] py-8" aria-label="Loading your cart">
+      <Skeleton className="mb-8 h-11 w-52" />
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-10">
+        <Skeleton className="h-72 rounded-2xl" />
+        <Skeleton className="h-80 rounded-2xl" />
+      </div>
+    </div>
   );
 }

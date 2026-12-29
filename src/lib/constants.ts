@@ -1,9 +1,14 @@
 export const SITE_NAME = "Dhaka Wholesale";
 
+/** The shop's motto, shown in the footer: "Honesty is the capital of business." */
+export const SITE_MOTTO = "সততাই ব্যবসার মূলধন।";
+
 /** Official shop contact, shown in the footer, contact page and receipts. */
 export const SHOP_EMAIL = "contact@dhakawholesale.com";
 export const SHOP_PHONE = "01761931958";
 export const SHOP_ADDRESS = "Bashundhara R/A, Dhaka";
+/** When the phone is answered. Messenger is open all day. */
+export const SUPPORT_HOURS = "Every day, 10am – 8pm";
 export const SITE_DESCRIPTION = "Bangladesh's trusted online store. Quality products, cash on delivery, and fast shipping nationwide.";
 export const SITE_URL = "https://dhakawholesale.com";
 
@@ -46,6 +51,12 @@ export const DELIVERY_CHARGES = {
   outside_dhaka: 120,
 } as const;
 
+/** Usual delivery time after dispatch, quoted wherever the shop promises one. */
+export const DELIVERY_TIMES = {
+  inside_dhaka: "24–48 hours",
+  outside_dhaka: "48–72 hours",
+} as const;
+
 export type DeliveryZone = keyof typeof DELIVERY_CHARGES;
 
 export const DELIVERY_ZONE_LABELS: Record<DeliveryZone, string> = {
@@ -55,10 +66,10 @@ export const DELIVERY_ZONE_LABELS: Record<DeliveryZone, string> = {
 
 export const priceRanges = [
   { value: "all", label: "All Prices" },
-  { value: "0-1000", label: "Under ৳1,000" },
-  { value: "1000-2000", label: "৳1,000 - ৳2,000" },
-  { value: "2000-5000", label: "৳2,000 - ৳5,000" },
-  { value: "5000-999999", label: "Over ৳5,000" },
+  { value: "0-100", label: "Under ৳100" },
+  { value: "100-200", label: "৳100 to ৳200" },
+  { value: "200-500", label: "৳200 to ৳500" },
+  { value: "500-999999", label: "Over ৳500" },
 ];
 
 // Storefront polling only catches admin edits to offers/banners — sale start

@@ -20,9 +20,8 @@ export function TrendingProducts({ fallbackData }: TrendingProductsProps) {
   return (
     <Section muted className="border-y border-line">
       <SectionHeader
-        eyebrow="Trending now"
         title="Featured products"
-        description="Handpicked products with fast shipping and great prices — updated weekly."
+        description="The pieces we are featuring this week."
         href="/shop"
         linkLabel="Explore all products"
       />

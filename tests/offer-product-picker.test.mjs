@@ -14,7 +14,7 @@ async function setup({ selectedIds = [], error = null } = {}) {
   let closed = false;
   const added = [];
   const requests = [];
-  const icons = Object.fromEntries(['Check', 'ChevronLeft', 'ChevronRight', 'Loader2', 'Package', 'Search', 'X'].map((name) => [name, 'span']));
+  const icons = Object.fromEntries(['Check', 'ChevronLeft', 'ChevronRight', 'Search', 'X'].map((name) => [name, 'span']));
   const { OfferProductPicker } = await loadComponentWithMocks(new URL('../src/components/admin/OfferProductPicker.tsx', import.meta.url), {
     'react/jsx-runtime': require('react/jsx-runtime'),
     react: {
@@ -25,6 +25,7 @@ async function setup({ selectedIds = [], error = null } = {}) {
       useEffect() {}, useRef: () => ({ current: null }), useId: () => 'picker-title',
     },
     '@/src/components/ui/Image': 'img',
+    './operations/shared': { LoadingRows: 'div', Nothing: 'div', sideDialog: '' },
     'lucide-react': icons,
     swr: (key, fn) => {
       activeKey = key; fetcher = fn;

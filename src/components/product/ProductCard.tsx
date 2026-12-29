@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState, memo, useEffect } from "react";
+import { useRef, useState, memo, useEffect, ViewTransition } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Heart, ShoppingBag, Check, X } from "lucide-react";
+import { Heart, ShoppingBag, X } from "lucide-react";
 import Image from "@/src/components/ui/Image";
 import Link from "next/link";
 import type { Product } from "@/src/types/product";
@@ -10,6 +10,11 @@ import { Badge } from "@/src/components/ui/Badge";
 import { Button } from "@/src/components/ui/Button";
 import { Rating } from "@/src/components/ui/Rating";
 import { cn, colorImageIndex, formatPrice, safeImage, swatchStyle, IMAGE_BLUR_PLACEHOLDER } from "@/src/lib/utils";
+import { useAddToCart } from "@/src/hooks/useAddToCart";
+import { Reveal } from "@/src/components/motion/Reveal";
+import { DrawnCheck } from "@/src/components/motion/DrawnCheck";
+import { burstGlints, EASE_SOFT, trackGlint } from "@/src/lib/motion";
+import { rememberTappedProduct } from "@/src/lib/product-preview";
 import { useCartStore } from "@/src/store/useCartStore";
 import { useToast } from "@/src/providers/ToastProvider";
 
@@ -24,12 +29,12 @@ interface ProductCardProps {
 }
 
 export const ProductCard = memo(function ProductCard({ product, index = 0 }: ProductCardProps) {
-  const addItem = useCartStore((s) => s.addItem);
+  const addToCartWithFeedback = useAddToCart();
   const toggleWishlist = useCartStore((s) => s.toggleWishlist);
   const { addToast } = useToast();
   const wishlisted = useCartStore((s) => s.wishlistIds.includes(product.id));
   const inCart = useCartStore((s) => s.items.some((i) => i.product.id === product.id));
-  const cardRef = useRef<HTMLDivElement>(null);
+  const photoRef = useRef<HTMLDivElement>(null);
   const images = (product.images ?? []).filter(Boolean);
   const [activeImage, setActiveImage] = useState(0);
   const [failed, setFailed] = useState<Record<number, boolean>>({});
@@ -71,21 +76,19 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
   };
 
   const addToCart = (color?: string) => {
-    addItem({
-      product,
-      quantity: 1,
-      selectedSize: product.variants?.sizes?.[0],
-      selectedColor: color,
-    });
+    addToCartWithFeedback(product, { color, from: photoRef.current });
     setPickingColor(false);
     setJustAdded(true);
-    addToast(`${product.name}${color && colors.length > 1 ? ` (${color})` : ""} added to cart`, "success");
   };
 
   const handleWishlist = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
     toggleWishlist(product.id);
+    if (!wishlisted) {
+      const r = e.currentTarget.getBoundingClientRect();
+      burstGlints(r.left + r.width / 2, r.top + r.height / 2, { color: "var(--sale)" });
+    }
     addToast(
       wishlisted ? "Removed from wishlist" : `${product.name} added to wishlist`,
       "success"
@@ -97,20 +100,16 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
     : null;
 
   return (
-    <motion.div
-      ref={cardRef}
-      initial={{ opacity: 0, y: 15 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "-30px" }}
-      // Short, capped stagger: long delays left loaded photos invisible.
-      transition={{ duration: 0.25, delay: Math.min(index, 3) * 0.03 }}
-      className="h-full"
-    >
-      <div className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface transition-all duration-300 hover:border-line-strong hover:shadow-lg hover:-translate-y-0.5">
-        {/* Image container */}
-        <div className="relative aspect-square overflow-hidden bg-surface-2">
+    // Sorting or filtering glides the cards that stay to their new places.
+    <motion.div layout="position" transition={{ duration: 0.5, ease: EASE_SOFT }} className="h-full">
+    <Reveal delay={(index % 4) * 70} className="h-full">
+      <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_0_0_1px_var(--line)] transition duration-500 ease-soft hover:-translate-y-1 hover:shadow-[0_0_0_1px_var(--line-strong),0_22px_40px_-14px_hsl(var(--shadow-color)/0.3)]">
+        {/* The photo travels to the product page when the card is opened. */}
+        <ViewTransition name={`photo-${product.id}`} share="photo" default="none">
+        <div ref={photoRef} onPointerMove={trackGlint} className="relative aspect-[4/5] overflow-hidden bg-surface-2">
           <Link
             href={`/product/${product.slug}`}
+            onClick={() => rememberTappedProduct(product)}
             className="relative block h-full w-full"
             tabIndex={-1}
             aria-hidden="true"
@@ -122,7 +121,7 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
               placeholder="blur"
               blurDataURL={IMAGE_BLUR_PLACEHOLDER}
               className={cn(
-                "object-cover transition-all duration-500 group-hover:scale-110",
+                "object-cover transition-transform duration-700 ease-soft group-hover:scale-[1.06]",
                 isOutOfStock && "opacity-60",
               )}
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
@@ -154,6 +153,7 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
                     src={img}
                     alt=""
                     fill
+                    thumb
                     sizes="36px"
                     loading="lazy"
                     className="object-cover"
@@ -163,6 +163,7 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
                   <Link
                     key={i}
                     href={`/product/${product.slug}`}
+            onClick={() => rememberTappedProduct(product)}
                     aria-label={`+${extra + 1} more photos; see all ${images.length} photos of ${product.name}`}
                     className={tileClass}
                   >
@@ -192,8 +193,8 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
             </div>
           )}
 
-          {/* Hover overlay — subtle dark gradient on hover */}
-          <div className="absolute inset-0 z-[1] bg-gradient-to-t from-black/0 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
+          {/* Soft light that follows the pointer */}
+          <span aria-hidden="true" className="glint z-[1]" />
 
           {/* Badges */}
           <div className="pointer-events-none absolute left-2.5 top-2.5 z-10 flex flex-col items-start gap-1.5">
@@ -248,7 +249,7 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
                     >
                       {color.image && (
                         <>
-                          <Image src={color.image} alt="" fill sizes="36px" className="object-cover" />
+                          <Image src={color.image} alt="" fill thumb sizes="36px" className="object-cover" />
                           <span
                             aria-hidden="true"
                             className="absolute bottom-0.5 right-0.5 h-2.5 w-2.5 rounded-full border border-surface"
@@ -269,26 +270,24 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
             onClick={handleWishlist}
             aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Add ${product.name} to wishlist`}
             aria-pressed={wishlisted}
-            className="absolute right-2.5 top-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface/80 text-muted shadow-sm backdrop-blur-sm transition-all duration-200 hover:border-line-strong hover:bg-surface hover:text-fg hover:shadow-md active:scale-90"
+            className="absolute right-2.5 top-2.5 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-surface text-fg shadow-md transition duration-200 ease-soft hover:scale-110 active:scale-90"
           >
             <Heart
-              className={cn("h-[18px] w-[18px] transition-all duration-200", wishlisted && "fill-sale text-sale scale-110")}
+              key={String(wishlisted)}
+              className={cn("h-[18px] w-[18px]", wishlisted && "heart-beat fill-sale text-sale")}
             />
           </button>
         </div>
+        </ViewTransition>
 
         {/* Content */}
         <div className="flex flex-1 flex-col p-3 sm:p-3.5">
-          {/* Category label */}
-          <p className="label-caps mb-1.5 truncate text-subtle tracking-wider">
-            {product.category}
-          </p>
-
           {/* Product name */}
-          <h3 className="text-[13px] font-semibold leading-snug sm:text-sm">
+          <h3 className="font-sans text-sm font-medium leading-snug tracking-normal sm:text-[15px]">
             <Link
               href={`/product/${product.slug}`}
-              className="line-clamp-2 text-fg transition-colors hover:text-accent-hover"
+            onClick={() => rememberTappedProduct(product)}
+              className="line-clamp-2 text-fg transition-colors hover:text-link"
             >
               {product.name}
             </Link>
@@ -321,7 +320,7 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
               onClick={handleAddToCart}
               disabled={isOutOfStock}
               aria-live="polite"
-              className="transition-all duration-200"
+              className={cn("h-10!", !isOutOfStock && !pickingColor && !showAdded && "sheen")}
             >
               {isOutOfStock ? (
                 "Sold out"
@@ -329,7 +328,7 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
                 <span>Cancel</span>
               ) : showAdded ? (
                 <>
-                  <Check className="h-4 w-4" strokeWidth={2.5} />
+                  <DrawnCheck />
                   <span>Added</span>
                 </>
               ) : (
@@ -342,6 +341,7 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
           </div>
         </div>
       </div>
+    </Reveal>
     </motion.div>
   );
 });

@@ -3,15 +3,24 @@
 import { createContext, useContext, useState, useCallback, useMemo, useEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
-export interface Toast {
+export interface ToastExtras {
+  /** Product photo shown in place of the status icon. */
+  image?: string;
+  action?: { label: string; onClick: () => void };
+}
+
+export interface Toast extends ToastExtras {
   id: string;
   message: string;
   type: "success" | "error" | "info";
 }
 
+/** Older toasts make room, so a run of clicks never covers the page. */
+const MAX_TOASTS = 3;
+
 interface ToastContextType {
   toasts: Toast[];
-  addToast: (message: string, type?: Toast["type"]) => void;
+  addToast: (message: string, type?: Toast["type"], extras?: ToastExtras) => void;
   removeToast: (id: string) => void;
 }
 
@@ -44,13 +53,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const idCounter = useRef(0);
 
   const addToast = useCallback(
-    (message: string, type: Toast["type"] = "success") => {
+    (message: string, type: Toast["type"] = "success", extras?: ToastExtras) => {
       idCounter.current += 1;
       const id = `toast-${idCounter.current}`;
-      setToasts((prev) => [...prev, { id, message, type }]);
+      setToasts((prev) => [...prev, { ...extras, id, message, type }].slice(-MAX_TOASTS));
+      // Errors and toasts with a button need longer to read and reach.
       setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 3000);
+      }, type === "error" || extras?.action ? 5000 : 3200);
     },
     []
   );

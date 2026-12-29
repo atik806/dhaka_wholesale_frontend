@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import { getAdminSupabase } from "@/src/lib/admin-supabase";
 import { startVisiblePoll } from "@/src/lib/visible-poll";
 import type { SupabaseClient, RealtimePostgresChangesPayload } from "@supabase/supabase-js";
@@ -48,6 +48,7 @@ export function useRealtimeData<T>({
   const [data, setData] = useState<T[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const refreshRef = useRef<() => Promise<void>>(async () => {});
   const initialFetchRef = useRef(initialFetch);
   const onInsertRef = useRef(onInsert);
   const onUpdateRef = useRef(onUpdate);
@@ -70,9 +71,10 @@ export function useRealtimeData<T>({
     const refreshData = async () => {
       if (!active) return;
       try {
-        setError(null);
         const result = await initialFetchRef.current();
-        if (active) setData(result);
+        if (!active) return;
+        setData(result);
+        setError(null);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Failed to fetch");
       } finally {
@@ -82,6 +84,7 @@ export function useRealtimeData<T>({
 
     // Initial load — data appears immediately, then the polling loop keeps
     // it fresh (M1 removed the JWT realtime relied on).
+    refreshRef.current = refreshData;
     refreshData();
 
     (async () => {
@@ -148,5 +151,7 @@ export function useRealtimeData<T>({
     // `onDelete` prop can't force a resubscribe + refetch on every render.
   }, [table, filter, enabled, primaryKey]);
 
-  return { data, loading, error, setData };
+  const reload = useCallback(() => refreshRef.current(), []);
+
+  return { data, loading, error, setData, reload };
 }

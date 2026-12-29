@@ -109,7 +109,6 @@ export function CustomerReviews({ fallbackData }: CustomerReviewsProps) {
   return (
     <Section>
       <SectionHeader
-        eyebrow="Customer reviews"
         title="What customers say"
         description="Real feedback from shoppers across Bangladesh."
       />

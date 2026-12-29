@@ -5,6 +5,7 @@ import { useDialogFocus } from "@/src/hooks/useDialogFocus";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
+import { EASE_SOFT } from "@/src/lib/motion";
 import { cn } from "@/src/lib/utils";
 import type { ReactNode } from "react";
 
@@ -13,7 +14,7 @@ interface ModalProps {
   onClose: () => void;
   title?: ReactNode;
   description?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
   footer?: ReactNode;
   size?: "sm" | "md" | "lg";
   className?: string;
@@ -51,7 +52,7 @@ export function Modal({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-brand-deep/60"
           />
           <motion.div
             ref={dialogRef}
@@ -61,13 +62,13 @@ export function Modal({
             aria-describedby={description ? descriptionId : undefined}
             aria-label={title ? undefined : "Dialog"}
             tabIndex={-1}
-            initial={{ opacity: 0, y: 24, scale: 0.98 }}
+            initial={{ opacity: 0, y: 56, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 400, damping: 32 }}
+            exit={{ opacity: 0, y: 32, transition: { duration: 0.16 } }}
+            transition={{ duration: 0.45, ease: EASE_SOFT }}
             className={cn(
               "relative w-full bg-surface border border-line shadow-xl",
-              "rounded-t-2xl sm:rounded-xl max-h-[92dvh] flex flex-col",
+              "rounded-t-3xl sm:rounded-2xl max-h-[92dvh] flex flex-col overflow-hidden",
               sizes[size],
               className,
             )}
@@ -75,7 +76,7 @@ export function Modal({
             {(title || description) && (
               <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-4 border-b border-line shrink-0">
                 <div className="min-w-0">
-                  {title && <h2 id={titleId} className="text-lg font-bold text-fg">{title}</h2>}
+                  {title && <h2 id={titleId} className="text-xl font-semibold text-fg">{title}</h2>}
                   {description && (
                     <p id={descriptionId} className="text-[13px] text-muted mt-0.5">{description}</p>
                   )}
@@ -83,15 +84,15 @@ export function Modal({
                 <button
                   onClick={onClose}
                   aria-label="Close"
-                  className="shrink-0 p-1.5 -mr-1.5 rounded-md text-subtle hover:text-fg hover:bg-surface-2 transition-colors"
+                  className="-mr-2 -mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted transition duration-300 ease-soft hover:rotate-90 hover:text-fg"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
             )}
-            <div className="px-5 sm:px-6 py-5 overflow-y-auto">{children}</div>
+            {children && <div className="px-5 sm:px-6 py-5 overflow-y-auto">{children}</div>}
             {footer && (
-              <div className="px-5 sm:px-6 py-4 border-t border-line bg-surface-2 rounded-b-xl shrink-0">
+              <div className="px-5 sm:px-6 py-4 shrink-0 border-t border-line bg-surface pb-[max(1rem,env(safe-area-inset-bottom))]">
                 {footer}
               </div>
             )}

@@ -2,11 +2,13 @@
 
 import { createContext, useContext, useLayoutEffect, useCallback, useSyncExternalStore, useMemo } from "react";
 import type { ReactNode } from "react";
+import { wipeTheme } from "@/src/lib/motion";
 import { applyTheme, parseTheme, readStoredTheme, saveTheme, THEME_STORAGE_KEY, type Theme } from "@/src/lib/theme";
 
 interface ThemeContextType {
   theme: Theme;
-  toggleTheme: () => void;
+  /** Pass the click event so the new theme can spread out from the pressed switch. */
+  toggleTheme: (event?: { currentTarget: EventTarget | null }) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | null>(null);
@@ -44,8 +46,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     applyTheme(readStoredTheme());
   }, []);
 
-  const toggleTheme = useCallback(() => {
-    saveTheme(getSnapshot() === "dark" ? "light" : "dark");
+  const toggleTheme = useCallback<ThemeContextType["toggleTheme"]>((event) => {
+    const change = () => saveTheme(getSnapshot() === "dark" ? "light" : "dark");
+    const from = event?.currentTarget;
+    if (from instanceof Element) wipeTheme(change, from);
+    else change();
   }, []);
 
   const contextValue = useMemo(() => ({ theme, toggleTheme }), [theme, toggleTheme]);
