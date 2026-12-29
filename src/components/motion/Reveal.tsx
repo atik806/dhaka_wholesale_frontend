@@ -3,7 +3,7 @@
 import { Fragment, useLayoutEffect, useRef, type CSSProperties, type ElementType, type ReactNode } from "react";
 import { prefersReducedMotion } from "@/src/lib/motion";
 
-export type RevealVariant = "rise" | "left" | "right" | "drop" | "zoom" | "curtain" | "words";
+export type RevealVariant = "rise" | "left" | "right" | "drop" | "zoom" | "curtain" | "words" | "motto";
 
 let observer: IntersectionObserver | null = null;
 

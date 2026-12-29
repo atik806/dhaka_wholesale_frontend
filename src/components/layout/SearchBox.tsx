@@ -89,8 +89,9 @@ function SearchResults({ search, onPick }: { search: ReturnType<typeof useProduc
               href={`/shop/${category.slug}`}
               onClick={onPick}
               style={{ "--d": `${i * 45}ms` } as React.CSSProperties}
-              className="enter inline-flex min-h-10 items-center rounded-full border border-line-strong px-4 text-sm font-medium text-fg transition-colors hover:border-accent hover:bg-accent-soft"
+              className="enter group inline-flex h-11 items-center gap-2.5 rounded-full border border-line-strong pl-1 pr-4 text-sm font-medium text-fg transition-colors hover:border-accent hover:bg-accent-soft"
             >
+              <span className="relative h-[34px] w-[34px] overflow-hidden rounded-full bg-surface-2"><Image src={category.image || "/placeholder.svg"} alt="" fill thumb sizes="34px" className="object-cover transition-transform duration-500 ease-soft group-hover:scale-[1.15]" /></span>
               {category.name}
             </Link>
           ))}

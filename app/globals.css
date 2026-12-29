@@ -692,6 +692,144 @@
   animation: drive 2.4s var(--ease-soft) 0.5s backwards;
 }
 
+/* A photo that unrolls from the top. */
+@keyframes unroll {
+  from {
+    clip-path: inset(0 0 100% 0 round 0.75rem);
+  }
+}
+@utility unroll {
+  animation: unroll 0.9s var(--ease-soft) var(--d, 0ms) backwards;
+}
+
+/* ---------------------------------------------------------------------------
+   The footer motto (src/components/layout/Motto.tsx)
+   The light on the thread and the light on each word share one 7s loop.
+--------------------------------------------------------------------------- */
+.motto {
+  --loop: 7s;
+  position: relative;
+  text-align: center;
+}
+.motto::before {
+  content: "";
+  position: absolute;
+  inset: -2.5rem 0;
+  margin-inline: auto;
+  max-width: 44rem;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 17%, transparent), transparent);
+}
+.motto-thread {
+  position: absolute;
+  top: 0.36em;
+  left: 50%;
+  width: min(100%, 23em);
+  height: 2px;
+  translate: -50%;
+  container-type: inline-size;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 75%, transparent) 22% 78%, transparent);
+}
+.motto-spark {
+  position: absolute;
+  top: -2px;
+  left: 0;
+  width: 5rem;
+  height: 6px;
+  margin-left: -5rem;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(closest-side at 80% 50%, #fff, color-mix(in srgb, var(--accent) 70%, transparent) 45%, transparent);
+  filter: drop-shadow(0 0 6px var(--accent));
+}
+/* The lights wait until the words have settled on the thread. */
+.motto:not([data-reveal="wait"]) .motto-spark {
+  animation: motto-spark var(--loop) linear 2.4s infinite;
+}
+@keyframes motto-spark {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  20% {
+    opacity: 1;
+  }
+  24%,
+  100% {
+    transform: translateX(calc(100cqw + 5rem));
+    opacity: 0;
+  }
+}
+.motto-word {
+  position: relative;
+  display: inline-block;
+  transform-origin: 50% 0.36em;
+}
+/* The light passing over the letters: a white copy of the word behind a moving slit. */
+.motto-word::after {
+  content: attr(data-word);
+  content: attr(data-word) / "";
+  position: absolute;
+  inset: 0;
+  color: #fffaf0;
+  pointer-events: none;
+  mask: linear-gradient(105deg, transparent 44%, #000 50%, transparent 56%) 100% 0 / 300% 100% no-repeat;
+}
+.motto:not([data-reveal="wait"]) .motto-word::after {
+  animation: motto-gleam var(--loop) linear calc(2.9s + var(--i) * 0.24s) infinite;
+}
+@keyframes motto-gleam {
+  0% {
+    mask-position: 100% 0;
+  }
+  9%,
+  100% {
+    mask-position: 0% 0;
+  }
+}
+[data-reveal="wait"][data-variant="motto"] {
+  opacity: 1;
+}
+[data-reveal="wait"] > .motto-thread {
+  scale: 0 1;
+}
+[data-reveal="in"] > .motto-thread {
+  transition: scale 1.1s var(--ease-soft);
+}
+[data-reveal="wait"] .motto-word {
+  opacity: 0;
+}
+[data-reveal="in"] .motto-word {
+  animation: hang-word 2.1s ease-in-out calc(0.45s + var(--i) * 0.2s) backwards;
+}
+@keyframes hang-word {
+  0% {
+    opacity: 0;
+    translate: 0 -1.1em;
+    rotate: 0deg;
+    animation-timing-function: ease-in;
+  }
+  20% {
+    opacity: 1;
+    translate: 0 0;
+    rotate: -12deg;
+  }
+  40% {
+    rotate: 8deg;
+  }
+  60% {
+    rotate: -4.5deg;
+  }
+  80% {
+    rotate: 2deg;
+  }
+  100% {
+    rotate: 0deg;
+  }
+}
+
 /* Bars and lines that grow from one end. */
 @keyframes grow-x {
   from {
@@ -849,6 +987,8 @@ html[data-theme-wipe]::view-transition-new(root) {
   .search-idle,
   .steam,
   .road,
+  .motto-spark,
+  .motto-word::after,
   .shimmer::after {
     animation: none !important;
   }
