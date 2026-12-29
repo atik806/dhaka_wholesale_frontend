@@ -743,6 +743,30 @@
   animation: unroll 0.9s var(--ease-soft) var(--d, 0ms) backwards;
 }
 
+/* The line along the top that grows while the page is read (ScrollProgress.tsx). */
+.scroll-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 110;
+  height: 3px;
+  background: linear-gradient(to right, var(--accent), #ffd98a);
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+  @supports (animation-timeline: scroll()) {
+    animation: scroll-progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+@keyframes scroll-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 /* ---------------------------------------------------------------------------
    The footer motto (src/components/layout/Motto.tsx, MottoScene.tsx)
    One house takes 14s and every part below runs on that clock (1% = 0.14s):
@@ -802,12 +826,30 @@
     overflow: visible;
   }
 }
-/* The street fades out on both sides. */
+/* The street is a picture with round corners. */
 .motto-street {
   position: absolute;
   inset: 0;
   overflow: clip;
-  mask-image: linear-gradient(to right, transparent, #000 9%, #000 95%, transparent);
+  border-radius: calc(var(--u) * 14);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14), 0 1.5rem 3rem -1.5rem #000;
+}
+/* The sky, and the light that lies over the street. The next hour waits, unseen. */
+.motto-hour {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  &[data-now] {
+    opacity: 1;
+  }
+  & > span {
+    position: absolute;
+    inset: 0;
+  }
+  /* From the garden wall down: a house brings its own light. */
+  &.motto-light {
+    top: calc(var(--u) * 200);
+  }
 }
 .motto-stop {
   position: absolute;
@@ -827,21 +869,27 @@
 [data-j="woman"] {
   transform: scale(var(--tall));
 }
+[data-j="hand"] {
+  --shape: 1;
+}
+[data-j="other-hand"] {
+  --shape: 0;
+}
 [data-now] [data-j="door"] {
-  transform: perspective(calc(var(--u) * 520)) rotateY(-74deg);
+  transform: perspective(calc(var(--u) * 520)) rotateY(-80deg);
 }
 [data-j^="his-near"] {
   transform: rotate(var(--hold));
 }
-:is([data-j^="his-far"], [data-j^="her-near"], [data-j^="her-far"]) {
+:is([data-j^="his-far"], [data-j^="her-left"], [data-j^="her-right"]) {
   transform: rotate(var(--rest));
 }
-:is([data-j="her-near-held"], [data-j="happy"], [data-j="his-happy"], .motto-knock) {
+:is([data-j="her-right-held"], [data-j="other-hand"], [data-j="happy"], [data-j="his-happy"], .motto-knock) {
   opacity: 0;
 }
 .motto-knock {
   position: absolute;
-  left: calc(var(--u) * 193);
+  left: calc(var(--u) * 199);
   top: calc(var(--u) * 66);
   padding: 0.25em 0.65em 0.35em;
   border-radius: 1em;
@@ -849,23 +897,23 @@
   color: #12344d;
   font: italic 700 calc(var(--u) * 12) / 1 var(--font-serif);
   &[data-second] {
-    left: calc(var(--u) * 201);
+    left: calc(var(--u) * 207);
     top: calc(var(--u) * 43);
     font-size: calc(var(--u) * 14);
   }
 }
 .motto-say {
   position: absolute;
-  right: 55%;
-  top: 0;
+  right: 51%;
+  top: calc(var(--u) * 5);
   width: max-content;
-  padding: 0.4rem 0.6rem;
+  padding: 0.35rem 0.6rem;
   border-radius: 0.9rem;
   background: #fff;
   color: #12344d;
-  font-size: 0.74rem;
+  font-size: min(0.74rem, var(--u) * 14.5);
   font-weight: 500;
-  line-height: 1.3;
+  line-height: 1.25;
   text-align: center;
   transform-origin: 92% 115%;
   & b {
@@ -882,15 +930,14 @@
     border-top-color: #fff;
   }
   @media (width >= 40rem) {
-    right: 60%;
-    padding: 0.5rem 0.8rem;
+    padding: 0.4rem 0.8rem;
     font-size: 0.95rem;
   }
 }
 .motto-joy {
   position: absolute;
-  left: calc(var(--u) * 233);
-  top: calc(var(--u) * 124);
+  left: calc(var(--u) * 240);
+  top: calc(var(--u) * 122);
   & > span {
     position: absolute;
     left: calc(var(--u) * var(--i) * 13);
@@ -923,7 +970,7 @@
 /* The story starts once the scene is there. */
 .motto:not([data-reveal="wait"]) {
   /* :where adds no weight, so the names below win over this shorthand. */
-  & :where(.motto-stop, .mj, [data-j="far"], [data-j$="calm"], [data-j$="happy"], .motto-knock, .motto-say, .motto-joy > span),
+  & :where(.motto-stop, .motto-hour, .mj, [data-j="far"], [data-j$="hand"], [data-j$="calm"], [data-j$="happy"], .motto-knock, .motto-say, .motto-joy > span),
   & :where(.motto-word)::after {
     animation: 14s ease-in-out var(--at, 0.8s) infinite both;
   }
@@ -935,8 +982,15 @@
       animation-name: mt-leave;
     }
   }
-  & .motto-stop :is(.mj, svg) {
+  & .motto-stop :is(.mj, svg),
+  & .motto-hour {
     animation-iteration-count: 1;
+  }
+  & .motto-hour:not([data-now]) {
+    animation-name: mt-next-hour;
+  }
+  & .motto-light[data-now] {
+    animation-name: mt-last-hour;
   }
   & [data-j="far"] {
     animation-name: mt-far;
@@ -947,11 +1001,24 @@
   & [data-j="woman"] {
     animation-name: mt-woman;
   }
-  & :is([data-j^="her-near"], [data-j^="her-far"]) {
+  & :is([data-j^="her-left"], [data-j^="her-right"]) {
     animation-name: mt-her-arm;
   }
-  & [data-j="her-near-held"] {
+  /* A forearm and a hand follow a moment later than what carries them. */
+  & [data-j^="her-"][data-j$="-fore"] {
+    animation-delay: calc(var(--at, 0.8s) + 0.05s);
+  }
+  & [data-j^="her-"][data-j$="-wrist"] {
+    animation-delay: calc(var(--at, 0.8s) + 0.1s);
+  }
+  & [data-j="her-right-held"] {
     animation-name: mt-her-arm, mt-her-parcel;
+  }
+  & [data-j="woman"] :is([data-j="hand"], [data-j="other-hand"]) {
+    animation-name: mt-open-hand;
+  }
+  & [data-j="man"] :is([data-j="hand"], [data-j="other-hand"]) {
+    animation-name: mt-fist;
   }
   & [data-j="her-head"] {
     animation-name: mt-her-head;
@@ -1068,6 +1135,27 @@
     transform: translateX(-32.5%);
   }
 }
+/* One hour comes over the other while he walks. */
+@keyframes mt-next-hour {
+  0%,
+  79% {
+    opacity: 0;
+  }
+  98%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes mt-last-hour {
+  0%,
+  79% {
+    opacity: 1;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
 /* Four strides of four moments; every joint of a leg has its own four angles. */
 @keyframes mt-step {
   0%,
@@ -1104,6 +1192,8 @@
   0%,
   4%,
   17%,
+  35%,
+  52%,
   68%,
   78%,
   79.375%,
@@ -1120,6 +1210,10 @@
   8%,
   11.2% {
     transform: rotate(1.4deg);
+  }
+  41%,
+  47% {
+    transform: translateX(calc(var(--u) * var(--by))) rotate(var(--lean));
   }
   72% {
     transform: rotate(-1.5deg);
@@ -1152,7 +1246,7 @@
   }
   24%,
   64% {
-    transform: perspective(calc(var(--u) * 520)) rotateY(-74deg);
+    transform: perspective(calc(var(--u) * 520)) rotateY(-80deg);
   }
 }
 /* She comes to the door, may hop with joy, and steps back in. */
@@ -1167,11 +1261,17 @@
     transform: translate(calc(var(--u) * 3), calc(var(--u) * -5)) scale(calc(var(--tall) * 0.96));
   }
   25%,
+  36%,
+  52%,
   53%,
   55.4%,
   57.8%,
   62% {
     transform: scale(var(--tall));
+  }
+  42%,
+  47% {
+    transform: translateX(calc(var(--u) * var(--by))) rotate(var(--lean)) scale(var(--tall));
   }
   54.2%,
   56.6% {
@@ -1184,17 +1284,48 @@
     transform: rotate(var(--rest));
   }
   42%,
-  46.5% {
+  47% {
     transform: rotate(var(--reach));
   }
-  51%,
-  62%,
+  51.5%,
+  64.5%,
   100% {
     transform: rotate(var(--hold));
   }
-  55%,
-  59% {
+  54.8%,
+  57.4%,
+  60% {
     transform: rotate(var(--thanks));
+  }
+  56.1%,
+  58.7%,
+  61.3% {
+    transform: rotate(var(--again));
+  }
+}
+/* Her hand opens to wave; his closes to knock. The two shapes of a hand take turns. */
+@keyframes mt-open-hand {
+  0%,
+  52.6%,
+  63.4%,
+  100% {
+    opacity: var(--shape);
+  }
+  53.6%,
+  62.4% {
+    opacity: calc(1 - var(--shape));
+  }
+}
+@keyframes mt-fist {
+  0%,
+  3%,
+  15.5%,
+  100% {
+    opacity: var(--shape);
+  }
+  4%,
+  14.5% {
+    opacity: calc(1 - var(--shape));
   }
 }
 /* For a moment both hold the same parcel in the same place; then only she does. */
@@ -1228,10 +1359,10 @@
     transform: rotate(var(--hold));
   }
   41%,
-  46.5% {
+  47% {
     transform: rotate(var(--offer));
   }
-  51%,
+  52%,
   66% {
     transform: rotate(var(--rest));
   }
@@ -1262,8 +1393,9 @@
   0%,
   2%,
   17%,
-  50%,
-  61%,
+  35%,
+  51.5%,
+  62%,
   78%,
   100% {
     transform: rotate(var(--rest));
@@ -1277,9 +1409,21 @@
   11.1% {
     transform: rotate(var(--knock));
   }
-  53.5%,
-  57.5% {
+  41%,
+  47% {
+    transform: rotate(var(--under));
+  }
+  53.2% {
+    transform: rotate(var(--lift));
+    animation-timing-function: ease-out;
+  }
+  55%,
+  58.5% {
     transform: rotate(var(--salute));
+  }
+  60.4% {
+    transform: rotate(var(--lift));
+    animation-timing-function: ease-out;
   }
   80.75%,
   86.25%,
@@ -1337,7 +1481,7 @@
   }
   41%,
   45% {
-    transform: rotate(-6deg);
+    transform: rotate(2deg);
   }
   51% {
     transform: rotate(4deg);
