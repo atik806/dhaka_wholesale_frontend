@@ -22,7 +22,7 @@ const HIGHLIGHTS = [
 
 /** Thread lengths in px, so the cards hang unevenly like stock on a real rail. */
 const THREADS = [34, 74, 46, 92, 38, 68, 52, 84];
-/** Photos the first screen shows; the rest load when the rail is scrolled. */
+/** Cards the first screen shows. Only these sparkle; other photos load when the rail is scrolled. */
 const EAGER = 4; // the first two, all a phone shows, also get priority
 
 /** Shown only when the catalogue cannot be reached. */
@@ -187,8 +187,12 @@ export function HeroSection({ fallbackData }: HeroSectionProps = {}) {
                           fetchPriority={i < 2 ? "high" : "auto"}
                           className="object-cover transition-transform duration-700 ease-soft group-hover:scale-[1.07]"
                         />
-                        <Glint className="left-[58%] top-[30%]" delay={i * 700} size={18} />
-                        <Glint className="left-[32%] top-[54%]" delay={900 + i * 520} size={12} />
+                        {i < EAGER && (
+                          <>
+                            <Glint className="left-[58%] top-[30%]" delay={400 + i * 350} size={18} />
+                            <Glint className="left-[32%] top-[54%]" delay={850 + i * 260} size={12} />
+                          </>
+                        )}
                       </span>
                       <span className="mt-2.5 block line-clamp-2 min-h-[2.1rem] text-[13px] font-medium leading-snug">{card.name}</span>
                       <span className="mt-1 flex items-center justify-between pb-0.5">
