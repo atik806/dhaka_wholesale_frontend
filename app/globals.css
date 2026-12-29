@@ -350,15 +350,16 @@
    Reveal on scroll (src/components/motion/Reveal.tsx)
    Content is visible by default. The script marks only what starts below the
    fold as waiting, so nothing stays hidden when scripts are slow or blocked.
+   Entrances here and below play --d, the stagger set in the markup, at half length.
 --------------------------------------------------------------------------- */
 
 [data-reveal="in"] {
   transition:
-    opacity 0.6s var(--ease-soft) var(--d, 0ms),
-    translate 0.9s var(--ease-soft) var(--d, 0ms),
-    scale 0.9s var(--ease-soft) var(--d, 0ms),
-    rotate 0.9s var(--ease-soft) var(--d, 0ms),
-    clip-path 1s var(--ease-soft) var(--d, 0ms);
+    opacity 0.35s var(--ease-soft) calc(var(--d, 0ms) / 2),
+    translate 0.55s var(--ease-soft) calc(var(--d, 0ms) / 2),
+    scale 0.55s var(--ease-soft) calc(var(--d, 0ms) / 2),
+    rotate 0.55s var(--ease-soft) calc(var(--d, 0ms) / 2),
+    clip-path 0.7s var(--ease-soft) calc(var(--d, 0ms) / 2);
 }
 [data-reveal="wait"] {
   opacity: 0;
@@ -384,7 +385,7 @@
   clip-path: inset(0 round 1rem);
 }
 [data-reveal="in"][data-variant="curtain"] > * {
-  transition: clip-path 1s var(--ease-soft) var(--d, 0ms);
+  transition: clip-path 0.7s var(--ease-soft) calc(var(--d, 0ms) / 2);
 }
 [data-reveal="wait"][data-variant="curtain"] {
   opacity: 1;
@@ -410,10 +411,10 @@
   translate: 0 115%;
 }
 [data-reveal="in"] .words > span > span {
-  transition: translate 0.85s var(--ease-soft) calc(var(--d, 0ms) + var(--i) * 45ms);
+  transition: translate 0.5s var(--ease-soft) calc(var(--d, 0ms) / 2 + var(--i) * 25ms);
 }
 .words-now > span > span {
-  animation: word-rise 0.95s var(--ease-soft) calc(var(--d, 0ms) + var(--i) * 55ms) backwards;
+  animation: word-rise 0.55s var(--ease-soft) calc(var(--d, 0ms) / 2 + var(--i) * 25ms) backwards;
 }
 @keyframes word-rise {
   from {
@@ -429,7 +430,7 @@
   }
 }
 @utility enter {
-  animation: rise-in 0.7s var(--ease-soft) var(--d, 0ms) backwards;
+  animation: rise-in 0.45s var(--ease-soft) calc(var(--d, 0ms) / 2) backwards;
 }
 @keyframes pop-in {
   from {
@@ -448,7 +449,7 @@
   }
 }
 .hang-in {
-  animation: hang-in 0.8s var(--ease-soft) var(--d, 0ms) backwards;
+  animation: hang-in 0.6s var(--ease-soft) calc(var(--d, 0ms) / 2) backwards;
 }
 
 /* ---------------------------------------------------------------------------
@@ -517,9 +518,14 @@
     transform: scale(1) rotate(60deg);
   }
 }
+/* Twice after loading, then only under a pointer: sparkles that never stop
+   kept slow phones half busy, even those scrolled off the screen. */
 .twinkle {
-  animation: twinkle 3.2s ease-in-out var(--d, 0ms) infinite;
+  animation: twinkle 3.2s ease-in-out var(--d, 0ms) 2;
   transform: scale(0);
+}
+.group:hover .twinkle {
+  animation: twinkle 1.8s ease-in-out calc(var(--d, 0ms) / 4) infinite;
 }
 
 @keyframes heart-beat {
@@ -705,129 +711,407 @@
 
 /* ---------------------------------------------------------------------------
    The footer motto (src/components/layout/Motto.tsx)
-   The light on the thread and the light on each word share one 7s loop.
+   One 10s story, so every part below runs on the same clock (1% = 0.1s).
+   --h is the height of the two people; the hands sit at fixed parts of it.
 --------------------------------------------------------------------------- */
 .motto {
-  --loop: 7s;
   position: relative;
-  text-align: center;
 }
 .motto::before {
   content: "";
   position: absolute;
-  inset: -2.5rem 0;
+  inset: -2rem 0;
   margin-inline: auto;
-  max-width: 44rem;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 17%, transparent), transparent);
+  max-width: 48rem;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, transparent), transparent);
 }
-.motto-thread {
-  position: absolute;
-  top: 0.36em;
-  left: 50%;
-  width: min(100%, 23em);
-  height: 2px;
-  translate: -50%;
+.motto-stage {
+  --h: 7.5rem;
+  --run: calc(100cqw - var(--h) * 1.407);
+  --arc: calc(var(--h) * -0.42);
+  position: relative;
   container-type: inline-size;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 75%, transparent) 22% 78%, transparent);
+  display: grid;
+  grid-template: "seller buyer" auto "text text" auto / auto auto;
+  justify-content: space-between;
+  row-gap: 0.75rem;
+  width: min(100%, 20rem);
+  margin-inline: auto;
+  @media (width >= 40rem) {
+    --h: 8.25rem;
+    grid-template: "seller text buyer" auto / auto 1fr auto;
+    align-items: end;
+    width: min(100%, 39rem);
+  }
 }
-.motto-spark {
+.motto-seller,
+.motto-buyer {
+  position: relative;
+  height: var(--h);
+  & svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+.motto-seller {
+  grid-area: seller;
+  aspect-ratio: 132 / 150;
+}
+.motto-buyer {
+  grid-area: buyer;
+  aspect-ratio: 110 / 150;
+}
+.motto-text {
+  grid-area: text;
+  text-align: center;
+}
+.motto-head,
+.motto-arm {
   position: absolute;
-  top: -2px;
-  left: 0;
-  width: 5rem;
-  height: 6px;
-  margin-left: -5rem;
-  border-radius: 50%;
+  inset: 0;
+}
+.motto-seller .motto-head {
+  transform-origin: 50% 52%;
+}
+.motto-buyer .motto-head {
+  transform-origin: 53% 42%;
+}
+.motto-seller .motto-arm {
+  transform-origin: 63.6% 60%;
+}
+.motto-buyer .motto-arm {
+  transform-origin: 44.5% 48%;
+}
+
+/* Things that change hands: the outer element crosses, the inner one arcs. */
+.motto-fly {
+  --size: 1.35rem;
+  position: absolute;
+  top: calc(var(--h) * 0.59 - var(--size) / 2);
+  left: calc(var(--h) * 0.787 - var(--size) / 2);
+  width: var(--size);
+  height: var(--size);
   opacity: 0;
-  background: radial-gradient(closest-side at 80% 50%, #fff, color-mix(in srgb, var(--accent) 70%, transparent) 45%, transparent);
-  filter: drop-shadow(0 0 6px var(--accent));
-}
-/* The lights wait until the words have settled on the thread. */
-.motto:not([data-reveal="wait"]) .motto-spark {
-  animation: motto-spark var(--loop) linear 2.4s infinite;
-}
-@keyframes motto-spark {
-  0% {
-    transform: translateX(0);
-    opacity: 0;
+  & > span {
+    display: block;
   }
-  4% {
+  &[data-item="parcel"] {
+    --size: 2rem;
     opacity: 1;
   }
-  20% {
-    opacity: 1;
+  &[data-item="back"] {
+    --size: 1.7rem;
   }
-  24%,
-  100% {
-    transform: translateX(calc(100cqw + 5rem));
-    opacity: 0;
+}
+.motto-joy {
+  position: absolute;
+  top: calc(var(--h) * 0.3);
+  right: calc(var(--h) * 0.62);
+  & > span {
+    position: absolute;
+    right: calc(var(--i) * 1.1rem - 0.9rem);
+    top: calc((var(--i) - 1) * (var(--i) - 1) * 0.7rem);
+    width: calc(1.1rem - var(--i) * 0.15rem);
+    transform: scale(0);
   }
 }
 .motto-word {
   position: relative;
   display: inline-block;
-  transform-origin: 50% 0.36em;
 }
-/* The light passing over the letters: a white copy of the word behind a moving slit. */
+/* The light on the words: a white copy that fades in and out. */
 .motto-word::after {
   content: attr(data-word);
   content: attr(data-word) / "";
   position: absolute;
   inset: 0;
   color: #fffaf0;
+  opacity: 0;
   pointer-events: none;
-  mask: linear-gradient(105deg, transparent 44%, #000 50%, transparent 56%) 100% 0 / 300% 100% no-repeat;
 }
-.motto:not([data-reveal="wait"]) .motto-word::after {
-  animation: motto-gleam var(--loop) linear calc(2.9s + var(--i) * 0.24s) infinite;
-}
-@keyframes motto-gleam {
-  0% {
-    mask-position: 100% 0;
+
+/* The story starts once the people have walked in. */
+.motto:not([data-reveal="wait"]) {
+  & .motto-fly,
+  & .motto-fly > span,
+  & .motto-arm,
+  & .motto-head,
+  & .motto-joy > span,
+  & .motto-word::after {
+    animation: 10s linear var(--at, 0.9s) infinite;
   }
-  9%,
+  & [data-item="extra"],
+  & [data-item="extra"] > span {
+    --at: 1.25s;
+  }
+  & .motto-joy > span {
+    --at: calc(0.9s + var(--i) * 0.16s);
+    animation-name: motto-joy;
+  }
+  & .motto-word::after {
+    --at: calc(0.9s + var(--i) * 0.22s);
+    animation-name: motto-light;
+  }
+  & .motto-head {
+    animation-name: motto-nod;
+  }
+  & .motto-buyer .motto-arm {
+    animation-name: motto-buyer-arm;
+  }
+  & .motto-seller .motto-arm {
+    animation-name: motto-seller-arm;
+  }
+  & :is([data-item="pay"], [data-item="extra"]) {
+    animation-name: motto-pay;
+    & > span {
+      animation-name: motto-pay-arc;
+    }
+  }
+  & [data-item="parcel"] {
+    animation-name: motto-parcel;
+    & > span {
+      animation-name: motto-parcel-arc;
+    }
+  }
+  & [data-item="back"] {
+    animation-name: motto-back;
+    & > span {
+      animation-name: motto-back-arc;
+    }
+  }
+}
+.motto-stage[data-paused] *,
+.motto-stage[data-paused] *::after {
+  animation-play-state: paused !important;
+}
+
+/* 0.8s: the buyer pays, with one coin too many. */
+@keyframes motto-pay {
+  0%,
+  7% {
+    transform: translateX(var(--run));
+    opacity: 0;
+  }
+  8% {
+    transform: translateX(var(--run));
+    opacity: 1;
+  }
+  21% {
+    transform: none;
+    opacity: 1;
+  }
+  22%,
   100% {
-    mask-position: 0% 0;
+    transform: none;
+    opacity: 0;
   }
 }
+@keyframes motto-pay-arc {
+  0%,
+  8% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  14.5% {
+    transform: translateY(var(--arc)) rotate(-180deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+  21%,
+  100% {
+    transform: rotate(-360deg);
+  }
+}
+/* 3s: the parcel goes over. A new one is on the counter for the next round. */
+@keyframes motto-parcel {
+  0%,
+  30% {
+    transform: none;
+    opacity: 1;
+  }
+  44%,
+  90% {
+    transform: translateX(var(--run));
+    opacity: 1;
+  }
+  93% {
+    transform: translateX(var(--run));
+    opacity: 0;
+  }
+  93.1%,
+  95% {
+    transform: none;
+    opacity: 0;
+  }
+  98%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes motto-parcel-arc {
+  0%,
+  30% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  37% {
+    transform: translateY(var(--arc)) rotate(7deg);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+  44%,
+  100% {
+    transform: none;
+  }
+}
+/* 5.4s: the seller gives the extra coin back. */
+@keyframes motto-back {
+  0%,
+  53% {
+    transform: none;
+    opacity: 0;
+  }
+  54% {
+    transform: none;
+    opacity: 1;
+  }
+  69% {
+    transform: translateX(var(--run));
+    opacity: 1;
+  }
+  71%,
+  100% {
+    transform: translateX(var(--run));
+    opacity: 0;
+  }
+}
+@keyframes motto-back-arc {
+  0%,
+  54% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+  }
+  61.5% {
+    transform: translateY(calc(var(--arc) * 1.15)) rotate(180deg) scale(1.15);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  }
+  69%,
+  100% {
+    transform: translateY(-0.9rem) rotate(360deg);
+  }
+}
+@keyframes motto-buyer-arm {
+  0%,
+  3%,
+  14%,
+  38%,
+  50%,
+  64%,
+  76%,
+  100% {
+    transform: none;
+    animation-timing-function: ease-in-out;
+  }
+  8% {
+    transform: rotate(16deg);
+  }
+  44% {
+    transform: rotate(-7deg);
+  }
+  69% {
+    transform: rotate(10deg);
+  }
+}
+@keyframes motto-seller-arm {
+  0%,
+  17%,
+  28%,
+  38%,
+  50%,
+  62%,
+  100% {
+    transform: none;
+    animation-timing-function: ease-in-out;
+  }
+  22% {
+    transform: rotate(7deg);
+  }
+  31% {
+    transform: rotate(-13deg);
+  }
+  55% {
+    transform: rotate(-18deg);
+  }
+}
+@keyframes motto-nod {
+  0%,
+  69%,
+  84%,
+  100% {
+    transform: none;
+    animation-timing-function: ease-in-out;
+  }
+  73%,
+  80% {
+    transform: translateY(2%) rotate(5deg);
+  }
+  76.5% {
+    transform: rotate(-3deg);
+  }
+}
+@keyframes motto-joy {
+  0%,
+  69%,
+  82%,
+  100% {
+    transform: scale(0);
+    animation-timing-function: ease-in-out;
+  }
+  75% {
+    transform: scale(1) rotate(60deg);
+  }
+}
+@keyframes motto-light {
+  0%,
+  69%,
+  86%,
+  100% {
+    opacity: 0;
+    animation-timing-function: ease-in-out;
+  }
+  75% {
+    opacity: 1;
+  }
+}
+
+/* The people walk in from their own side and the words rise between them. */
 [data-reveal="wait"][data-variant="motto"] {
   opacity: 1;
-}
-[data-reveal="wait"] > .motto-thread {
-  scale: 0 1;
-}
-[data-reveal="in"] > .motto-thread {
-  transition: scale 1.1s var(--ease-soft);
-}
-[data-reveal="wait"] .motto-word {
-  opacity: 0;
-}
-[data-reveal="in"] .motto-word {
-  animation: hang-word 2.1s ease-in-out calc(0.45s + var(--i) * 0.2s) backwards;
-}
-@keyframes hang-word {
-  0% {
+  & :is(.motto-seller, .motto-buyer, .motto-word, .motto-fly) {
     opacity: 0;
-    translate: 0 -1.1em;
-    rotate: 0deg;
-    animation-timing-function: ease-in;
   }
-  20% {
-    opacity: 1;
-    translate: 0 0;
-    rotate: -12deg;
+  & .motto-seller {
+    translate: -2.5rem 0;
   }
-  40% {
-    rotate: 8deg;
+  & .motto-buyer {
+    translate: 2.5rem 0;
   }
-  60% {
-    rotate: -4.5deg;
+  & .motto-word {
+    translate: 0 60%;
   }
-  80% {
-    rotate: 2deg;
+}
+[data-reveal="in"][data-variant="motto"] {
+  & :is(.motto-seller, .motto-buyer) {
+    transition:
+      opacity 0.4s,
+      translate 0.7s var(--ease-soft);
   }
-  100% {
-    rotate: 0deg;
+  & .motto-word {
+    transition:
+      opacity 0.4s,
+      translate 0.6s var(--ease-soft);
+    transition-delay: calc(0.25s + var(--i) * 0.09s);
   }
 }
 
@@ -1030,11 +1314,15 @@ input[type="radio"] {
     opacity: 0;
   }
 }
+/* Taps reach the new page while it is still arriving. */
+::view-transition {
+  pointer-events: none;
+}
 ::view-transition-old(.page) {
-  animation: page-out 0.12s ease-out both;
+  animation: page-out 0.08s ease-out both;
 }
 ::view-transition-new(.page) {
-  animation: page-in 0.45s var(--ease-soft) 0.05s both;
+  animation: page-in 0.22s var(--ease-soft) both;
 }
 /* The bars stay put, above the page that is changing underneath. */
 .vt-header {
@@ -1061,7 +1349,7 @@ html[data-theme-wipe] :is(.vt-header, .vt-bottom-nav) {
 }
 /* The tapped product photo travels to its place on the product page. */
 ::view-transition-group(.photo) {
-  animation-duration: 0.5s;
+  animation-duration: 0.3s;
   animation-timing-function: var(--ease-soft);
   z-index: 5;
 }
@@ -1113,8 +1401,8 @@ html[data-theme-wipe]::view-transition-new(root) {
   .search-idle,
   .steam,
   .road,
-  .motto-spark,
-  .motto-word::after,
+  .motto *,
+  .motto *::after,
   .shimmer::after {
     animation: none !important;
   }
