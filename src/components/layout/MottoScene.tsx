@@ -1,364 +1,737 @@
+"use client";
+
 /**
- * The drawings of the footer motto (Motto.tsx): a jewellery shop, its seller
- * and four customers. Each moving part is an element of its own, so the browser
- * can move it without redrawing the picture around it.
+ * The small story beside the footer motto (Motto.tsx). A delivery man goes from
+ * door to door: he knocks, a woman opens, he tells her who the parcel is from,
+ * and she takes it with a smile. The door closes, he takes the next parcel from
+ * his bag and walks to the next house, where someone else lives. The movement is
+ * in globals.css; this file has the drawings, all in one 400 by 270 space.
+ * People are built like puppets: a Joint turns around its own point and carries
+ * whatever is inside it, so a forearm follows its upper arm and a parcel follows
+ * the hand. Each joint is an element, which the browser can move by itself.
  */
-import type { ReactNode } from "react";
+import { useState, type AnimationEvent, type CSSProperties, type ReactNode } from "react";
+
+type Point = readonly [number, number];
+
+const SCENE = { width: 400, height: 270 };
 
 const GOLD = "#f5b73c";
 const GOLD_LIGHT = "#ffe2a3";
-const GOLD_DARK = "#a8680c";
-const CREAM = "#fff3dc";
-const WINE = "#7a1f3d";
-const WINE_DARK = "#4f1229";
-const INK = "#2a1a14";
-const HAIR = "#2f1d18";
-const DIAMOND = "#dff6ff";
+const GOLD_DARK = "#b9770f";
+const INK = "#20100b";
+const HAIR = "#2a1712";
 
-function Gem({ x, y, s = 1, fill = DIAMOND }: { x: number; y: number; s?: number; fill?: string }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d="M-5 0l2.5-3.5h5L5 0 0 6z" fill={fill} />
-      <path d="M-5 0H5M-2 0L0 6 2 0 0-3.5z" fill="none" stroke="#fff" strokeOpacity="0.8" strokeWidth="0.7" strokeLinejoin="round" />
-    </g>
-  );
-}
+/** Scene units as a CSS length; --u is set in globals.css. */
+const u = (n: number) => `calc(var(--u) * ${+n.toFixed(2)})`;
 
-/** A velvet bust wearing a necklace. */
-function Bust({ x, y, gem }: { x: number; y: number; gem: string }) {
+function Joint({ name, at, from = [0, 0], turns, children }: { name: string; at: Point; /** Where the parent joint is. */ from?: Point; /** Angles its keyframes use. */ turns?: Record<string, number>; children: ReactNode }) {
+  const angles = Object.fromEntries(Object.entries(turns ?? {}).map(([pose, angle]) => [`--${pose}`, `${angle.toFixed(1)}deg`]));
   return (
-    <g transform={`translate(${x} ${y})`}>
-      <path d="M-10 0c0-8 6-7 7-12v-6h6v6c1 5 7 4 7 12z" fill={WINE} />
-      <path d="M-4.5-9.5C-3 0 3 0 4.5-9.5" fill="none" stroke={GOLD} strokeWidth="1.6" />
-      <path d="M-6.5-6C-4 5 4 5 6.5-6" fill="none" stroke={GOLD} strokeWidth="1.2" strokeDasharray="0.1 1.9" strokeLinecap="round" />
-      <Gem x={0} y={-1.5} s={0.5} fill={gem} />
-    </g>
-  );
-}
-
-function Ring({ x, y }: { x: number; y: number }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <path d="M-7 9h14l-1.5-5h-11z" fill="#c9476b" />
-      <circle r="4" fill="none" stroke={GOLD} strokeWidth="1.6" />
-      <Gem x={0} y={-5.5} s={0.62} />
-    </g>
-  );
-}
-
-export function Shop() {
-  return (
-    <span className="motto-seller">
-      <svg viewBox="0 0 160 150">
-        {/* The lit room */}
-        <path d="M10 36h128v66H10z" fill="#f8dfae" />
-        <path d="M10 36h128v26H10z" fill="#fff1cf" />
-        <path d="M30 40l-14 34h28zM74 40L60 74h28z" fill="#fffaf0" opacity="0.7" />
-        <path d="M30 34v7M74 34v7" stroke={GOLD_DARK} strokeWidth="1" />
-        <path d="M25.5 45a4.5 4.5 0 0 1 9 0zM69.5 45a4.5 4.5 0 0 1 9 0z" fill={GOLD} />
-        {/* Necklaces on a glass shelf, earrings on the wall */}
-        <Bust x={30} y={74} gem="#e5484d" />
-        <Bust x={56} y={74} gem="#2fa36b" />
-        <path d="M17 75h54" stroke={GOLD_DARK} strokeWidth="2" strokeLinecap="round" />
-        <path d="M118 52h14M125 52v18M120 70h10" stroke={GOLD_DARK} strokeWidth="1.5" strokeLinecap="round" />
-        <path d="M120 53v4M130 53v4" stroke={GOLD} strokeWidth="1.2" />
-        <Gem x={120} y={60} s={0.55} fill="#e5484d" />
-        <Gem x={130} y={60} s={0.55} fill="#e5484d" />
-        {/* The honest scale */}
-        <path d="M40 81v17M34 98.5h12M27 84h26M27 84l-5 8h10zM53 84l-5 8h10z" fill="none" stroke={GOLD_DARK} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        {/* The seller: white shirt, navy waistcoat, gold tie */}
-        <path d="M74 104c0-18 7-26 22-26s22 8 22 26z" fill="#fffdf8" />
-        <path d="M80 104V83l8-4 8 11 8-11 8 4v21z" fill="#1f3a5c" />
-        <path d="M94 88.5h4l1.5 11-3.5 4-3.5-4z" fill={GOLD} />
-      </svg>
-      <span className="motto-head">
-        <svg viewBox="0 0 160 150">
-          <path d="M91 70h10v10l-5 5-5-5z" fill="#b57a4e" />
-          <ellipse cx="96" cy="60" rx="12.5" ry="13.5" fill="#cf9566" />
-          <path d="M83 60c-2-12 4-17.5 13-17.5S111 47 109 60c-1.5-1-2.5-4-3-7-6 1.5-13 .5-17-3-1.5 3-3 7-6 10z" fill={HAIR} />
-          <path d="M89 56.5c1.5-1.2 3.5-1.2 5 0M99.5 56.5c1.5-1.2 3.5-1.2 5 0" fill="none" stroke={HAIR} strokeWidth="1.3" strokeLinecap="round" />
-          <g fill={INK}><circle cx="92" cy="60" r="1.5" /><circle cx="102" cy="60" r="1.5" /></g>
-          <path d="M92.5 66c2.5 2.8 6.5 2.8 9 0" fill="none" stroke={INK} strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
-      </span>
-      <svg viewBox="0 0 160 150">
-        {/* Gold pillars, sign and scalloped canopy */}
-        {[5, 135].map((x) => (
-          <g key={x}>
-            <path d={`M${x} 34h8v68h-8z`} fill={GOLD} />
-            <path d={`M${x + 2} 34h2v68h-2z`} fill={GOLD_LIGHT} />
-          </g>
-        ))}
-        {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <path key={i} d={`M${2 + i * 18} 32h18v4a9 7 0 0 1-18 0z`} fill={i % 2 ? CREAM : WINE} />)}
-        <rect x="1" y="12" width="146" height="21" rx="3" fill={WINE_DARK} stroke={GOLD} strokeWidth="1.6" />
-        <text x="74" y="26.5" textAnchor="middle" textLength="102" className="font-serif" fontSize="11" fontWeight="600" fill={GOLD_LIGHT}>JEWELLERY</text>
-        <path d="M58 12c4-6 10-3 16-8 6 5 12 2 16 8z" fill={GOLD} />
-        <Gem x={74} y={6} s={1.05} />
-        {/* The glass counter */}
-        <path d="M5 104h138v43a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2z" fill={CREAM} />
-        <path d="M5 145h138v2a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2zM5 134h138v2H5z" fill={GOLD} />
-        <path d="M10 106h128v27H10z" fill={WINE_DARK} />
-        <path d="M10 125h128v8H10z" fill={WINE} />
-        <path d="M18 111c2 17 24 17 26 0" fill="none" stroke={GOLD} strokeWidth="2" strokeLinecap="round" />
-        <path d="M22 111c2 10 16 10 18 0" fill="none" stroke={GOLD_LIGHT} strokeWidth="1.2" strokeDasharray="0.1 2" strokeLinecap="round" />
-        <Gem x={31} y={125} s={0.75} fill="#e5484d" />
-        <Ring x={59} y={119} />
-        <Ring x={77} y={119} />
-        <g fill="none" stroke={GOLD} strokeWidth="1.8"><ellipse cx="97" cy="119" rx="7" ry="8" /><ellipse cx="101" cy="119" rx="7" ry="8" stroke={GOLD_LIGHT} /></g>
-        <path d="M119 110v4M130 110v4" stroke={GOLD} strokeWidth="1.3" strokeLinecap="round" />
-        <path d="M115.5 121a3.5 7 0 0 1 7 0zM126.5 121a3.5 7 0 0 1 7 0z" fill={GOLD} />
-        <g fill={GOLD_LIGHT}><circle cx="119" cy="123.5" r="1.3" /><circle cx="130" cy="123.5" r="1.3" /></g>
-        <path d="M46 106h9l-14 27h-9zM112 106h5l-14 27h-5z" fill="#fff" opacity="0.16" />
-        <path d="M2 98h144a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2z" fill={GOLD} />
-        <path d="M2 98h144a2 2 0 0 1 2 2H0a2 2 0 0 1 2-2z" fill={GOLD_LIGHT} />
-      </svg>
-      <span className="motto-arm">
-        <svg viewBox="0 0 160 150"><path d="M113 89l30 2.5" stroke="#fffdf8" strokeWidth="9" strokeLinecap="round" /><path d="M143 87v9" stroke={GOLD} strokeWidth="1.6" /><circle cx="149" cy="92" r="4.7" fill="#cf9566" /></svg>
-      </span>
-      {[0, 1, 2].map((i) => <span key={i} className="motto-gem" data-gem={i}><Glimmer /></span>)}
+    <span className="mj" data-j={name} style={{ left: u(at[0] - from[0]), top: u(at[1] - from[1]), ...angles } as CSSProperties}>
+      {children}
     </span>
   );
 }
 
-export const Glimmer = () => (
-  <svg viewBox="0 0 24 24"><path d="M12 0c.9 7.2 3.8 11.1 12 12-8.2.9-11.1 4.8-12 12-.9-7.2-3.8-11.1-12-12C8.2 11.1 11.1 7.2 12 0Z" fill="#fff" /></svg>
-);
-
-interface Look {
-  skin: string;
-  /** Behind the head, moving with it. */
-  behind?: ReactNode;
-  /** Hair and everything worn on the head. */
-  head: ReactNode;
-  /** Clothes, from the neck down. */
-  body: ReactNode;
-  /** One leg, hanging from 50,96. The other is a darker copy of it. */
-  leg: (dark: boolean) => ReactNode;
-  /** Upper sleeve and what is worn on the wrist; the arm runs from 49,72 to 18,84. */
-  sleeve: string;
-  longSleeve?: boolean;
-  wrist?: ReactNode;
+/** A piece of drawing. `box` is x, y, width, height; `from` is the joint it hangs on. */
+function Art({ box: [x, y, w, h], from = [0, 0], name, children }: { box: readonly [number, number, number, number]; from?: Point; name?: string; children: ReactNode }) {
+  return (
+    <svg data-j={name} viewBox={`${x} ${y} ${w} ${h}`} style={{ left: u(x - from[0]), top: u(y - from[1]), width: u(w), height: u(h) }}>
+      {children}
+    </svg>
+  );
 }
 
-function Person({ look, visit }: { look: Look; visit: number }) {
+/* ---------------------------------------------------------------- Arms --- */
+
+const UPPER = 33;
+const FORE = 35;
+
+/**
+ * Turns for the shoulder and the elbow that put the hand on `hand`. Limbs are
+ * drawn hanging down. `bend` is the side the elbow points to: 1 left, -1 right.
+ */
+function reach(shoulder: Point, hand: Point, bend: 1 | -1): [number, number] {
+  const deg = 180 / Math.PI;
+  const dx = hand[0] - shoulder[0];
+  const dy = hand[1] - shoulder[1];
+  const d = Math.min(Math.hypot(dx, dy), UPPER + FORE - 0.01);
+  const upper = -Math.atan2(dx, dy) + bend * Math.acos((UPPER ** 2 + d ** 2 - FORE ** 2) / (2 * UPPER * d));
+  const elbow = [shoulder[0] - UPPER * Math.sin(upper), shoulder[1] + UPPER * Math.cos(upper)];
+  let fore = -Math.atan2(hand[0] - elbow[0], hand[1] - elbow[1]) - upper;
+  fore = ((((fore + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) - Math.PI;
+  return [upper * deg, fore * deg];
+}
+
+interface ArmProps {
+  name: string;
+  shoulder: Point;
+  from: Point;
+  bend: 1 | -1;
+  /** Where the hand is in each pose. A third number points the elbow the other way. */
+  poses: Record<string, Point | readonly [number, number, 1 | -1]>;
+  skin: string;
+  sleeve: ReactNode;
+  /** Sleeve end, bangles or a watch, on the forearm. */
+  cuff?: ReactNode;
+  /** Something in the hand. It stays upright however the arm turns. */
+  held?: ReactNode;
+}
+
+function Arm({ name, shoulder, from, bend, poses, skin, sleeve, cuff, held }: ArmProps) {
+  const upper: Record<string, number> = {};
+  const fore: Record<string, number> = {};
+  const level: Record<string, number> = {};
+  for (const [pose, hand] of Object.entries(poses)) {
+    [upper[pose], fore[pose]] = reach(shoulder, [hand[0], hand[1]], hand[2] ?? bend);
+    level[pose] = -upper[pose] - fore[pose];
+  }
+  return (
+    <Joint name={name} at={shoulder} from={from} turns={upper}>
+      <Art box={[-10, -9, 20, 50]}>{sleeve}</Art>
+      <Joint name={`${name}-fore`} at={[0, UPPER]} turns={fore}>
+        {held && <Joint name={`${name}-held`} at={[0, FORE]} turns={level}>{held}</Joint>}
+        <Art box={[-10, -8, 20, 54]}>
+          <path d="M-4.7 0a4.7 4.7 0 0 1 9.4 0L3.2 30h-6.4z" fill={skin} />
+          <path d="M-3.2 29C-4.6 33-4.4 38-2.6 41.5c.9 1.6 3.2 1.7 4.3.3C3.8 39 4.3 33.5 3.2 29z" fill={skin} />
+          <path d="M3 30.5c2.4 1.2 3.5 3.6 3.2 6.2-.2 1.3-1.9 1.4-2.3.2-.4-1.5-1-2.6-2-3.4z" fill={skin} />
+          <path d="M-1.3 37.5l.3 4M.9 37.5v3.8" stroke={INK} strokeOpacity="0.2" strokeWidth="0.5" strokeLinecap="round" />
+          {cuff}
+        </Art>
+      </Joint>
+    </Joint>
+  );
+}
+
+const longSleeve = (fill: string) => <path d="M-7.2 1C-7.2-8.5 7.2-8.5 7.2 1L5.9 33a5.9 5.9 0 0 1-11.8 0z" fill={fill} />;
+const shortSleeve = (fill: string, skin: string, trim: string) => (
+  <>
+    <path d="M-5 6h10L4.7 33a4.7 4.7 0 0 1-9.4 0z" fill={skin} />
+    <path d="M-7 1C-7-8.5 7-8.5 7 1l.6 15h-15.2z" fill={fill} />
+    <path d="M-7.6 14h15.2l.1 3H-7.7z" fill={trim} />
+  </>
+);
+const bangles = (colors: string[]) => colors.map((color, i) => <path key={i} d={`M-3.9 ${27.5 - i * 2.3}q3.9 1.7 7.8 0`} fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round" />);
+
+/* -------------------------------------------------------------- Parcel --- */
+
+/** A cardboard parcel with the shop's label. Its middle is at 0,0. */
+function ParcelArt() {
   return (
     <>
-      <span className="motto-leg"><svg viewBox="0 0 110 150"><g transform="translate(11 0)">{look.leg(true)}</g></svg></span>
-      <span className="motto-leg" data-front=""><svg viewBox="0 0 110 150">{look.leg(false)}</svg></span>
-      <svg viewBox="0 0 110 150">{look.body}</svg>
-      <span className="motto-head">
-        <svg viewBox="0 0 110 150">
-          {look.behind}
-          <path d="M53 52h9.5v12a4.7 4.7 0 0 1-9.5 0z" fill={look.skin} />
-          <path d="M53 55.5c3 2.5 7 2.5 9.5 0V59c-3 2-6.5 1.5-9.5-1z" fill="#000" opacity="0.14" />
-          <ellipse cx="56.5" cy="42" rx="12.5" ry="13.5" fill={look.skin} />
-          <g fill="#e8607a" opacity="0.4"><circle cx="47.5" cy="47.5" r="2.3" /><circle cx="62.5" cy="47.5" r="2.3" /></g>
-          <path d="M46 38.8c1.3-1.2 3.3-1.3 4.8-.4M56.5 38.4c1.5-.9 3.6-.8 5 .4" fill="none" stroke={HAIR} strokeWidth="1.1" strokeLinecap="round" />
-          <g fill={INK}><ellipse cx="48.8" cy="43" rx="1.5" ry="1.9" /><ellipse cx="58.7" cy="43" rx="1.5" ry="1.9" /></g>
-          <path d="M46.3 42.3c1-1.9 3.7-2.2 5-.4M56.2 41.9c1.3-1.8 4-1.5 5 .4" fill="none" stroke={INK} strokeWidth="1" strokeLinecap="round" />
-          <path d="M49.5 49c2 2.8 6 2.8 8 0" fill="none" stroke="#b3243f" strokeWidth="1.7" strokeLinecap="round" />
-          {look.head}
-        </svg>
-      </span>
-      <span className="motto-arm">
-        <span className="motto-held"><svg viewBox="0 0 110 150"><g transform="translate(18 85)"><BagPair visit={visit} /></g></svg></span>
-        <svg viewBox="0 0 110 150">
-          <path d="M49 72L22 82.5" stroke={look.skin} strokeWidth="6.5" strokeLinecap="round" />
-          <circle cx="18" cy="84" r="4.3" fill={look.skin} />
-          <path d={look.longSleeve ? "M49 72L27 80.5" : "M49 72l-10 3.9"} stroke={look.sleeve} strokeWidth="9.5" strokeLinecap="round" />
-          {look.wrist}
-        </svg>
-      </span>
+      <path d="M-18-10.5l5-5.5h26l5 5.5z" fill="#e9c08a" />
+      <path d="M-3.5-10.5l1-5.5h5l1 5.5z" fill="#fff3dc" opacity="0.75" />
+      <rect x="-18" y="-10.5" width="36" height="26" rx="1.5" fill="url(#mt-card)" />
+      <path d="M-3.5-10.5h7v8l-1.75-1.5L0-2.5l-1.75-1.5-1.75 1.5z" fill="#fff3dc" opacity="0.85" />
+      <rect x="-13" y="0" width="26" height="11" rx="1.5" fill="#fffdf8" />
+      <path d="M-10.5 3.5h2l1 4.5h4.2l.8-3.2h-5.4" fill="none" stroke="#12344d" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M0 4h10M0 7h7" stroke="#12344d" strokeWidth="1.3" strokeLinecap="round" />
     </>
   );
 }
 
-/** Bangles: short bands across the forearm. */
-const bands = (colors: string[]) => colors.map((color, i) => <path key={i} d={`M${24 + i * 2.6} ${78 - i}l3 7.5`} stroke={color} strokeWidth="1.9" strokeLinecap="round" />);
+const PARCEL_BOX = [-19, -17, 38, 34] as const;
+
+/* --------------------------------------------------------------- Faces --- */
+
+type Eyes = "open" | "lowered" | "joy";
+type Mouth = "calm" | "soft" | "grin" | "laugh";
+
+interface FaceProps {
+  skin: string;
+  shade: string;
+  lips?: string;
+  iris?: string;
+  /** Eyeshadow. */
+  lid?: string;
+  /** How wide the face is; 1 is an oval. */
+  cheeks?: number;
+  /** How big the eyes are. */
+  gaze?: number;
+  man?: boolean;
+}
+
+/** Everyone looks to the left; the delivery man's head is mirrored. The neck joint is at 0,0. */
+function Face({ skin, shade, cheeks = 1 }: FaceProps) {
+  return (
+    <>
+      <path d="M-5-9h11l1 13c-3 4-10 4-13 0z" fill={skin} />
+      <path d="M-5-7C-1-2 4-3 6.2-8l.4 6C3 1.5-2 1-5-2z" fill={shade} opacity="0.55" />
+      <g transform={`scale(${cheeks} 1)`}>
+        <ellipse cx="13.2" cy="-19.5" rx="2.5" ry="3.9" fill={skin} /><path d="M13.5-21.5c1 1 1 3 0 4" fill="none" stroke={shade} strokeWidth="0.7" strokeLinecap="round" />
+        <path d="M-13.4-23C-14-13.5-11-7-4.6-3.4c1.7.9 3.9.9 5.6 0C8.5-7 13-13.5 13.3-23 13.5-33 7.5-38.5-.2-38.5S-13.2-33-13.4-23z" fill={skin} />
+        <path d="M13.3-23C13-13.5 8.5-7 1-3.4c-1.7.9-3.9.9-5.6 0C4-5 9.5-12 10-23c.2-6-1-10-3-13 4 2.5 6.4 7 6.3 13z" fill={shade} opacity="0.28" />
+      </g>
+    </>
+  );
+}
+
+function Eye({ x, wing, man, iris = "#5a3018", lid, gaze = 1 }: { x: number; wing: 1 | -1 } & Pick<FaceProps, "man" | "iris" | "lid" | "gaze">) {
+  return (
+    <g transform={`translate(${x} -20) scale(${gaze})`}>
+      {lid && <path d="M-3.8.2C-2.6-5 2.4-5 3.9-.4 2-3 -2-3 -3.8.2z" fill={lid} opacity="0.75" />}
+      <path d="M-3.3.6C-2.2-2.7 2-2.8 3.4-.1 2.3 2.3-1.9 2.7-3.3.6z" fill="#fff" />
+      <circle cx="-0.5" cy="-0.2" r="2.15" fill={iris} /><circle cx="-0.5" cy="-0.2" r="1.25" fill="#160a06" />
+      <circle cx="0.3" cy="-1" r="0.75" fill="#fff" /><circle cx="-1.3" cy="0.8" r="0.35" fill="#fff" opacity="0.8" />
+      <path d={wing > 0 ? "M-3.5.7C-2.3-3.2 2.1-3.3 3.9-.4" : "M-3.8.2C-2.5-3.3 1.9-3.3 3.5.2"} fill="none" stroke={INK} strokeWidth={man ? 1 : 1.35} strokeLinecap="round" />
+      {!man && <path d={wing > 0 ? "M3.7-.6l1.9-1.5M2.7-1.7l1.3-1.6" : "M-3.6 0l-1.7-1.4M-2.7-1.2l-1.2-1.5"} stroke={INK} strokeWidth="0.85" strokeLinecap="round" />}
+    </g>
+  );
+}
+
+/** Brows, eyes, nose and mouth. Everyone has two: at the door, and with the parcel. */
+function Features({ skin, shade, lips = "#c2374f", man, eyes, mouth, glow, ...eye }: FaceProps & { eyes: Eyes; mouth: Mouth; glow: number }) {
+  const line = man ? "#8c4032" : lips;
+  return (
+    <>
+      <g fill="#f0647c" opacity={glow}><ellipse cx="-9.5" cy="-14" rx="2.7" ry="1.9" /><ellipse cx="6.3" cy="-14" rx="3.2" ry="2" /></g>
+      <path d={man ? "M-11-25.8c1.5-1.5 4-1.9 6-1.1M1-27c2.2-1.3 5.3-1.2 7.4.6" : "M-10.9-26c1.5-1.7 3.7-2.2 5.7-1.5M1.2-27.6c2.3-1.2 5.2-.9 7.3.9"} fill="none" stroke={HAIR} strokeWidth={man ? 1.9 : 1.15} strokeLinecap="round" />
+      {eyes === "open" && <><Eye x={-7.7} wing={-1} man={man} {...eye} /><Eye x={4} wing={1} man={man} {...eye} /></>}
+      {eyes === "lowered" && (
+        <g strokeLinecap="round">
+          <path d="M-11.2-20.4c.6-3 6-3 7-.1-1.4 2.6-5.8 2.5-7 .1zM.6-20.5c.8-3 6-3 6.9 0-1.3 2.6-5.6 2.6-6.9 0z" fill={eye.lid ?? skin} />
+          <path d="M-11.2-20.4c1.2 2.4 5.6 2.5 7-.1M.6-20.5c1.3 2.6 5.6 2.6 6.9 0" fill="none" stroke={INK} strokeWidth="1.35" /><path d="M-10.9-19.7l-1.4 1M-9.2-18.7l-.7 1.3M7.2-19.9l1.5 1M5.6-18.8l.8 1.3" stroke={INK} strokeWidth="0.85" />
+        </g>
+      )}
+      {eyes === "joy" && (
+        <g fill="none" stroke={INK} strokeWidth="1.35" strokeLinecap="round">
+          <path d="M-11-19.2c.9-2.5 5-2.8 6.3-.3M.6-19.5c1.2-2.7 5.6-2.7 6.9.2" />
+          {!man && <path d="M-10.9-19.4l-1.5-.9M7.4-19.5l1.7-1M-9.9-20.7l-1-1.2M6.3-20.9l1.2-1.3" strokeWidth="0.85" />}
+        </g>
+      )}
+      <path d="M-3.7-18c-.5 2.5-1.9 4-1.5 5 .4.8 1.5.8 2.5.6" fill="none" stroke={shade} strokeWidth="0.95" strokeLinecap="round" strokeLinejoin="round" />
+      {mouth === "calm" && man && <path d="M-6-9.4c2 2.3 6 2.4 8.5-.3" fill="none" stroke={line} strokeWidth="1.3" strokeLinecap="round" />}
+      {mouth === "calm" && !man && <><path d="M-6.4-10.6c1.6.7 2.9-.1 4.1.2 1.3-.4 2.9.3 5-.4-1.7 2.2-7.3 2.5-9.1.2z" fill={line} /><path d="M-5.3-9.6c1.7 2.6 5.5 2.5 7-.2-2.1 1-4.9 1.1-7 .2z" fill={line} opacity="0.75" /><path d="M-7.2-11l.9.6M3.5-11.1l-.9.7" stroke={shade} strokeWidth="0.7" strokeLinecap="round" /></>}
+      {mouth === "soft" && <><path d="M-7-10.7c2.3 3.2 7.6 3.2 10-.2" fill="none" stroke={line} strokeWidth="1.5" strokeLinecap="round" /><path d="M-4.6-8c1.5 1.9 4 1.9 5.3-.1-1.7.7-3.6.7-5.3.1z" fill={line} /><path d="M-7.9-11.2l1 .8M3.9-11.5l-1 .9" stroke={shade} strokeWidth="0.8" strokeLinecap="round" /></>}
+      {mouth === "grin" && <><path d="M-7-10.7c3 .8 7.2.7 10.2-.2-1 5.4-9 5.6-10.2.2z" fill="#fff" stroke={line} strokeWidth="1.2" strokeLinejoin="round" /><path d="M-8-11.3l1 .7M4.1-11.5l-1 .8" stroke={shade} strokeWidth="0.8" strokeLinecap="round" /></>}
+      {mouth === "laugh" && (
+        <>
+          <path d="M-7.2-10.6c3 .9 7.7.8 10.7-.2-.6 6.4-9.3 6.8-10.7.2z" fill="#7d1a2c" stroke={line} strokeWidth="1" strokeLinejoin="round" />
+          <path d="M-6.5-10.3c2.8.8 6.6.7 9.3-.2-.4 2.3-8.6 2.7-9.3.2z" fill="#fff" />
+          <path d="M-4.7-6.8c1.5-1.2 4.2-1.3 5.7-.2-1.4 1.6-4.2 1.7-5.7.2z" fill="#e8697c" />
+        </>
+      )}
+    </>
+  );
+}
+
+/* ----------------------------------------------------- The five women --- */
+
+/** Her feet, in the doorway. */
+const G: Point = [280, 240];
+const NECK: Point = [280, 107];
+
+interface Look extends FaceProps {
+  /** Her size next to the others. */
+  tall: number;
+  /** Her smile when she takes the parcel. */
+  smile: [Eyes, Mouth];
+  /** Where her free hand goes to say thank you, and how far she hops. */
+  thanks: Point;
+  hop?: number;
+  /** Hair or cloth behind everything. */
+  back?: ReactNode;
+  body: ReactNode;
+  /** On the head: behind the face, and over it. */
+  hairBack?: ReactNode;
+  hair: ReactNode;
+  sleeve: ReactNode;
+  cuff?: ReactNode;
+}
 
 const BRIDE: Look = {
-  skin: "#d9a273",
-  leg: (dark) => (
+  skin: "#e3ae80",
+  shade: "#b97a4f",
+  lips: "#c1142f",
+  lid: "#d99a3c",
+  tall: 1,
+  smile: ["lowered", "soft"],
+  thanks: [284, 134],
+  back: (
     <>
-      <path d="M46 122h8v22h-8z" fill={dark ? "#b3132c" : "#d11f3a"} />
-      <path d="M39 149c0-3.5 3.5-5.5 7.5-5.5H54v5.5z" fill={dark ? "#c98a1e" : "#f5b73c"} />
-    </>
-  ),
-  sleeve: "#a5122e",
-  wrist: bands(["#fff", GOLD, "#d8273f", GOLD, "#fff"]),
-  behind: (
-    <>
-      <path d="M40 46C36 28 45 17 58 17s22 9 22 25c0 18 5 34 8 52-7 4-15 4-21 0 1-14 0-24-4-32z" fill="#c4152f" />
-      <path d="M72 21c5 4 8 12 8 21 0 18 5 34 8 52" fill="none" stroke={GOLD} strokeWidth="2.6" strokeLinecap="round" />
-      <g fill={GOLD}><circle cx="73" cy="52" r="1" /><circle cx="76" cy="64" r="1" /><circle cx="72" cy="74" r="1" /><circle cx="79" cy="80" r="1" /></g>
-    </>
-  ),
-  head: (
-    <>
-      <path d="M43.5 41c-.5-9 4-14.5 13-14.5S70 32 69 42c-2-5-6-9-12.5-11C50 33 45.5 36 43.5 41z" fill={HAIR} />
-      <path d="M41.5 46C38 29 46 18.5 57.5 18.5S75 28 72.5 48" fill="none" stroke={GOLD} strokeWidth="3" strokeLinecap="round" />
-      <path d="M41.5 46C38 29 46 18.5 57.5 18.5S75 28 72.5 48" fill="none" stroke="#fff3dc" strokeWidth="1" strokeDasharray="0.1 2.6" strokeLinecap="round" />
-      {/* Tikli, bindi, nose ring with its chain, jhumka */}
-      <path d="M55.5 24v8.5" stroke={GOLD} strokeWidth="1.3" /><circle cx="55.5" cy="34" r="2" fill={GOLD} /><circle cx="55.5" cy="34" r="0.9" fill="#e5484d" />
-      <circle cx="53.7" cy="38.6" r="1.1" fill="#d8273f" />
-      <g fill="#fff"><circle cx="50" cy="36.6" r="0.5" /><circle cx="47.7" cy="37" r="0.5" /><circle cx="58" cy="36.3" r="0.5" /><circle cx="60.5" cy="36.5" r="0.5" /></g>
-      <circle cx="51" cy="47.3" r="2" fill="none" stroke={GOLD} strokeWidth="0.9" /><path d="M53 47.5c5 1.5 11 .5 15-2" fill="none" stroke={GOLD} strokeWidth="0.7" />
-      <path d="M69 47v3" stroke={GOLD} strokeWidth="1.2" /><path d="M66 55a3 5 0 0 1 6 0z" fill={GOLD} /><circle cx="69" cy="56.5" r="0.9" fill="#fff3dc" />
+      <path d="M265 82c-9 14-11 32-15 56-2 12-5 24-4 34 6 4 13 3 18-2l8-72zM296 82c9 12 11 30 16 58 4 20 7 44 7 68-7 3-16 2-22-3l-9-107z" fill="url(#mt-red)" />
+      <path d="M263.5 88c-7 14-9.5 30-13.5 50-2 12-5 24-4 34M299 88c7 13 9 28 13 52 4 20 7 44 7 68" fill="none" stroke={GOLD} strokeWidth="2.6" strokeLinecap="round" />
     </>
   ),
   body: (
     <>
-      <path d="M45 90l-10 53h48l-8-53z" fill="#d11f3a" />
-      <path d="M52 92l-5 45M59 92l-1 45M66 92l3 45" stroke="#a5122e" strokeWidth="1.5" />
-      <path d="M36 137h46l1 7H35z" fill={GOLD} /><path d="M37 140.5h44" stroke="#a5122e" strokeWidth="1.2" strokeDasharray="1.5 2" />
-      <path d="M46 65c7-4 17-4 23 0 5 4 5 12 6 26H45c0-12-3-21 1-26z" fill="#a5122e" />
-      <path d="M44 100c-1-5 0-9 2-12l20-24c5 0 8 3 9 9l3 43c-12-1-26-6-34-16z" fill="#d11f3a" />
-      <path d="M44.5 98C52 88 60 76 66 64" fill="none" stroke={GOLD} strokeWidth="3" /><path d="M44 100c8 10 22 15 34 16" fill="none" stroke={GOLD} strokeWidth="3" />
-      <g fill={GOLD}><circle cx="62" cy="86" r="1.3" /><circle cx="69" cy="78" r="1.3" /><circle cx="70" cy="94" r="1.3" /><circle cx="59" cy="99" r="1.3" /><circle cx="70" cy="107" r="1.3" /><circle cx="43" cy="116" r="1.2" /><circle cx="63" cy="126" r="1.2" /><circle cx="76" cy="130" r="1.2" /><circle cx="50" cy="130" r="1.2" /></g>
-      {/* Choker and long necklace */}
-      <path d="M52 63.5c2 4 9.5 4 11.5 0" fill="none" stroke={GOLD} strokeWidth="2.6" /><path d="M49.5 65c2 17 14 17 16 0" fill="none" stroke={GOLD} strokeWidth="1.5" /><circle cx="57.5" cy="78" r="2.6" fill={GOLD} /><circle cx="57.5" cy="78" r="1.2" fill="#2fa36b" />
+      <path d="M272 233c-5 0-10 2-11 6h13zM288 233c5 0 9 2 10 6h-12z" fill={GOLD} />
+      <path d="M264 151c-3 28-9 57-14 84 19 5 43 5 61 0-4-28-9-57-14-84z" fill="url(#mt-red)" />
+      <path d="M271 156c-3 26-7 52-10 79M277 156c-1 27-3 53-4 80M283 156c1 27 2 54 3 80" fill="none" stroke="#7d0b20" strokeOpacity="0.55" strokeWidth="1.3" />
+      <path d="M251.5 226c19 5 40 5 58 0l1.5 9c-18 5-42 5-61 0z" fill={GOLD} /><path d="M252 231c19 4.5 40 4.5 58 0" fill="none" stroke="#a5122e" strokeWidth="1.4" strokeDasharray="2.2 2.2" />
+      <path d="M260 121c4-6 11-8 20-8s16 2 20 8c2 11-1 21-2 32-10 4-25 4-35 0-1-11-5-21-3-32z" fill="#9c0f29" />
+      <path d="M262 157c6-16 17-32 27-43 6 0 10 3 12 8 1 15 0 30-1 44-13 5-29 2-38-9z" fill="url(#mt-red)" />
+      <path d="M262 157c6-16 17-32 27-43" fill="none" stroke={GOLD} strokeWidth="3.2" /><path d="M262 157c6-16 17-32 27-43" fill="none" stroke="#a5122e" strokeWidth="0.9" strokeDasharray="1.2 2" />
+      <path d="M262 158c9 10 25 13 38 8" fill="none" stroke={GOLD} strokeWidth="2.4" />
+      <g fill={GOLD}>{[[285, 128], [292, 136], [283, 142], [276, 150], [291, 150], [294, 124], [262, 186], [294, 182], [256, 212], [299, 210], [266, 206], [291, 200], [295, 164], [268, 170]].map(([x, y]) => <path key={`${x}-${y}`} d={`M${x} ${y - 2}l1.3 2-1.3 2-1.3-2z`} />)}</g>
+      <path d="M273 112c2 6 12 6 15 0" fill="none" stroke={GOLD} strokeWidth="3.2" /><path d="M273.5 114.5c2 5 11 5 14 0" fill="none" stroke="#fff3dc" strokeWidth="0.9" strokeDasharray="0.1 1.8" strokeLinecap="round" />
+      <path d="M270 114c1 18 18 20 21 1" fill="none" stroke={GOLD} strokeWidth="1.7" /><circle cx="280.5" cy="129" r="3.2" fill={GOLD} /><circle cx="280.5" cy="129" r="1.5" fill="#1f9d6b" />
     </>
   ),
+  hairBack: <path d="M-17-12c-3-18 1-32 17-32s21 14 18 32c0 6 1 10 3 14l-9 5h-22l-10-5c2-4 3-9 3-14z" fill="#a90f2b" />,
+  hair: (
+    <>
+      <path d="M-13.3-21c-1.2-11 4-18.5 13-18.5S14.5-32 13.3-20.5c-1-6-4.5-11.5-10.5-15C-3-34.5-10.5-30-13.3-21z" fill={HAIR} />
+      <path d="M-15.5-12c-3-17 2-30 15.5-30s18.5 13 15.5 30" fill="none" stroke="#c4152f" strokeWidth="5" strokeLinecap="round" /><path d="M-14-13c-2.5-15 2-27 14-27s16.5 12 14 27" fill="none" stroke={GOLD} strokeWidth="2.2" strokeLinecap="round" /><path d="M-14-13c-2.5-15 2-27 14-27s16.5 12 14 27" fill="none" stroke="#fff3dc" strokeWidth="0.8" strokeDasharray="0.1 2.1" strokeLinecap="round" />
+      <path d="M-1.5-38v7.5" stroke={GOLD} strokeWidth="1.2" /><path d="M-1.5-39c-4 1-7 4-9 8M-1.5-39c4 1 8 4 10.5 8" fill="none" stroke={GOLD} strokeWidth="0.9" strokeDasharray="0.1 1.5" strokeLinecap="round" /><circle cx="-1.5" cy="-29.5" r="2.3" fill={GOLD} /><circle cx="-1.5" cy="-29.5" r="1.1" fill="#e5203c" />
+      <circle cx="-2" cy="-24.8" r="1.1" fill="#d3122f" />
+      <circle cx="-5.2" cy="-12.3" r="1.7" fill="none" stroke={GOLD} strokeWidth="0.7" /><path d="M-3.7-13c5 2 12 1 16.5-4" fill="none" stroke={GOLD} strokeWidth="0.5" />
+      <path d="M13-15v3" stroke={GOLD} strokeWidth="1" /><path d="M10-7.5a3.2 5 0 0 1 6.4 0z" fill={GOLD} /><g fill="#fff3dc"><circle cx="11.5" cy="-6.5" r="0.7" /><circle cx="13.2" cy="-6.2" r="0.7" /><circle cx="15" cy="-6.5" r="0.7" /></g>
+    </>
+  ),
+  sleeve: shortSleeve("#9c0f29", "#e3ae80", GOLD),
+  cuff: bangles(["#fff", GOLD, "#d3122f", GOLD, "#d3122f", GOLD, "#fff"]),
 };
 
 const MODERN: Look = {
-  skin: "#d59c6e",
-  leg: (dark) => (
-    <>
-      <path d="M44 95h13l1 49H44z" fill={dark ? "#6f9dcc" : "#8db9e2"} />
-      <path d="M44 138h14" stroke={dark ? "#5b88b8" : "#6b9aca"} strokeWidth="1.2" />
-      <path d="M38 149c0-3.5 3.5-5.5 7.5-5.5H58v5.5z" fill={dark ? "#dfe6ee" : "#fff"} />
-    </>
-  ),
-  sleeve: "#f2795f",
-  longSleeve: true,
-  wrist: <path d="M23.3 78.3l3 7.5" stroke={GOLD_LIGHT} strokeWidth="2.2" strokeLinecap="round" />,
-  behind: <path d="M43 40c-1-13 5-19 14.5-19S74 28 74 41c0 9 4 14 1 26-6 4-13 3-17-1H44c-4-7 0-16-1-26z" fill="#5a3322" />,
-  head: (
-    <>
-      <path d="M43.3 43c-2-13 3-20 13.7-20 11 0 16 8 14.5 21-2-3-3.5-8-4-13-5 3.5-13 4-19 2-2 2-4 6-5.2 10z" fill="#5a3322" />
-      <path d="M70 36c3 8 1 17 3 27" fill="none" stroke="#8a5233" strokeWidth="1.6" strokeLinecap="round" />
-      {/* Sunglasses pushed up, hoop earring */}
-      <path d="M44 29.5c4-3 8-4 12-4M56 25.5c4 0 8 1 11.5 3.5" stroke={GOLD} strokeWidth="1.2" fill="none" /><g fill="#23364a" stroke={GOLD} strokeWidth="0.9"><ellipse cx="50" cy="28.5" rx="4.8" ry="3.4" transform="rotate(-14 50 28.5)" /><ellipse cx="62" cy="28.3" rx="4.8" ry="3.4" transform="rotate(12 62 28.3)" /></g>
-      <circle cx="69" cy="52" r="2.9" fill="none" stroke={GOLD} strokeWidth="1.3" />
-    </>
-  ),
+  skin: "#e6b48a",
+  shade: "#ba8059",
+  lips: "#c94a55",
+  iris: "#7a4a22",
+  tall: 1.02,
+  smile: ["joy", "laugh"],
+  thanks: [246, 96],
+  back: <path d="M264 80c-6 16-3 30-7 46 5 6 12 8 18 6h18c5 1 9-1 12-5-6-16 0-32-8-48z" fill="url(#mt-brown)" />,
   body: (
     <>
-      <path d="M45 94h25l1 12H44z" fill="#8db9e2" />
-      <path d="M46 65c7-4 17-4 23 0l1 36H46z" fill="#fff" />
-      <path d="M46 65l6-2 2 40H42c0-14 0-30 4-38zM69 65l-7-2-1 40h14c0-14-2-30-6-38z" fill="#f2795f" />
-      <path d="M52 63l-3 12 5 3M62 63l4 12-4.5 3" fill="none" stroke="#c9533b" strokeWidth="1.3" strokeLinejoin="round" />
-      <path d="M54 66.5c1.5 4 5.5 4 7 0" fill="none" stroke={GOLD} strokeWidth="1" /><Gem x={57.5} y={71.5} s={0.38} />
-      <path d="M69 68c8 8 12 18 12 28" fill="none" stroke={GOLD} strokeWidth="1.6" /><path d="M71 96h20a2 2 0 0 1 2 2v13a3 3 0 0 1-3 3H72a3 3 0 0 1-3-3V98a2 2 0 0 1 2-2z" fill="#fff3dc" /><path d="M69 98h24c0 6-5 8-12 8s-12-2-12-8z" fill="#f3d9a6" /><circle cx="81" cy="106" r="1.9" fill={GOLD} />
+      <path d="M262 233h13v7h-18c0-4 2-6 5-7zM287 233h13c3 1 5 3 5 7h-18z" fill="#fff" /><path d="M257 238.5h18v2h-18zM287 238.5h18v2h-18z" fill="#d9dfe6" />
+      <path d="M264 155c-1 28-4 54-6 79h19l5-56 4 56h19c-1-26-4-52-7-79z" fill="url(#mt-denim)" /><path d="M266 160c-1 24-3 48-4 70M296 160c2 24 4 48 5 70M274 159c-1 4-4 6-8 6M289 159c1 4 3 6 7 6" fill="none" stroke="#4f7fb0" strokeWidth="0.9" strokeOpacity="0.8" />
+      <path d="M263 152h35v5h-35z" fill="#7a4a2b" /><rect x="277" y="151.5" width="6.5" height="6" rx="1" fill="none" stroke={GOLD} strokeWidth="1.3" />
+      <path d="M266 116c5-3 23-3 29 0l2 37h-33z" fill="#fff" /><path d="M273 113c2 6 12 6 15 0l3 2c-2 9-19 9-21 0z" fill="#e6b48a" />
+      <path d="M260 121c3-5 7-7 13-8l4 17-5 38h-15c1-16 5-32 3-47zM300 121c-3-5-7-7-12-8l-2 17 4 38h15c-1-16-7-32-5-47z" fill="url(#mt-lilac)" />
+      <path d="M273 113l-6 11 6 4 4 2zM288 113l5 11-5 4-2 2z" fill="#a68fd8" /><circle cx="272" cy="149" r="1" fill="#fff" /><circle cx="290" cy="149" r="1" fill="#fff" />
+      <path d="M275 116c2 7 9 7 11 0" fill="none" stroke={GOLD} strokeWidth="0.8" /><circle cx="280.5" cy="122" r="1.3" fill={GOLD} />
     </>
   ),
+  hairBack: <path d="M-15-8c-5-17 0-35 15.5-35C17-43 22-26 17-9c-1 6 2 12 4 19-6 5-13 5-17 1h-9c-5 4-11 3-15-1 3-7 5-12 5-18z" fill="url(#mt-brown)" />,
+  hair: (
+    <>
+      <path d="M-13.8-15c-3-14 1-26 13.8-26s17.5 11 14.2 26c-1.5-8-5-14-9.7-18-4 5-11 8-15 9-1.7 2.5-2.7 5.5-3.3 9z" fill="url(#mt-brown)" />
+      <path d="M4.5-33c5 5 9 12 9.5 21 .5 7 3 13 2.5 20M-13.5-19c-1 9 0 16-3 24" fill="none" stroke="#a8683f" strokeWidth="1.3" strokeLinecap="round" opacity="0.8" />
+      <path d="M-6-39.5C1-42 9-38 12-30" fill="none" stroke="#c98a5c" strokeWidth="1.2" strokeLinecap="round" opacity="0.7" />
+      <circle cx="13.3" cy="-11.5" r="3.2" fill="none" stroke={GOLD} strokeWidth="1.2" />
+      <g fill="#fff" fillOpacity="0.16" stroke="#4a2c20" strokeWidth="1"><circle cx="-7.7" cy="-20" r="5.2" /><circle cx="4.1" cy="-20" r="5.5" /><path d="M-2.5-20.5q.6-.8 1.2 0M9.6-20.5l3.6-.7" fill="none" /></g>
+    </>
+  ),
+  sleeve: longSleeve("url(#mt-lilac)"),
+  cuff: <><path d="M-5.9-1a5.9 5.9 0 0 1 11.8 0L4.6 23h-9.2z" fill="#b8a2e6" /><path d="M-3.9 27.5q3.9 1.7 7.8 0" fill="none" stroke={GOLD} strokeWidth="1.8" /></>,
 };
 
 const VILLAGE: Look = {
-  skin: "#c08656",
-  leg: (dark) => (
-    <>
-      <path d="M46 122h8v22h-8z" fill={dark ? "#a87247" : "#c08656"} />
-      <path d="M39 149c0-3.5 3.5-5.5 7.5-5.5H54v5.5z" fill={dark ? "#a87247" : "#c08656"} />
-      <path d="M46 142h8" stroke="#e8eef2" strokeWidth="1.8" />
-    </>
-  ),
-  sleeve: "#d9333f",
-  wrist: bands(["#2fa36b", "#e5484d", "#2fa36b", "#e5484d"]),
-  behind: <circle cx="66" cy="33" r="9" fill={HAIR} />,
-  head: (
-    <>
-      <path d="M43.5 43c-2-13 3-19.5 13.5-19.5S72.5 31 70 45c-2-6-6.5-11-13.5-14.5C50 33 45 37 43.5 43z" fill={HAIR} />
-      <path d="M56.5 24v6.5" stroke="#c08656" strokeWidth="0.9" />
-      {/* A long plait over the shoulder, with a red ribbon */}
-      <g fill={HAIR} stroke="#4d332a" strokeWidth="0.8"><ellipse cx="71" cy="52" rx="4.3" ry="5" /><ellipse cx="72.5" cy="60" rx="4.2" ry="5" /><ellipse cx="73.5" cy="68" rx="4" ry="5" /><ellipse cx="74" cy="76" rx="3.7" ry="4.8" /><ellipse cx="74" cy="83.5" rx="3.2" ry="4.5" /></g>
-      <path d="M74 88l-5.5-3v6zM74 88l5.5-3v6z" fill="#e5484d" /><path d="M72 89h4l1 8c-2 1.5-4 1.5-6 0z" fill={HAIR} />
-      <g fill="#ff7a59"><circle cx="69" cy="31" r="2.6" /><circle cx="73" cy="33" r="2.6" /><circle cx="72" cy="37.5" r="2.6" /><circle cx="67.5" cy="37" r="2.6" /><circle cx="66" cy="33" r="2.6" /></g><circle cx="69.5" cy="34.5" r="1.9" fill={GOLD} />
-      <circle cx="53.7" cy="37.5" r="1.3" fill="#d8273f" /><circle cx="51" cy="46.3" r="0.8" fill={GOLD} /><circle cx="68.5" cy="48" r="1.3" fill={GOLD} />
-    </>
-  ),
+  skin: "#cf9464",
+  shade: "#9d6238",
+  lips: "#b93a40",
+  iris: "#3d2010",
+  tall: 0.96,
+  smile: ["open", "grin"],
+  thanks: [300, 142],
   body: (
     <>
-      <path d="M45 90l-8 49h43l-6-49z" fill="#2f9e6b" /><path d="M38 133h41l1 6H37z" fill="#d9333f" /><path d="M53 93l-4 40M61 93l1 40" stroke="#237d53" strokeWidth="1.4" />
-      <path d="M46 65c7-4 17-4 23 0 5 4 5 12 6 26H45c0-12-3-21 1-26z" fill="#d9333f" />
-      <path d="M44.5 100c-1-5 0-9 2-12l20-24c5 0 8 3 9 9l3 40c-12-1-26-4-34-13z" fill="#2f9e6b" /><path d="M45 98C52 88 60 76 66 64M44.5 101c9 8 21 11 33.5 12" fill="none" stroke="#d9333f" strokeWidth="3" />
-      <path d="M53 64c2 5 7.5 5 9.5 0" fill="none" stroke="#e8eef2" strokeWidth="1.3" strokeDasharray="0.1 1.9" strokeLinecap="round" />
-      {/* A basket of flowers */}
-      <path d="M71 96c0-16 24-16 24 0" fill="none" stroke="#a06a2c" strokeWidth="2.2" />
-      <g><circle cx="74" cy="95" r="3.6" fill="#ff7a59" /><circle cx="80" cy="93" r="3.8" fill="#fff3dc" /><circle cx="86" cy="93.5" r="3.8" fill={GOLD} /><circle cx="92" cy="95" r="3.6" fill="#e88a9c" /></g>
-      <path d="M69 97h28l-3.5 15a3 3 0 0 1-3 2.3H75.5a3 3 0 0 1-3-2.3z" fill="#d9a55c" /><path d="M70 102h26M71.5 107h23M76 97l2 17M83 97v17M90 97l-2 17" stroke="#a06a2c" strokeWidth="1.1" />
+      <path d="M271 232c-5 1-10 3-11 7h14zM288 232c5 1 10 3 11 7h-13z" fill="#cf9464" /><path d="M268 233.5h7M287 233.5h7" stroke="#eef3f6" strokeWidth="1.6" />
+      <path d="M264 151c-3 27-7 53-12 79 18 5 40 5 57 0-4-26-8-53-12-79z" fill="url(#mt-green)" />
+      <path d="M271 156c-3 25-6 49-8 73M277 156c-1 26-2 50-3 75M284 156c1 26 2 50 3 75" fill="none" stroke="#0f5a3b" strokeOpacity="0.5" strokeWidth="1.3" />
+      <path d="M253.5 221c18 5 37 5 54 0l1.5 9c-17 5-39 5-57 0z" fill="#d3323e" /><path d="M254 224.5c18 4.5 36 4.5 53 0" fill="none" stroke={GOLD_LIGHT} strokeWidth="1" strokeDasharray="1.5 2" />
+      <path d="M260 121c4-6 11-8 20-8s16 2 20 8c2 11-1 21-2 32-10 4-25 4-35 0-1-11-5-21-3-32z" fill="#c22b38" />
+      <path d="M262 157c6-16 17-32 27-43 6 0 10 3 12 8 1 15 0 30-1 44-13 5-29 2-38-9z" fill="url(#mt-green)" />
+      <path d="M262 157c6-16 17-32 27-43" fill="none" stroke="#d3323e" strokeWidth="3.6" /><path d="M262 157c6-16 17-32 27-43" fill="none" stroke={GOLD_LIGHT} strokeWidth="0.9" strokeDasharray="1.2 2" /><path d="M262 158c9 10 25 13 38 8" fill="none" stroke="#d3323e" strokeWidth="2.6" />
+      <g fill={GOLD_LIGHT} opacity="0.9">{[[286, 130], [293, 140], [284, 146], [274, 152], [262, 188], [294, 184], [258, 208], [299, 206], [268, 206], [290, 204]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.1" />)}</g>
+      <path d="M273 113c2 6 12 6 15 0" fill="none" stroke="#eef3f6" strokeWidth="1.7" strokeDasharray="0.1 2.2" strokeLinecap="round" />
     </>
   ),
+  hairBack: <path d="M-14-14c-3-16 1-28 14.5-28S18-30 15-13c4 0 7 4 5 8-3 5-11 5-14 1h-14z" fill="url(#mt-black)" />,
+  hair: (
+    <>
+      <path d="M-13.3-20c-1.6-13 4-20.5 13-20.5S15-32 13.4-19c-1-7-5-13-13-17C-6-33-12-28-13.3-20z" fill="url(#mt-black)" /><path d="M.4-40v4.5" stroke="#cf9464" strokeWidth="0.7" />
+      <path d="M-9-34c3-3 6-4 8-4M4-37.5c4 1.5 7 5 8.5 9" fill="none" stroke="#6b4a3e" strokeWidth="0.9" strokeLinecap="round" />
+      {/* A plait over the shoulder */}
+      <g fill="url(#mt-black)" stroke="#5a3b30" strokeWidth="0.6">{[[15.5, -3], [17, 5], [18, 13], [18.3, 21], [18, 29], [17.3, 36.5]].map(([x, y], i) => <path key={y} d={`M${x - 4 + i * 0.4} ${y - 4}c-1 4 1 8 4 9 3-1 5-5 4-9-3-2-6-2-8 0z`} />)}</g>
+      <path d="M17 40.5l-6-3v6.5zM17 40.5l6-3v6.5z" fill="#e23b47" /><circle cx="17" cy="40.8" r="1.5" fill="#ff7b80" /><path d="M15.5 43h3.5l.5 7c-1.5 1.5-3.5 1.5-4.5 0z" fill={HAIR} />
+      <g fill="#ffb347">{[0, 60, 120, 180, 240, 300].map((a) => <ellipse key={a} cx="13" cy="-30.5" rx="1.9" ry="3" transform={`rotate(${a} 13 -27.5)`} />)}</g><circle cx="13" cy="-27.5" r="2" fill="#e2682a" />
+      <circle cx="-2" cy="-25" r="1.3" fill="#d3122f" /><circle cx="-5.2" cy="-13" r="0.7" fill={GOLD} />
+      <path d="M13.2-15.5v2" stroke={GOLD} strokeWidth="0.9" /><path d="M11-10.5a2.3 3.5 0 0 1 4.6 0z" fill={GOLD} />
+    </>
+  ),
+  sleeve: shortSleeve("#c22b38", "#cf9464", GOLD_LIGHT),
+  cuff: bangles(["#1f9d6b", "#e23b47", "#1f9d6b", "#e23b47", "#1f9d6b"]),
 };
 
 const SCHOOL: Look = {
-  skin: "#d29868",
-  leg: (dark) => (
+  skin: "#dfa87c",
+  shade: "#af7249",
+  lips: "#cf5a66",
+  cheeks: 1.06,
+  gaze: 1.14,
+  tall: 0.86,
+  smile: ["open", "laugh"],
+  thanks: [244, 88],
+  hop: -7,
+  back: <><path d="M259 124c-6 1-9 6-9 12v22c0 4 3 7 7 7h46c4 0 7-3 7-7v-22c0-6-3-11-9-12z" fill="#ef6b52" /><path d="M252 146h56v13a5 5 0 0 1-5 5h-46a5 5 0 0 1-5-5z" fill="#d2533c" /></>,
+  body: (
     <>
-      <path d="M45 100h10v44H45z" fill={dark ? "#dbe4ee" : "#fff"} />
-      <path d="M38 149c0-3.5 3.5-5.5 7.5-5.5H55v5.5z" fill={dark ? "#6f3828" : "#8a4a37"} />
+      <path d="M262 233h13v6h-18c0-4 2-5 5-6zM287 233h13c3 1 5 2 5 6h-18z" fill="#2c2326" /><path d="M262 233h12M288 233h12" stroke="#6b5a5e" strokeWidth="1.2" />
+      <path d="M264 196h12l-1 38h-12zM285 196h12l2 38h-12z" fill="#fff" /><path d="M271 200v32M291 200l1 32" stroke="#ccd8e4" strokeWidth="1" />
+      <path d="M264 150c-3 18-8 36-13 53 19 5 41 5 59 0-5-17-10-35-13-53z" fill="url(#mt-blue)" /><path d="M268 156c-3 17-7 33-9 48M276 156c-1 17-3 34-4 50M285 156c1 17 3 34 4 50M293 156c3 17 6 33 9 48" fill="none" stroke="#1f5ea8" strokeOpacity="0.6" strokeWidth="1.2" />
+      <path d="M260 121c4-6 11-8 20-8s16 2 20 8c2 11-1 21-2 32-10 4-25 4-35 0-1-11-5-21-3-32z" fill="url(#mt-blue)" />
+      <path d="M264 118l32 31M296 118l-32 31" stroke="#fff" strokeWidth="6" /><path d="M262.5 150c11 3 24 3 35 0" fill="none" stroke="#fff" strokeWidth="5" /><rect x="277" y="148.5" width="7" height="6.5" rx="1.2" fill={GOLD} />
+      <path d="M271 113l9.5 8 9-8 5 4-9 8-5-4-6 4-8-8z" fill="#fff" stroke="#ccd8e4" strokeWidth="0.7" strokeLinejoin="round" />
+      <rect x="289" y="130" width="8" height="5" rx="1" fill="#fff" /><path d="M291 132.5h4" stroke="#1f5ea8" strokeWidth="0.8" />
     </>
   ),
-  sleeve: "#4f93e0",
-  wrist: <path d="M23.5 78.3l3 7.5" stroke="#e5484d" strokeWidth="1.9" strokeLinecap="round" />,
-  behind: (
+  hairBack: (
     <>
-      {[41, 72].map((x, i) => (
-        <g key={x}>
-          <g fill={HAIR} stroke="#4d332a" strokeWidth="0.7"><ellipse cx={x} cy="50" rx="3.8" ry="4.5" /><ellipse cx={x + (i ? 1.2 : -1.2)} cy="57" rx="3.6" ry="4.5" /><ellipse cx={x + (i ? 1.8 : -1.8)} cy="64" rx="3.2" ry="4.3" /></g>
-          <path d={`M${x + (i ? 2 : -2)} 69l-5.5-3.5v7zM${x + (i ? 2 : -2)} 69l5.5-3.5v7z`} fill="#fff" /><circle cx={x + (i ? 2 : -2)} cy="69" r="1.5" fill="#e5484d" />
+      <path d="M-14-14c-3-16 1-28 14.5-28S18-30 15-13z" fill="url(#mt-black)" />
+      {[-1, 1].map((side) => (
+        <g key={side} transform={`translate(${side < 0 ? -14.5 : 15.5} -8)`}>
+          <g fill="url(#mt-black)" stroke="#5a3b30" strokeWidth="0.6">{[0, 7, 14, 21].map((y) => <path key={y} d={`M${-3.7 + side * y * 0.08} ${y - 4}c-1 3.5 1 7 3.7 8 2.7-1 4.7-4.5 3.7-8-2.7-2-5-2-7.4 0z`} />)}</g>
+          <path d={`M${side * 2} 27l-6.5-4v8zM${side * 2} 27l6.5-4v8z`} fill="#fff" /><circle cx={side * 2} cy="27" r="1.7" fill="#e23b47" />
         </g>
       ))}
     </>
   ),
-  head: (
+  hair: (
     <>
-      <path d="M43.3 44c-2.5-14 3-20.5 13.7-20.5S72.5 30 70 45c-1.5-3-2.3-6-2.5-9.5-3 1-5.5.5-7.5-1-3 2-9 2.5-12.5.5-1.5 2.5-3 5-4.2 9z" fill={HAIR} />
-      <path d="M44.5 33C48 25.5 64 24.5 69.5 32.5" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M-13.5-18c-2-14 4-22.5 13.5-22.5S15.5-32 13.5-17.5c-1-4-2.5-7-3.5-10-2 1.5-4.5 1.5-6.5 0-2 2-5 2.3-7.5.8-2 1.7-4.5 1.7-6 .7-1.5 2-2.8 5-3.5 8z" fill="url(#mt-black)" />
+      <path d="M-12.5-31c5-8 20-8 25 .5" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" /><path d="M-7-36.5l1 5M0-38v5.5" stroke="#6b4a3e" strokeWidth="0.8" strokeLinecap="round" opacity="0.7" />
+      <circle cx="13.3" cy="-14.5" r="1.1" fill={GOLD} />
     </>
   ),
-  body: (
-    <>
-      <path d="M71 68h10c6 0 9 4 9 9v23a4 4 0 0 1-4 4H71z" fill="#f2795f" /><path d="M76 84h14v11a3 3 0 0 1-3 3H76z" fill="#d95f46" /><path d="M80 88h7" stroke={GOLD_LIGHT} strokeWidth="1.6" strokeLinecap="round" />
-      <path d="M46 65c7-4 17-4 23 0 5 4 4 14 5 24l5 30c-13 4-29 4-43 0l6-30c1-10 0-20 4-24z" fill="#4f93e0" /><path d="M50 98l-4 22M58 98v23M66 98l4 22" stroke="#3a78c2" strokeWidth="1.2" />
-      {/* The white cross sash, belt and collar of the uniform */}
-      <path d="M48.5 65L68 91M67.5 65L46 91" stroke="#fff" strokeWidth="5.5" /><path d="M43.5 93.5h29.5" stroke="#fff" strokeWidth="4.5" /><rect x="55.5" y="91" width="5" height="5" rx="1" fill={GOLD} />
-      <path d="M51 63l6.5 5.5L64 63l2.5 3-5 5-4-3-4 3-5-5z" fill="#fff" stroke="#d5dfe9" strokeWidth="0.7" />
-      <path d="M70 67c3 8 4 16 3 24" fill="none" stroke="#d95f46" strokeWidth="3" />
-    </>
-  ),
+  sleeve: shortSleeve("url(#mt-blue)", "#dfa87c", "#fff"),
+  cuff: <><path d="M-3.9 27q3.9 1.7 7.8 0" fill="none" stroke="#2c2326" strokeWidth="1.9" /><circle cx="0" cy="27.7" r="1.9" fill="#fff" stroke="#2c2326" strokeWidth="0.7" /></>,
 };
 
-/** The customers, in the order they visit the shop. */
-const CUSTOMERS = [BRIDE, MODERN, VILLAGE, SCHOOL];
-
-export function Customer({ visit }: { visit: number }) {
-  return <Person look={CUSTOMERS[visit % CUSTOMERS.length]} visit={visit} />;
-}
-
-export const Coin = () => (
-  <svg viewBox="0 0 24 24">
-    <circle cx="12" cy="12" r="11" fill="#ffc247" stroke={GOLD_DARK} strokeWidth="1.5" />
-    <path d="M9 6.5v9.5a2.5 2.5 0 0 0 5 0M6.5 10.5h8" fill="none" stroke="#8f5c00" strokeWidth="2" strokeLinecap="round" />
-  </svg>
-);
-
-const BAGS = [[WINE, CREAM], ["#1f8a7a", "#ffd7c7"], ["#c9476b", GOLD_LIGHT], ["#6b4fb3", "#ffd7e3"]];
-
-/** Two paper bags from the shop. Their handles meet at 0,0, in the hand. */
-function BagPair({ visit }: { visit: number }) {
-  const [big, small] = BAGS[visit % BAGS.length];
-  return (
+const HIJABI: Look = {
+  skin: "#efc6a0",
+  shade: "#c08c64",
+  lips: "#c25a62",
+  iris: "#6b4526",
+  lid: "#dba08f",
+  tall: 0.99,
+  smile: ["joy", "soft"],
+  thanks: [272, 134],
+  body: (
     <>
-      <path d="M3 10C3 3 1 0 0 0s7 2 11 10" fill="none" stroke={GOLD} strokeWidth="1.3" />
-      <path d="M0 9h15v18H0z" fill={small} /><path d="M12 9h3v18h-3z" fill="#000" opacity="0.1" />
-      <path d="M-12 11C-10 3-3 0 0 0s3 5 3 11" fill="none" stroke={GOLD} strokeWidth="1.5" />
-      <path d="M-13 11l3-3 3 3 3-3.5 3.5 3.5 3-3 2.5 3z" fill="#fff" />
-      <path d="M-15 10.5H6V35h-21z" fill={big} /><path d="M2 10.5h4V35H2z" fill="#000" opacity="0.16" />
-      <path d="M-15 31h21v1.5h-21z" fill={GOLD} /><Gem x={-6.5} y={20.5} s={0.9} />
+      <path d="M268 233c-5 1-9 3-10 6h16zM288 233c5 1 10 3 11 6h-15z" fill="#5b3a2a" />
+      {/* A loose abaya down to her shoes */}
+      <path d="M259 124c4-8 11-11 21-11s17 3 21 11c4 34 9 72 13 110-20 6-47 6-68 0 5-38 9-76 13-110z" fill="url(#mt-teal)" />
+      <path d="M266 160c-3 25-7 49-10 73M296 158c3 25 7 50 10 75M289 170c1 22 2 44 3 65" fill="none" stroke="#0c3f49" strokeOpacity="0.55" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M276 122c-2 38-4 76-6 114M283 122c0 38 0 76 1 115" fill="none" stroke={GOLD} strokeWidth="1.4" /><path d="M279.5 126c-1 36-2 72-2.5 108" fill="none" stroke={GOLD_LIGHT} strokeWidth="2.2" strokeDasharray="0.1 6" strokeLinecap="round" />
+      <path d="M247 228c21 6 46 6 66 0l1 6c-20 6-47 6-68 0z" fill={GOLD} opacity="0.9" /><path d="M248 231c20 5.5 45 5.5 65 0" fill="none" stroke="#155b66" strokeWidth="1.2" strokeDasharray="2 2.2" />
     </>
+  ),
+  hairBack: null,
+  hair: (
+    <>
+      {/* Hijab: around the face, under the chin, and draped over the shoulders */}
+      <path fillRule="evenodd" d="M0-43.5C-13-43.5-18-33-17-20c.5 8-1 14-5 21-3 6-3 11 1 15 8 9 30 15 42 5 5-5 4-12 1-18-4-7-4-14-4-23 0-13-5-23.5-18-23.5zM-.5-34.5c7 0 11 5 11 13.5 0 8.5-4 15-9 18-2 1.2-4 1.2-6 0-4.5-3-7.5-9.5-7.5-18 0-8.5 4.5-13.5 11.5-13.5z" fill="url(#mt-rose)" />
+      <path d="M-11.7-24c.8-7 5-11 11.2-11s10 4 10.8 11c-2-4.5-5.5-7.3-10.8-7.3s-9.2 2.8-11.2 7.3z" fill="#c97f78" />
+      <path d="M-13-4c5 8 18 9 25 1M-19 6c9 9 26 12 38 4M-20 13c10 9 29 12 40 5M13-33c4 8 3 18 3 27M-14.5-30c-1.5 7-1 14-1.5 20" fill="none" stroke="#c97f78" strokeWidth="1.1" strokeLinecap="round" strokeOpacity="0.85" />
+      <path d="M-8-41c6-2.5 14-1 18 5" fill="none" stroke="#fff" strokeOpacity="0.45" strokeWidth="1.4" strokeLinecap="round" />
+      <circle cx="13.5" cy="-7" r="1.9" fill="#fffaf0" stroke={GOLD} strokeWidth="0.7" />
+    </>
+  ),
+  sleeve: longSleeve("url(#mt-teal)"),
+  cuff: <><path d="M-6.5-1a6.5 6.5 0 0 1 13 0L6.2 27H-6.2z" fill="#1b6f7b" /><path d="M-6.2 24.5H6.2V28H-6.2z" fill={GOLD} /></>,
+};
+
+/** In the order he visits them. */
+const WOMEN = [BRIDE, MODERN, HIJABI, VILLAGE, SCHOOL];
+
+/** A place in the scene, in the space of someone who is drawn smaller or taller. */
+const within = ([x, y]: Point, tall: number): Point => [G[0] + (x - G[0]) / tall, G[1] + (y - G[1]) / tall];
+
+function Woman({ visit }: { visit: number }) {
+  const { tall, smile, thanks, hop = 0, back, body, hairBack, hair, sleeve, cuff, ...face } = WOMEN[visit % WOMEN.length];
+  const arm = { skin: face.skin, sleeve, cuff, from: G };
+  /* While both of them have the parcel its middle is at 206,146, whatever her size. */
+  const near = { rest: [262, 170], reach: within([217, 161], tall), hold: [271, 167], thanks: [271, 167] } as const;
+  const far = { rest: [283, 172], reach: within([240, 160], tall), hold: [252, 168], thanks } as const;
+  return (
+    <span className="motto-woman" style={{ "--tall": tall, "--hop": hop } as CSSProperties}>
+      <Joint name="woman" at={G}>
+        <Art from={G} box={[236, 74, 90, 170]}>{back}{body}</Art>
+        <Arm {...arm} name="her-far" shoulder={[295, 126]} bend={-1} poses={far} />
+        <Joint name="her-head" at={NECK} from={G}>
+          <Art box={[-26, -48, 54, 102]}>{hairBack}<Face {...face} />{hair}</Art>
+          <Art name="calm" box={[-15, -32, 28, 28]}><Features {...face} eyes="open" mouth="calm" glow={0.3} /></Art>
+          <Art name="happy" box={[-15, -32, 28, 28]}><Features {...face} eyes={smile[0]} mouth={smile[1]} glow={0.5} /></Art>
+        </Joint>
+        <Arm {...arm} name="her-near" shoulder={[266, 126]} bend={-1} poses={near} held={<Art box={[-38, -40, 52, 48]}><g transform={`scale(${1 / tall}) translate(-11 -15)`}><ParcelArt /></g></Art>} />
+      </Joint>
+    </span>
   );
 }
 
-export const Bags = ({ visit }: { visit: number }) => <svg viewBox="-20 -2 40 40"><BagPair visit={visit} /></svg>;
+/* ---------------------------------------------------- The delivery man --- */
+
+const B: Point = [160, 246];
+const HIS_SKIN = { skin: "#d19a6c", shade: "#9c6339", man: true } as const;
+const HIS_NEAR = { hold: [166, 164], offer: [198, 161], rest: [152, 187], pick: [122, 106, -1] } as const;
+const HIS_FAR = { rest: [181, 184], ready: [219, 112], knock: [229, 108], salute: [184, 74], front: [207, 172], back: [158, 182] } as const;
+
+/** The four moments of a step: swinging through, landing, standing on it, pushing off. */
+const THIGH = [-9, -23, -2, 19];
+const SHIN = [46, 4, 4, 12];
+
+/** One leg. The other one is half a step behind it. */
+function Leg({ hip, color, half }: { hip: number; color: string; half?: boolean }) {
+  const steps = (angles: number[]) => Object.fromEntries(angles.map((_, i) => [`p${i + 1}`, angles[(i + (half ? 2 : 0)) % 4]]));
+  return (
+    <Joint name="thigh" at={[hip, 176]} from={B} turns={steps(THIGH)}>
+      <Art box={[-10, -8, 20, 50]}><path d="M-9.5-6h19L8 33a8 8 0 0 1-16 0z" fill={color} /></Art>
+      <Joint name="shin" at={[0, 33]} turns={steps(SHIN)}>
+        <Art box={[-12, -9, 34, 48]}>
+          <path d="M-7 26H7.5c6.5 1 10.5 4 11.5 9H-8c-1-3 0-6 1-9z" fill="#fff" /><path d="M-8.3 34h27.5v3H-8.3z" fill={GOLD} /><path d="M6 27.5l3 3M9.5 28.5l3 3" stroke="#c9d3dc" strokeWidth="1" strokeLinecap="round" />
+          <path d="M-8 0a8 8 0 0 1 16 0L7.5 28h-15z" fill={color} />
+        </Art>
+      </Joint>
+    </Joint>
+  );
+}
+
+function DeliveryMan() {
+  const arm = { skin: HIS_SKIN.skin, sleeve: shortSleeve("url(#mt-amber)", HIS_SKIN.skin, "#12344d"), from: B };
+  return (
+    <Joint name="man" at={B}>
+      <Arm {...arm} name="his-far" shoulder={[176, 122]} bend={1} poses={HIS_FAR} />
+      <Leg hip={172} color="#cdb68d" half />
+      <Leg hip={153.5} color="#ead8b4" />
+      {/* The delivery bag on his back; its lid opens for the next parcel */}
+      <Joint name="lid" at={[106, 107]} from={B}><Art box={[-1, -9, 44, 12]}><rect x="0" y="-6" width="42" height="8" rx="2.5" fill="#1d4a6b" stroke={GOLD} strokeWidth="1.3" /></Art></Joint>
+      <Art from={B} box={[104, 100, 92, 90]}>
+        <rect x="106" y="108" width="42" height="50" rx="4" fill="#12344d" stroke={GOLD} strokeWidth="1.4" /><path d="M106 116h42" stroke={GOLD} strokeWidth="1.2" />
+        <path d="M114 126h3l2.5 11h12l2.5-8h-15.5" fill="none" stroke="#fff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" /><circle cx="121.5" cy="141" r="1.5" fill="#fff" /><circle cx="130" cy="141" r="1.5" fill="#fff" />
+        {/* Polo shirt and belt */}
+        <path d="M141 122c4-9 12-12 22-12 9 0 16 3 19 11 3 15 1 34 0 53-12 5-28 5-39 0-1-18-4-36-2-52z" fill="url(#mt-amber)" />
+        <path d="M146 134c1 13 0 26 1 38M176 130c1 8 1 16-1 24" fill="none" stroke="#b96f00" strokeWidth="1.2" strokeOpacity="0.6" strokeLinecap="round" />
+        <path d="M143 170c12 4 27 4 39 0v5c-12 4-27 4-39 0z" fill="#4a3527" /><path d="M150 112c-5 6-7 16-6 28 0 7 1 12 3 17" fill="none" stroke="#12344d" strokeWidth="4.5" strokeLinecap="round" /><rect x="163" y="171.5" width="7" height="5.5" rx="1" fill={GOLD_LIGHT} />
+        <path d="M155 110c3 5 7 8 11 9 4-2 7-5 8-9l4 3c-1 6-5 11-10 14-7-3-13-8-16-14z" fill="#12344d" /><path d="M167 120v13" stroke="#b96f00" strokeWidth="1" /><circle cx="167.5" cy="126" r="0.8" fill="#fff" /><circle cx="167.5" cy="131" r="0.8" fill="#fff" />
+        <circle cx="175" cy="139" r="4.5" fill="#fff" /><path d="M172.7 137.5h1l.6 2.7h2.4l.6-2h-3.3" fill="none" stroke="#12344d" strokeWidth="0.8" strokeLinecap="round" strokeLinejoin="round" />
+      </Art>
+      <Joint name="his-head" at={[164, 112]} from={B}>
+        <Art box={[-26, -50, 52, 60]}>
+          <g transform="scale(-1 1)">
+            <path d="M-12-22c-2-12 3-18 13-18s16 8 14 21c-1 4-1 7-3 10-3 1-5-1-5-4z" fill="url(#mt-black)" />
+            <Face {...HIS_SKIN} />
+            <path d="M13.3-24c.5 5 .3 9-.6 12-2-2-2.5-6-2.3-10z" fill={HAIR} />
+          </g>
+        </Art>
+        <Art name="his-calm" box={[-14, -32, 28, 28]}><g transform="scale(-1 1)"><Features {...HIS_SKIN} eyes="open" mouth="calm" glow={0.12} /></g></Art>
+        <Art name="his-happy" box={[-14, -32, 28, 28]}><g transform="scale(-1 1)"><Features {...HIS_SKIN} eyes="joy" mouth="laugh" glow={0.2} /></g></Art>
+        <Art box={[-20, -50, 48, 26]}>
+          <path d="M-14.5-28C-17-42-8-47.5 1-47.5S16-41 14.5-29c-9-4-20-4-29 1z" fill="url(#mt-amber)" /><path d="M-2-47.3c-3 5-4 11-3.5 17" fill="none" stroke="#b96f00" strokeWidth="0.9" strokeOpacity="0.7" />
+          <path d="M-1-30.5c8-1.5 19-1 26 3.5.8 1.2-.6 2-2 1.7C15-27.5 6-27.5-1-27z" fill="#12344d" /><path d="M-14.5-28c9-5 20-5 29-1l-.4 2.4c-9-3.5-19.5-3.5-28 .8z" fill="#12344d" />
+          <circle cx="6.5" cy="-38.5" r="4.3" fill="#fff" /><path d="M4.2-40h1l.7 2.8h2.3l.6-2H5.5" fill="none" stroke="#12344d" strokeWidth="0.85" strokeLinecap="round" strokeLinejoin="round" />
+        </Art>
+      </Joint>
+      <Arm {...arm} name="his-near" shoulder={[148, 122]} bend={1} poses={HIS_NEAR} held={<Art box={[PARCEL_BOX[0] + 8, PARCEL_BOX[1] - 15, 38, 34]}><g transform="translate(8 -15)"><ParcelArt /></g></Art>} />
+    </Joint>
+  );
+}
+
+/* ----------------------------------------------------------- The street --- */
+
+/** The far houses repeat after this many units, so they can scroll without an end. */
+const FAR = 130;
+
+/** Behind everything, and the colours that every drawing here uses. */
+function Backdrop() {
+  const gradient = (id: string, from: string, to: string) => <linearGradient id={`mt-${id}`} x1="0" y1="0" x2="0.3" y2="1"><stop stopColor={from} /><stop offset="1" stopColor={to} /></linearGradient>;
+  return (
+    <Art name="far" box={[0, 0, SCENE.width, SCENE.height]}>
+      <defs>
+        {gradient("card", "#dba768", "#c48a49")}{gradient("red", "#e0243f", "#a90f2b")}{gradient("green", "#2fa673", "#177a50")}{gradient("blue", "#5b9fe8", "#3277c4")}{gradient("lilac", "#c9b6f0", "#a48bd9")}{gradient("denim", "#8fbbe4", "#5f91c4")}{gradient("brown", "#6d3f28", "#3f2117")}{gradient("black", "#3f2720", "#1d0f0b")}{gradient("amber", "#ffbd3d", "#f09a00")}{gradient("room", "#fff1cc", "#f3bf6d")}{gradient("cream", "#fffaf0", "#ecd9b8")}{gradient("teal", "#23808d", "#12525e")}{gradient("rose", "#fbd0c4", "#e7a49a")}
+        <linearGradient id="mt-shade" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#fff" stopOpacity="0.12" /><stop offset="0.5" stopColor="#000" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity="0.3" /></linearGradient>
+        <radialGradient id="mt-lamp"><stop stopColor="#ffdf9a" stopOpacity="0.85" /><stop offset="1" stopColor="#ffc247" stopOpacity="0" /></radialGradient>
+      </defs>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <g key={i} transform={`translate(${i * FAR} 0)`}>
+          <path d="M0 241V150h22v-14h20v32h16v-50h8v-8h14v8h10v66h14v-28h26v85z" fill="#24435a" opacity="0.7" />
+          <g fill="#ffd98a" opacity="0.55"><path d="M6 160h4v5H6zM28 146h4v5h-4zM28 170h4v5h-4zM64 130h4v5h-4zM74 130h4v5h-4zM64 152h4v5h-4zM74 174h4v5h-4zM110 168h4v5h-4zM120 182h4v5h-4z" /></g>
+        </g>
+      ))}
+    </Art>
+  );
+}
+
+const DOOR = { left: 228, right: 332, top: 52, bottom: 240 };
+
+/** Light and dark on top of the door's own colour. */
+const panel = (x: number, y: number, w: number, h: number) => (
+  <g key={`${x}-${y}`}><rect x={x} y={y} width={w} height={h} rx="2" fill="#000" opacity="0.24" /><rect x={x + 3} y={y + 3} width={w - 6} height={h - 6} rx="1.5" fill="#fff" opacity="0.1" /><path d={`M${x + 3} ${y + h - 3}V${y + 3}h${w - 6}`} fill="none" stroke="#fff" strokeOpacity="0.45" strokeWidth="1" /></g>
+);
+const knocker = <><circle cx="280" cy="92" r="3.5" fill={GOLD} /><path d="M273 94c0 11 14 11 14 0" fill="none" stroke={GOLD} strokeWidth="2.6" strokeLinecap="round" /></>;
+const letterbox = <><rect x="270" y="141" width="20" height="10" rx="1.5" fill={GOLD} /><path d="M274 146h12" stroke="#7a4d08" strokeWidth="1.3" strokeLinecap="round" /></>;
+
+const SCOOTER = (
+  <g>
+    <circle cx="34" cy="228" r="17" fill="#22303b" /><circle cx="34" cy="228" r="9" fill="#dfe7ee" /><circle cx="34" cy="228" r="3" fill="#7c8d9b" /><circle cx="106" cy="228" r="17" fill="#22303b" /><circle cx="106" cy="228" r="9" fill="#dfe7ee" /><circle cx="106" cy="228" r="3" fill="#7c8d9b" />
+    <path d="M34 228l14-62" stroke="#b8c6d1" strokeWidth="5" strokeLinecap="round" />
+    <path d="M44 160c6-3 12-1 13 5l6 40c1 5 4 8 9 8h8c2-14 8-22 20-25l20-3c6 6 8 17 6 27-10-4-24-3-32 8-2 3-5 5-9 5H66c-8 0-14-5-16-13z" fill="url(#mt-cream)" />
+    <path d="M18 222c1-14 12-21 24-18l3 11c-9-3-17 0-21 8z" fill={GOLD} /><path d="M52 170l7 38" stroke={GOLD} strokeWidth="3" strokeLinecap="round" /><path d="M86 205c6-8 18-11 38-10" fill="none" stroke={GOLD} strokeWidth="3" strokeLinecap="round" />
+    <path d="M76 184c10-5 30-6 48-4 3 1 3 6 0 7-18 1-32 2-44 6-5 1-8-6-4-9z" fill="#5b3a2a" />
+    <path d="M46 160l-6-15M32 146c5-4 12-4 18 0" fill="none" stroke="#22303b" strokeWidth="4" strokeLinecap="round" /><circle cx="38" cy="160" r="6.5" fill="#fff3c9" stroke="#b8c6d1" strokeWidth="2" /><path d="M46 142l5-10" stroke="#b8c6d1" strokeWidth="1.6" /><ellipse cx="53" cy="129" rx="4.5" ry="3.2" fill="#b8c6d1" />
+    <rect x="76" y="142" width="50" height="38" rx="4" fill="#12344d" /><rect x="76" y="142" width="50" height="38" rx="4" fill="none" stroke={GOLD} strokeWidth="1.6" /><path d="M76 152h50" stroke={GOLD} strokeWidth="1.6" />
+    <path d="M89 159h3l2.5 10h11l2.5-7.5H93.5" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /><circle cx="96" cy="172.8" r="1.4" fill="#fff" /><circle cx="104" cy="172.8" r="1.4" fill="#fff" />
+  </g>
+);
+
+interface Home {
+  wall: string;
+  roof: string;
+  door: string;
+  /** What is on the door. */
+  carving: ReactNode;
+  /** What stands on the pavement before the house. */
+  beside: ReactNode;
+  number: number;
+}
+
+const HOMES: Home[] = [
+  { number: 21, wall: "#3b6079", roof: "#e9d6b3", door: "#1c7f78", beside: SCOOTER, carving: <>{panel(238, 62, 38, 62)}{panel(284, 62, 38, 62)}{panel(238, 168, 38, 62)}{panel(284, 168, 38, 62)}{panel(238, 134, 84, 24)}{knocker}{letterbox}</> },
+  {
+    number: 22,
+    wall: "#8a5650",
+    roof: "#f1dcc0",
+    door: "#e2a32f",
+    carving: <><circle cx="280" cy="96" r="23" fill="#7a4d08" opacity="0.5" /><circle cx="280" cy="96" r="19" fill="#ffe9b8" /><path d="M280 77v38M261 96h38" stroke="#a8701a" strokeWidth="2.5" />{panel(240, 168, 80, 60)}{letterbox}</>,
+    beside: (
+      <>
+        <circle cx="62" cy="106" r="44" fill="url(#mt-lamp)" /><path d="M36 246V104c0-14 24-16 26-4" fill="none" stroke="#8aa0b0" strokeWidth="4" strokeLinecap="round" /><path d="M30 246h12l-2-12h-8z" fill="#8aa0b0" /><path d="M52 100h20l5 10H47z" fill="#b8c6d1" /><path d="M50 110h24c-2 7-22 7-24 0z" fill="#ffe9b0" />
+        <path d="M58 216h46M58 224h46" stroke="#c98a4f" strokeWidth="5" strokeLinecap="round" /><path d="M54 232h54" stroke="#dba064" strokeWidth="5" strokeLinecap="round" /><path d="M62 212v34M100 212v34" stroke="#3a4e5e" strokeWidth="3.5" strokeLinecap="round" />
+      </>
+    ),
+  },
+  {
+    number: 23,
+    wall: "#4a7a74",
+    roof: "#f4e3c2",
+    door: "#8a5430",
+    carving: (
+      <>
+        <path d="M242 160V96c0-24 22-32 38-38 16 6 38 14 38 38v64z" fill="#000" opacity="0.26" /><path d="M247 156V98c0-19 18-27 33-33 15 6 33 14 33 33v58z" fill="none" stroke={GOLD} strokeOpacity="0.8" strokeWidth="1.4" />
+        <g fill="none" stroke={GOLD_LIGHT} strokeOpacity="0.75" strokeWidth="1.3">{[[280, 98], [262, 128], [298, 128]].map(([x, y]) => <path key={`${x}-${y}`} d={`M${x - 8} ${y - 8}h16v16h-16zM${x} ${y - 11.3}l11.3 11.3-11.3 11.3-11.3-11.3z`} />)}</g>
+        {panel(242, 172, 76, 56)}
+      </>
+    ),
+    beside: (
+      <>
+        <path d="M4 246c-4-22 2-46 20-54 6-16 30-20 42-8 18-2 28 14 26 28 8 10 8 24 2 34z" fill="#2f7f56" /><path d="M14 240c2-20 14-34 32-38M50 242c0-18 8-32 24-38" fill="none" stroke="#1f5f40" strokeWidth="1.6" strokeLinecap="round" />
+        <g fill="#f58aa8">{[[24, 200], [44, 184], [62, 196], [80, 206], [34, 216], [58, 218], [84, 228], [16, 226], [46, 236], [70, 238]].map(([x, y]) => <g key={`${x}-${y}`}><circle cx={x - 2.5} cy={y} r="3" /><circle cx={x + 2.5} cy={y} r="3" /><circle cx={x} cy={y - 3} r="3" /><circle cx={x} cy={y + 2.5} r="3" /><circle cx={x} cy={y} r="1.7" fill="#ffe08a" /></g>)}</g>
+      </>
+    ),
+  },
+  {
+    number: 24,
+    wall: "#a2764c",
+    roof: "#d9a552",
+    door: "#3f7fc0",
+    carving: <>{[245, 262.5, 280, 297.5, 315].map((x) => <path key={x} d={`M${x} 53v187`} stroke="#12324f" strokeOpacity="0.45" strokeWidth="1.5" />)}<path d="M230 78h100v14H230zM230 196h100v14H230z" fill="#2c5f96" /><path d="M234 194l92-100" stroke="#2c5f96" strokeWidth="11" /><g fill={GOLD_LIGHT}>{[[236, 85], [280, 85], [324, 85], [236, 203], [280, 203], [324, 203]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.7" />)}</g></>,
+    beside: (
+      <>
+        <path d="M44 246c-3-40-2-70 4-96l8 2c-6 26-5 54 0 94z" fill="#9a7a4c" /><path d="M43 220l12-3M43 200l10-3M44 180l9-3" stroke="#73582f" strokeWidth="1.5" />
+        <g fill="#3d9a5d"><path d="M50 152C34 128 12 124-2 134c10 16 32 24 52 18zM52 152c-10-28-2-52 14-62 10 18 4 44-14 62zM52 152c14-24 36-28 52-18-8 18-30 26-52 18z" /></g><g fill="#2b7a47"><path d="M50 153c-20-6-40 2-46 18 18 6 38-2 46-18zM54 153c20-4 38 6 42 22-18 4-36-6-42-22z" /></g><path d="M50 152C36 138 18 132 4 134M52 150c0-22 4-42 13-56M54 151c14-12 30-18 46-17" fill="none" stroke="#a8dba0" strokeOpacity="0.7" strokeWidth="1.2" />
+        <path d="M74 226h24c4 8 2 16-4 20H78c-6-4-8-12-4-20z" fill="#c4683f" /><path d="M72 222h28v5H72z" fill="#dd8558" /><path d="M75 233c8 3 15 3 23 0" fill="none" stroke="#f3c79b" strokeWidth="1.3" strokeDasharray="2 2" />
+      </>
+    ),
+  },
+  {
+    number: 25,
+    wall: "#5a5f94",
+    roof: "#f3dfc4",
+    door: "#dd6350",
+    carving: <>{panel(240, 62, 80, 66)}<path d="M280 74l5.5 11.5 12.5 1.5-9.2 8.6 2.4 12.4-11.2-6-11.2 6 2.4-12.4-9.2-8.6 12.5-1.5z" fill={GOLD_LIGHT} />{panel(240, 168, 80, 60)}{letterbox}</>,
+    beside: (
+      <>
+        <g fill="none" stroke="#dfe7ee" strokeWidth="3"><circle cx="26" cy="227" r="17" /><circle cx="88" cy="227" r="17" /></g><g stroke="#dfe7ee" strokeOpacity="0.45" strokeWidth="0.8"><path d="M26 210v34M9 227h34M14 215l24 24M38 215l-24 24M88 210v34M71 227h34M76 215l24 24M100 215l-24 24" /></g>
+        <path d="M26 227l10-34M37 199l36 1M38 203l20 26 15-29M58 229l30-2-16-28-3-9" fill="none" stroke="#ff8f73" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" /><path d="M61 188h15" stroke="#5b3a2a" strokeWidth="5" strokeLinecap="round" /><path d="M36 193l-3-9 12-2" fill="none" stroke="#b8c6d1" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" /><circle cx="58" cy="229" r="4" fill="#b8c6d1" />
+        <path d="M10 190h22l-3 16H13z" fill="#d9a05f" /><path d="M11 195h20M12 200h18M17 190l1 16M24 190l-1 16" stroke="#9a6630" strokeWidth="0.9" /><g fill="#ffd34d"><circle cx="16" cy="187" r="3.5" /><circle cx="26" cy="188" r="3" /></g><circle cx="21" cy="185" r="3.8" fill="#ff8fa3" />
+      </>
+    ),
+  },
+];
+
+/** The pavement, the house, and the room behind its door. */
+function House({ visit }: { visit: number }) {
+  const { wall, roof, beside, number } = HOMES[visit % HOMES.length];
+  return (
+    <Art box={[0, 0, SCENE.width, SCENE.height]}>
+      {/* Garden wall and pavement; they meet the next house without a seam */}
+      <path d="M-1 204h200v38H-1z" fill="#2a475b" /><path d="M-1 200h200v6H-1z" fill="#4b6c82" /><path d="M20 216h22M70 226h24M120 214h20M150 230h18" stroke="#fff" strokeOpacity="0.1" strokeWidth="1.4" strokeLinecap="round" />
+      <path d="M-1 241h402v15H-1z" fill="#5d7586" /><path d="M-1 256h402v6H-1z" fill="#3c5262" /><path d="M46 241l-4 15M126 241l-3 15M206 241l-1 15M366 241l4 15" stroke="#3c5262" strokeWidth="1.2" />
+      {/* House */}
+      <path d="M194 16h207v226H194z" fill={wall} /><path d="M194 16h207v226H194z" fill="url(#mt-shade)" /><path d="M186 6h216v8H186z" fill={roof} /><path d="M190 14h212v5H190z" fill="#000" opacity="0.25" />
+      <g stroke="#fff" strokeOpacity="0.13" strokeWidth="1.3" strokeLinecap="round"><path d="M356 40h14M200 66h10M352 146h18M348 154h9M199 196h12M202 204h9M202 130h9" /></g>
+      {/* The room behind the door */}
+      <path d={`M${DOOR.left} ${DOOR.top}h104v188H${DOOR.left}z`} fill="url(#mt-room)" />
+      <path d="M228 204h104v36H228z" fill="#c78d4e" /><path d="M228 204h104" stroke="#9a6630" strokeWidth="1.5" /><path d="M236 214h40M284 222h42M232 230h36" stroke="#a9723a" strokeWidth="1" strokeLinecap="round" />
+      <rect x="235" y="84" width="20" height="25" rx="1.5" fill="#fff" stroke={GOLD_DARK} strokeWidth="1.6" /><path d="M237 105l5-8 4 5 3-4 4 7z" fill="#7fb8a4" /><circle cx="249" cy="91" r="2" fill="#f0955c" />
+      {/* Frame, step and mat */}
+      <path d="M216 241V50c0-5 3-8 8-8h112c5 0 8 3 8 8v191h-12V52H228v189z" fill="url(#mt-cream)" /><path d="M228 241V52h104v189" fill="none" stroke={GOLD_DARK} strokeOpacity="0.5" strokeWidth="1.2" /><path d="M210 36c0-3 2-5 5-5h130c3 0 5 2 5 5v3H210z" fill="#fffaf0" /><path d="M210 39h140v3H210z" fill={GOLD} />
+      <path d="M208 240h144l6 8H202z" fill="#a9bccb" /><path d="M202 248h156v5H202z" fill="#7b92a3" />
+      <path d="M236 241h88l4 5h-96z" fill="#b5573f" /><path d="M242 243.5h76" stroke="#f6d3a8" strokeWidth="1" strokeDasharray="3 2.5" />
+      {/* Number, lantern and plant */}
+      <rect x="359" y="58" width="19" height="13" rx="2.5" fill="#fffaf0" /><text x="368.5" y="68" textAnchor="middle" fontSize="9.5" fontWeight="700" fill="#12344d">{number}</text>
+      <circle cx="368" cy="106" r="32" fill="url(#mt-lamp)" /><path d="M362 86h12M368 82v4M360 94l3-8h10l3 8z" fill={GOLD_DARK} stroke={GOLD_DARK} strokeWidth="1.5" strokeLinejoin="round" /><path d="M361 94h14l-2 20h-10z" fill="#fff0c2" stroke={GOLD_DARK} strokeWidth="1.5" /><path d="M368 100c3 4 3 8 0 9-3-1-3-5 0-9z" fill="#ff9d2e" />
+      <g transform="translate(9 3)"><path d="M361 216c-14-4-18-16-16-26 10 3 17 13 16 26zM361 216c12-5 17-16 14-27-10 4-16 15-14 27zM361 214c-7-13-5-27 1-35 7 9 7 23-1 35z" fill="#3f9a6b" /><path d="M361 214c-7-13-5-27 1-35" fill="#2f7f56" /><path d="M348 214h27l-4 27h-19z" fill="#e58a5e" /><path d="M346 211h31v6h-31z" fill="#f0a078" /></g>
+      {beside}
+    </Art>
+  );
+}
+
+/** Hinged on the right; it swings into the house. */
+function Door({ visit }: { visit: number }) {
+  const hinge: Point = [DOOR.right, DOOR.top];
+  const { door, carving } = HOMES[visit % HOMES.length];
+  return (
+    <Joint name="door" at={hinge}>
+      <Art from={hinge} box={[DOOR.left, DOOR.top, 104, 189]}>
+        <path d="M228 52h104v189H228z" fill={door} /><path d="M228 52h104v189H228z" fill="url(#mt-shade)" />
+        {carving}
+        <rect x="231" y="140" width="6" height="20" rx="2" fill={GOLD_DARK} /><path d="M234 146h11" stroke={GOLD} strokeWidth="3" strokeLinecap="round" /><circle cx="234" cy="155" r="1.2" fill="#3a2408" />
+      </Art>
+    </Joint>
+  );
+}
+
+const Glimmer = () => <svg viewBox="0 0 24 24"><path d="M12 0c.9 7.2 3.8 11.1 12 12-8.2.9-11.1 4.8-12 12-.9-7.2-3.8-11.1-12-12C8.2 11.1 11.1 7.2 12 0Z" fill="#ffab24" /></svg>;
+
+/* ------------------------------------------------------------ The story --- */
+
+/** One house, as in globals.css. */
+const HOUSE_MS = 14000;
+
+export default function MottoScene() {
+  /* `late` is how far his clock already was when the house changed: a frame, or much more after a visit to another tab. */
+  const [{ visit, late }, setStop] = useState({ visit: 0, late: 0 });
+
+  /* He is always there, so his clock decides when the next house becomes this one. */
+  const nextHouse = (event: AnimationEvent) => {
+    if (event.animationName !== "mt-man") return;
+    const clock = (event.target as Element).getAnimations().find((a) => (a as CSSAnimation).animationName === "mt-man");
+    const progress = clock?.effect?.getComputedTiming().progress ?? 0;
+    setStop((stop) => ({ visit: stop.visit + 1, late: Math.round(progress * HOUSE_MS) }));
+  };
+
+  return (
+    <div className="motto-scene" onAnimationIteration={nextHouse}>
+      <div className="motto-street">
+        <Backdrop />
+        {[visit, visit + 1].map((n) => (
+          <div key={n} className="motto-stop" data-now={n === visit || undefined} style={visit > 0 ? ({ "--at": `${-late}ms` } as CSSProperties) : undefined}>
+            <House visit={n} />
+            {n === visit && <Woman visit={n} />}
+            <Door visit={n} />
+          </div>
+        ))}
+      </div>
+      <DeliveryMan />
+      <span className="motto-knock">knock</span>
+      <span className="motto-knock" data-second="">knock</span>
+      <span className="motto-say">This is a parcel from <b>Dhaka Wholesale</b></span>
+      <span className="motto-joy">
+        {[0, 1, 2].map((i) => <span key={i} style={{ "--i": i } as CSSProperties}><Glimmer /></span>)}
+      </span>
+    </div>
+  );
+}
