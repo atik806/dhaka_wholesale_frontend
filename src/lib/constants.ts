@@ -1,6 +1,9 @@
 export const SITE_NAME = "Dhaka Wholesale";
 
-/** The shop's motto, shown in the footer: "Honesty is the capital of business." */
+/**
+ * The shop's motto, shown in the footer: "Honesty is the capital of business."
+ * Its letters have their own small font (app/fonts/motto.woff2): cut it again when the words change.
+ */
 export const SITE_MOTTO = "সততাই ব্যবসার মূলধন।";
 
 /** Official shop contact, shown in the footer, contact page and receipts. */

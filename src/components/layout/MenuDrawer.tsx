@@ -83,7 +83,7 @@ export function MenuDrawer({ open, onClose }: { open: boolean; onClose: () => vo
                         className={cn("group flex items-center gap-3.5 rounded-xl p-2 transition-colors hover:bg-surface-2", active && "bg-accent-soft hover:bg-accent-soft")}
                       >
                         <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-surface-2">
-                          <Image src={category.image || "/placeholder.svg"} alt="" fill thumb sizes="56px" placeholder="blur" blurDataURL={IMAGE_BLUR_PLACEHOLDER} className="object-cover transition-transform duration-500 ease-soft group-hover:scale-110" />
+                          <Image src={category.image || "/placeholder.svg"} alt="" fill sizes="56px" placeholder="blur" blurDataURL={IMAGE_BLUR_PLACEHOLDER} className="object-cover transition-transform duration-500 ease-soft group-hover:scale-110" />
                         </span>
                         <span className="min-w-0 flex-1">
                           <span className="block font-serif text-base font-semibold leading-tight text-fg">{category.name}</span>

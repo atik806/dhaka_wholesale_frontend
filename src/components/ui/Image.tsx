@@ -4,34 +4,26 @@ import { useState } from "react";
 import NextImage, { type ImageProps } from "next/image";
 
 /**
- * Product/category photos live in Supabase Storage and are compressed to a
- * resized WebP at upload (backend upload.service.ts), so they're served
- * straight from Supabase's CDN. Running them through Vercel's optimizer
- * spent the Hobby plan's 5K monthly image transformations. Local /public
- * assets (logo, hero slides) are a small fixed set and stay optimized.
+ * Photos are uploaded once at about 1200px and resized for the screen by
+ * Vercel. Give an accurate `sizes`: it decides which width is downloaded.
+ * Each photo has at most five widths, kept for 31 days (next.config.ts), so
+ * the Hobby plan's 5K resizes a month cover about a thousand photos. If they
+ * run out, Vercel answers with an error and the uploaded photo takes over.
  */
-function isStorageImage(src: ImageProps["src"]): boolean {
-  return typeof src === "string" && src.includes("/storage/v1/object/public/");
-}
+export default function Image({ onError, ...props }: ImageProps) {
+  const { src } = props;
+  const [failed, setFailed] = useState<ImageProps["src"]>();
+  const resized = !props.unoptimized && failed !== src;
 
-type Props = ImageProps & {
-  /**
-   * A tiny copy of a photo, such as a colour swatch. A full photo is 200 to
-   * 500 KB, far too much for 36 pixels, so these few go through the optimizer:
-   * one 256px variant per photo, kept for 31 days (next.config.ts). If the
-   * monthly allowance runs out, the original photo takes over.
-   */
-  thumb?: boolean;
-};
+  // Listens on the element because next/image requests every photo a second
+  // time when the page becomes interactive if it is given `onError`.
+  const watch = (img: HTMLImageElement | null) => {
+    if (!img) return;
+    const showOriginal = () => setFailed(src);
+    if (img.complete && !img.naturalWidth) showOriginal();
+    img.addEventListener("error", showOriginal);
+    return () => img.removeEventListener("error", showOriginal);
+  };
 
-export default function Image({ thumb, onError, ...props }: Props) {
-  const [failed, setFailed] = useState(false);
-  const small = thumb && !failed;
-  return (
-    <NextImage
-      {...props}
-      unoptimized={props.unoptimized ?? (isStorageImage(props.src) && !small)}
-      onError={small ? () => setFailed(true) : onError}
-    />
-  );
+  return <NextImage {...props} ref={watch} unoptimized={!resized} onError={resized ? undefined : onError} />;
 }

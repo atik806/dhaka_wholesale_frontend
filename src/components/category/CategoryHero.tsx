@@ -39,7 +39,7 @@ export function CategoryHero({ category, total, peek }: { category: Category; to
       {photos.length > 0 && (
         <div className="flex gap-2 p-2 sm:gap-2.5 sm:p-2.5">
           {photos.map((photo, i) => {
-            const image = <Image src={photo} alt="" fill thumb sizes={photos.length === 1 ? "(max-width: 768px) 42vw, 480px" : "(max-width: 768px) 42vw, 260px"} placeholder="blur" blurDataURL={IMAGE_BLUR_PLACEHOLDER} loading={i === 0 ? "eager" : "lazy"} className="object-cover" />;
+            const image = <Image src={photo} alt="" fill sizes={photos.length === 1 ? "(max-width: 768px) 42vw, 480px" : "(max-width: 768px) 42vw, 260px"} placeholder="blur" blurDataURL={IMAGE_BLUR_PLACEHOLDER} loading={i === 0 ? "eager" : "lazy"} className="object-cover" />;
             return (
               <div key={photo} className={cn("relative h-full w-full overflow-hidden rounded-xl bg-brand md:h-[21rem] md:w-auto", photos.length === 1 ? "md:aspect-[3/2]" : "md:aspect-[3/4]", FROM_WIDTH[i], i > 0 && "unroll")} style={later(120 + i * 110)}>
                 {i === 0 ? <ViewTransition name={`category-${category.id}`} share="photo" default="none"><span className="absolute inset-0 overflow-hidden">{image}</span></ViewTransition> : image}

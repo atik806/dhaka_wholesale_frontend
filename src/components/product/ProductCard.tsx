@@ -124,7 +124,7 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
                 "object-cover transition-transform duration-700 ease-soft group-hover:scale-[1.06]",
                 isOutOfStock && "opacity-60",
               )}
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+              sizes="(max-width: 640px) 45vw, (max-width: 1024px) 33vw, 320px"
               loading={eager ? "eager" : "lazy"}
               fetchPriority={eager ? "high" : "auto"}
               onLoad={() => setMainLoaded(true)}
@@ -153,7 +153,6 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
                     src={img}
                     alt=""
                     fill
-                    thumb
                     sizes="36px"
                     loading="lazy"
                     className="object-cover"
@@ -249,7 +248,7 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
                     >
                       {color.image && (
                         <>
-                          <Image src={color.image} alt="" fill thumb sizes="36px" className="object-cover" />
+                          <Image src={color.image} alt="" fill sizes="36px" className="object-cover" />
                           <span
                             aria-hidden="true"
                             className="absolute bottom-0.5 right-0.5 h-2.5 w-2.5 rounded-full border border-surface"

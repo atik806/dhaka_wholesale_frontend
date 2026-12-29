@@ -91,7 +91,7 @@ function SearchResults({ search, onPick }: { search: ReturnType<typeof useProduc
               style={{ "--d": `${i * 45}ms` } as React.CSSProperties}
               className="enter group inline-flex h-11 items-center gap-2.5 rounded-full border border-line-strong pl-1 pr-4 text-sm font-medium text-fg transition-colors hover:border-accent hover:bg-accent-soft"
             >
-              <span className="relative h-[34px] w-[34px] overflow-hidden rounded-full bg-surface-2"><Image src={category.image || "/placeholder.svg"} alt="" fill thumb sizes="34px" className="object-cover transition-transform duration-500 ease-soft group-hover:scale-[1.15]" /></span>
+              <span className="relative h-[34px] w-[34px] overflow-hidden rounded-full bg-surface-2"><Image src={category.image || "/placeholder.svg"} alt="" fill sizes="34px" className="object-cover transition-transform duration-500 ease-soft group-hover:scale-[1.15]" /></span>
               {category.name}
             </Link>
           ))}
@@ -128,7 +128,7 @@ function SearchResults({ search, onPick }: { search: ReturnType<typeof useProduc
           <li key={product.id} className="enter" style={{ "--d": `${i * 35}ms` } as React.CSSProperties}>
             <Link href={`/product/${product.slug}`} onClick={onPick} className="group flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-surface-2 focus-visible:bg-surface-2">
               <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg bg-surface-2">
-                <Image src={safeImage(product.images)} alt="" fill thumb sizes="56px" placeholder="blur" blurDataURL={IMAGE_BLUR_PLACEHOLDER} className="object-cover transition-transform duration-500 ease-soft group-hover:scale-110" />
+                <Image src={safeImage(product.images)} alt="" fill sizes="56px" placeholder="blur" blurDataURL={IMAGE_BLUR_PLACEHOLDER} className="object-cover transition-transform duration-500 ease-soft group-hover:scale-110" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 text-sm leading-snug text-fg">{product.name}</span>

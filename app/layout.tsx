@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Fraunces, Work_Sans, IBM_Plex_Mono, Noto_Serif_Bengali } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { ToastProvider } from "@/src/providers/ToastProvider";
 import { ThemeProvider } from "@/src/providers/ThemeProvider";
@@ -25,12 +26,24 @@ const ibmPlexMono = IBM_Plex_Mono({
   variable: "--font-ibm-plex-mono",
   subsets: ["latin"],
   display: "swap",
+  // Order and tracking codes only, so it can wait until a page uses it.
+  preload: false,
 });
 
-// Headings and the motto in Bangla. Only pages that show Bangla text download it.
+// Headings in Bangla. Only pages that show one download it (190 KB).
 const notoSerifBengali = Noto_Serif_Bengali({
   variable: "--font-bangla",
   subsets: ["bengali"],
+  display: "swap",
+  preload: false,
+});
+
+// Noto Serif Bengali 600 with only the letters of the motto: 10 KB, because the
+// footer shows it on every page. Letters it lacks fall back to the full font.
+const mottoFont = localFont({
+  src: "./fonts/motto.woff2",
+  variable: "--font-motto-letters",
+  weight: "600",
   display: "swap",
   preload: false,
 });
@@ -91,7 +104,7 @@ export default function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${fraunces.variable} ${workSans.variable} ${ibmPlexMono.variable} ${notoSerifBengali.variable}`}
+      className={`${fraunces.variable} ${workSans.variable} ${ibmPlexMono.variable} ${notoSerifBengali.variable} ${mottoFont.variable}`}
       suppressHydrationWarning
     >
       <head>

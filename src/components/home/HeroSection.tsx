@@ -23,7 +23,7 @@ const HIGHLIGHTS = [
 /** Thread lengths in px, so the cards hang unevenly like stock on a real rail. */
 const THREADS = [34, 74, 46, 92, 38, 68, 52, 84];
 /** Photos the first screen shows; the rest load when the rail is scrolled. */
-const EAGER = 4;
+const EAGER = 4; // the first two, all a phone shows, also get priority
 
 /** Shown only when the catalogue cannot be reached. */
 const FALLBACK = [{ id: "shop", href: "/shop", image: "/og-home.jpg", name: "Browse the collection", price: null }];
@@ -183,8 +183,8 @@ export function HeroSection({ fallbackData }: HeroSectionProps = {}) {
                           sizes="(max-width: 640px) 168px, 208px"
                           placeholder="blur"
                           blurDataURL={IMAGE_BLUR_PLACEHOLDER}
-                          preload={i === 0}
-                          loading={i === 0 ? undefined : i < EAGER ? "eager" : "lazy"}
+                          loading={i < EAGER ? "eager" : "lazy"}
+                          fetchPriority={i < 2 ? "high" : "auto"}
                           className="object-cover transition-transform duration-700 ease-soft group-hover:scale-[1.07]"
                         />
                         <Glint className="left-[58%] top-[30%]" delay={i * 700} size={18} />

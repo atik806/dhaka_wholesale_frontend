@@ -36,13 +36,13 @@ function Stack({ category, peek }: { category: Category; peek?: CategoryPeek }) 
       <span onPointerMove={trackGlint} className="relative block aspect-[9/10] sm:aspect-[4/5]">
         {["left", "right"].map((side, i) => (
           <span key={side} aria-hidden="true" data-side={side} className="stack-print bg-surface-3">
-            {inside[i] && <Image src={inside[i]} alt="" fill thumb sizes="128px" className="object-cover" />}
+            {inside[i] && <Image src={inside[i]} alt="" fill sizes="128px" className="object-cover" />}
           </span>
         ))}
         <span className="stack-print stack-front bg-surface-2">
           <ViewTransition name={`category-${category.id}`} share="photo" default="none">
             <span className="absolute inset-0 overflow-hidden rounded-[inherit]">
-              <Image src={front || "/placeholder.svg"} alt="" fill thumb sizes="(max-width: 640px) 128px, 152px" placeholder="blur" blurDataURL={IMAGE_BLUR_PLACEHOLDER} className="object-cover" />
+              <Image src={front || "/placeholder.svg"} alt="" fill sizes="(max-width: 640px) 128px, 152px" placeholder="blur" blurDataURL={IMAGE_BLUR_PLACEHOLDER} className="object-cover" />
             </span>
           </ViewTransition>
           <span aria-hidden="true" className="glint" />
