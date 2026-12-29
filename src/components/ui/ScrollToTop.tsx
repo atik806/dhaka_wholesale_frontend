@@ -12,6 +12,8 @@ export const ScrollToTop = memo(function ScrollToTop() {
 
   useEffect(() => {
     let frame = 0;
+    // Phones never show this button, so they skip the work (md in the classes below).
+    const wide = window.matchMedia("(width >= 48rem)");
     const update = () => {
       frame = 0;
       const el = ref.current;
@@ -23,9 +25,9 @@ export const ScrollToTop = memo(function ScrollToTop() {
       el.tabIndex = show ? 0 : -1;
     };
     const onScroll = () => {
-      frame ||= requestAnimationFrame(update);
+      if (wide.matches) frame ||= requestAnimationFrame(update);
     };
-    update();
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       cancelAnimationFrame(frame);

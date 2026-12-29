@@ -1,7 +1,7 @@
 "use client";
 
-import { ViewTransition } from "react";
 import { usePathname } from "next/navigation";
+import { PhotoTransition } from "@/src/components/motion/PhotoTransition";
 import Image from "@/src/components/ui/Image";
 import { ProductDetailSkeleton, Skeleton } from "@/src/components/ui/Skeleton";
 import { withOpeningPhoto } from "@/src/lib/opening-photo";
@@ -19,11 +19,11 @@ export default function ProductLoading() {
       <Skeleton className="mb-5 h-[19.5px] w-64" />
       <div className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:gap-12">
         <div className="flex min-w-0 flex-col gap-3 lg:col-span-7 lg:flex-row-reverse">
-          <ViewTransition name={`photo-${product.id}`} share="photo" default="none">
+          <PhotoTransition name={`photo-${product.id}`}>
             <div className="relative aspect-square min-w-0 flex-1 overflow-hidden rounded-2xl bg-surface-2 sm:aspect-[4/5]">
               <Image src={safeImage(product.images)} alt="" fill loading="eager" sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover" />
             </div>
-          </ViewTransition>
+          </PhotoTransition>
           {several && <Skeleton className="h-20 lg:h-96 lg:w-[5.25rem]" />}
         </div>
         <div className="lg:col-span-5">

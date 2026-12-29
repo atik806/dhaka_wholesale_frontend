@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { Grid3X3, Heart, Home, ShoppingBag, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -25,12 +24,21 @@ export function BottomNav() {
     { href: "/wishlist", match: "/wishlist", icon: Heart, label: "Wishlist", count: hydrated ? wishCount : 0 },
     { href: isLoggedIn ? "/account" : "/login", match: "/account", icon: User, label: "Account", count: 0 },
   ];
+  const current = items.findIndex(({ match }) => (match === "/" ? isHome : pathname === match || pathname.startsWith(`${match}/`)));
 
   return (
     <nav aria-label="Mobile navigation" className="vt-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-brand-fg/10 bg-brand-deep pb-[env(safe-area-inset-bottom)] md:hidden">
-      <ul className="flex h-16">
-        {items.map(({ href, match, icon: Icon, label, count }) => {
-          const active = match === "/" ? isHome : pathname === match || pathname.startsWith(`${match}/`);
+      <ul className="relative flex h-16">
+        {/* One pill for all five, moved by the browser itself, so a busy page cannot make it stutter. */}
+        <li
+          aria-hidden="true"
+          className={cn("pointer-events-none absolute left-0 top-[7px] flex h-8 w-1/5 justify-center transition duration-300 ease-soft", current < 0 && "opacity-0")}
+          style={{ transform: `translateX(${Math.max(0, current) * 100}%)` }}
+        >
+          <span className="w-14 rounded-full bg-accent/18" />
+        </li>
+        {items.map(({ href, icon: Icon, label, count }, i) => {
+          const active = i === current;
           return (
             <li key={label} className="min-w-0 flex-1">
               <Link
@@ -41,7 +49,6 @@ export function BottomNav() {
                 className={cn("group relative flex h-full flex-col items-center justify-center gap-0.5 transition-colors", active ? "text-accent" : "text-brand-fg/75")}
               >
                 <span className="relative flex h-8 w-14 items-center justify-center transition-transform duration-200 ease-swing group-active:scale-90">
-                  {active && <motion.span layoutId="bottom-nav-pill" aria-hidden="true" transition={{ type: "spring", stiffness: 480, damping: 36 }} className="absolute inset-0 rounded-full bg-accent/18" />}
                   <Icon className="relative h-[22px] w-[22px]" strokeWidth={active ? 2.3 : 1.8} aria-hidden="true" />
                   <CountBadge count={count} className="right-1.5 top-[-3px] ring-brand-deep" />
                 </span>

@@ -35,13 +35,40 @@ interface HeroSectionProps {
 
 interface Hanging {
   el: HTMLElement;
-  angle: number;
-  speed: number;
+  /** The swing that is playing: angle and speed at every step of it. */
+  angles: number[];
+  speeds: number[];
+  play?: Animation;
+}
+
+const STEP = 1 / 60;
+
+/**
+ * Works the whole swing out at once and hands it to the browser, which then
+ * plays it smoothly even while the page is busy.
+ */
+function swing(card: Hanging, force: number) {
+  const at = card.play?.playState === "running" ? Math.round(Number(card.play.currentTime) / 1000 / STEP) : Infinity;
+  let angle = card.angles[at] ?? 0;
+  let speed = Math.max(-90, Math.min(90, (card.speeds[at] ?? 0) + force));
+  card.angles = [angle];
+  card.speeds = [speed];
+  while ((Math.abs(angle) > 0.04 || Math.abs(speed) > 0.4) && card.angles.length < 400) {
+    speed += (-36 * angle - 1.7 * speed) * STEP;
+    angle = Math.max(-15, Math.min(15, angle + speed * STEP));
+    card.angles.push(angle);
+    card.speeds.push(speed);
+  }
+  card.play?.cancel();
+  card.play = card.el.animate(
+    { transform: card.angles.filter((_, i) => i % 3 === 0).map((a) => `rotate(${a.toFixed(2)}deg)`) },
+    { duration: card.angles.length * STEP * 1000 },
+  );
 }
 
 /**
  * The rail's cards behave like small pendulums. A pointer brushing past, a
- * swipe or the arrow buttons push them; they settle, and the loop then stops.
+ * swipe or the arrow buttons push them, and they settle.
  */
 function useSwing(count: number) {
   const scrollerRef = useRef<HTMLUListElement>(null);
@@ -49,60 +76,36 @@ function useSwing(count: number) {
 
   useEffect(() => {
     const scroller = scrollerRef.current;
-    if (!scroller || prefersReducedMotion()) return;
-    const cards: Hanging[] = Array.from(scroller.querySelectorAll<HTMLElement>("[data-swing]")).map((el) => ({ el, angle: 0, speed: 0 }));
-    let frame = 0;
-    let last = 0;
-
-    const tick = (now: number) => {
-      const dt = Math.min((now - last) / 1000, 0.032);
-      last = now;
-      let moving = false;
-      for (const card of cards) {
-        card.speed += (-36 * card.angle - 1.7 * card.speed) * dt;
-        card.angle = Math.max(-15, Math.min(15, card.angle + card.speed * dt));
-        if (Math.abs(card.angle) > 0.04 || Math.abs(card.speed) > 0.4) moving = true;
-        else card.angle = card.speed = 0;
-        card.el.style.rotate = `${card.angle.toFixed(2)}deg`;
-      }
-      frame = moving ? requestAnimationFrame(tick) : 0;
-    };
-    const wake = () => {
-      if (frame) return;
-      last = performance.now();
-      frame = requestAnimationFrame(tick);
-    };
+    if (!scroller || prefersReducedMotion() || typeof scroller.animate !== "function") return;
+    const cards: Hanging[] = Array.from(scroller.querySelectorAll<HTMLElement>("[data-swing]")).map((el) => ({ el, angles: [], speeds: [] }));
 
     pushRef.current = (force, near) => {
-      for (const card of cards) {
-        let share = 1;
-        if (near !== undefined) {
-          const r = card.el.getBoundingClientRect();
-          share = Math.max(0, 1 - Math.abs(near - (r.left + r.width / 2)) / r.width);
-        }
-        card.speed = Math.max(-90, Math.min(90, card.speed + force * share));
-      }
-      wake();
+      const shares = cards.map(({ el }) => {
+        if (near === undefined) return 1;
+        const r = el.getBoundingClientRect();
+        return Math.max(0, 1 - Math.abs(near - (r.left + r.width / 2)) / r.width);
+      });
+      cards.forEach((card, i) => shares[i] > 0 && swing(card, force * shares[i]));
     };
 
     // Each card lands with its own little swing.
-    const timers = cards.map((card, i) =>
-      window.setTimeout(() => {
-        card.speed += (i % 2 ? 1 : -1) * (46 - i * 3);
-        wake();
-      }, 260 + i * 90),
-    );
+    const timers = cards.map((card, i) => window.setTimeout(() => swing(card, (i % 2 ? 1 : -1) * (46 - i * 3)), 260 + i * 90));
 
     let lastLeft = scroller.scrollLeft;
+    let scrolling: number | undefined;
     const onScroll = () => {
-      const delta = scroller.scrollLeft - lastLeft;
-      lastLeft = scroller.scrollLeft;
-      pushRef.current(Math.max(-14, Math.min(14, delta * 0.5)));
+      scrolling ??= window.setTimeout(() => {
+        scrolling = undefined;
+        const delta = scroller.scrollLeft - lastLeft;
+        lastLeft = scroller.scrollLeft;
+        if (delta) pushRef.current(Math.max(-40, Math.min(40, delta * 0.5)));
+      }, 120);
     };
     scroller.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       timers.forEach(clearTimeout);
-      cancelAnimationFrame(frame);
+      clearTimeout(scrolling);
+      cards.forEach((card) => card.play?.cancel());
       scroller.removeEventListener("scroll", onScroll);
       pushRef.current = () => {};
     };

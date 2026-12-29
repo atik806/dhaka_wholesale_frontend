@@ -26,6 +26,21 @@ function watch(el: Element) {
   observer.observe(el);
 }
 
+/** Elements mounted together are measured together: measuring between changes would lay out the page again for each one. */
+const mounted = new Map<HTMLElement, RevealVariant>();
+
+function hideBelowFold() {
+  const below = [...mounted].filter(([el, variant]) => {
+    const box = el.getBoundingClientRect();
+    return box.top + (variant === "deal" ? box.height * DEAL_SEEN : 0) >= window.innerHeight;
+  });
+  mounted.clear();
+  for (const [el] of below) {
+    el.dataset.reveal = "wait";
+    watch(el);
+  }
+}
+
 interface RevealProps {
   children: ReactNode;
   variant?: RevealVariant;
@@ -47,11 +62,11 @@ export function Reveal({ children, variant = "rise", delay = 0, as: Tag = "div",
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || prefersReducedMotion()) return;
-    const box = el.getBoundingClientRect();
-    if (box.top + (variant === "deal" ? box.height * DEAL_SEEN : 0) < window.innerHeight) return;
-    el.dataset.reveal = "wait";
-    watch(el);
+    // A microtask still runs before the browser paints.
+    if (mounted.size === 0) queueMicrotask(hideBelowFold);
+    mounted.set(el, variant);
     return () => {
+      mounted.delete(el);
       observer?.unobserve(el);
       delete el.dataset.reveal;
     };

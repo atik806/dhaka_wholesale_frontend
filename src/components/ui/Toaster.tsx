@@ -25,11 +25,11 @@ export const Toaster = memo(function Toaster() {
             <motion.div
               key={toast.id}
               layout
-              initial={{ opacity: 0, x: 48, rotate: 2 }}
-              animate={{ opacity: 1, x: 0, rotate: 0 }}
-              exit={{ opacity: 0, x: 48, transition: { duration: 0.18 } }}
-              transition={{ duration: 0.45, ease: EASE_SOFT }}
-              className="pointer-events-auto flex items-center gap-3 rounded-xl border border-line bg-surface p-2.5 pl-3 shadow-xl"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, transition: { duration: 0.18 } }}
+              transition={{ duration: 0.3, ease: EASE_SOFT }}
+              className="toast-in pointer-events-auto flex items-center gap-3 rounded-xl border border-line bg-surface p-2.5 pl-3 shadow-xl"
             >
               {toast.image ? (
                 <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-surface-2">

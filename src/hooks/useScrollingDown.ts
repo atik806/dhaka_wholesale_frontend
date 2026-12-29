@@ -4,9 +4,16 @@ import { useSyncExternalStore } from "react";
 
 let down = false;
 let lastY = 0;
+let timer: ReturnType<typeof setTimeout> | undefined;
 const listeners = new Set<() => void>();
 
+/** Reading the position can make the browser measure the page, so not on every frame. */
 function onScroll() {
+  timer ??= setTimeout(check, 100);
+}
+
+function check() {
+  timer = undefined;
   const y = Math.max(0, window.scrollY);
   const delta = y - lastY;
   // Small jitters keep the current state; near the top everything is shown.
@@ -26,7 +33,10 @@ function subscribe(notify: () => void) {
   listeners.add(notify);
   return () => {
     listeners.delete(notify);
-    if (listeners.size === 0) window.removeEventListener("scroll", onScroll);
+    if (listeners.size > 0) return;
+    window.removeEventListener("scroll", onScroll);
+    clearTimeout(timer);
+    timer = undefined;
   };
 }
 

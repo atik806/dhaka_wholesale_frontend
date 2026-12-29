@@ -103,9 +103,9 @@ export function ChatButtons() {
         {open && (
           <motion.div
             id="whatsapp-numbers-menu"
-            initial={{ opacity: 0, y: 14, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.97, transition: { duration: 0.12 } }}
+            initial={{ opacity: 0, transform: "translateY(14px) scale(0.94)" }}
+            animate={{ opacity: 1, transform: "translateY(0px) scale(1)" }}
+            exit={{ opacity: 0, transform: "translateY(8px) scale(0.97)", transition: { duration: 0.12 } }}
             transition={{ duration: 0.35, ease: EASE_SOFT }}
             className="absolute bottom-full right-0 mb-2.5 w-64 origin-bottom-right overflow-hidden rounded-xl border border-line bg-surface text-fg shadow-xl"
           >

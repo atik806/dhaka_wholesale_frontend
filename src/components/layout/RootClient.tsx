@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, ViewTransition } from "react";
+import { Fragment, useEffect, useState, ViewTransition } from "react";
 import { usePathname } from "next/navigation";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
@@ -12,6 +12,7 @@ import { ScrollToTop } from "../ui/ScrollToTop";
 import { PageLoader } from "../ui/PageLoader";
 import { ReportButton } from "../report/ReportButton";
 import { loadServerCartAndWishlist } from "@/src/lib/cart-sync";
+import { useIsPhone } from "@/src/hooks/useIsPhone";
 import { useAuthStore } from "@/src/store/useAuthStore";
 import { useCartHydrated } from "@/src/store/useCartStore";
 
@@ -25,6 +26,10 @@ export function RootClient({ children }: { children: React.ReactNode }) {
   const hydrated = useAuthStore((s) => s._hydrated);
   const cartHydrated = useCartHydrated();
   const isLoggedIn = useAuthStore((s) => !!s.user);
+  const isPhone = useIsPhone();
+  // Decided once per page: turning a phone sideways must not mount the page again.
+  const [shown, setShown] = useState({ pathname, fades: false });
+  if (shown.pathname !== pathname) setShown({ pathname, fades: isPhone });
 
   useEffect(() => {
     if (hydrated) void initAuth();
@@ -52,9 +57,14 @@ export function RootClient({ children }: { children: React.ReactNode }) {
   }
 
   // The new page mounts at once and the browser animates between snapshots, so
-  // navigation never waits for an exit animation.
-  const page = (
-    <ViewTransition key={pathname} default="none" enter="page" exit="page">
+  // navigation never waits for an exit animation. Taking those snapshots freezes
+  // a phone for a moment, so a phone fades the new page in instead.
+  const page = shown.fades ? (
+    <Fragment key={pathname}>
+      <div className="page-fade">{children}</div>
+    </Fragment>
+  ) : (
+    <ViewTransition key={pathname} default="none" enter="page" exit={isPhone ? "none" : "page"}>
       <div>{children}</div>
     </ViewTransition>
   );
