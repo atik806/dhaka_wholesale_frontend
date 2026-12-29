@@ -18,7 +18,7 @@ export function CategoryChips({ categories, peeks = {}, label }: { categories: C
           className="enter group flex min-w-max flex-1 snap-start items-center gap-3 rounded-2xl bg-surface p-2 pr-5 shadow-[0_0_0_1px_var(--line)] transition-shadow duration-300 hover:shadow-[0_0_0_2px_var(--accent)]"
         >
           <span className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-surface-2 lg:h-16 lg:w-16">
-            <Image src={category.image || "/placeholder.svg"} alt="" fill thumb sizes="64px" placeholder="blur" blurDataURL={IMAGE_BLUR_PLACEHOLDER} className="object-cover transition-transform duration-700 ease-soft group-hover:scale-[1.15]" />
+            <Image src={category.image || "/placeholder.svg"} alt="" fill sizes="64px" placeholder="blur" blurDataURL={IMAGE_BLUR_PLACEHOLDER} className="object-cover transition-transform duration-700 ease-soft group-hover:scale-[1.15]" />
           </span>
           <span>
             <span className="block whitespace-nowrap font-serif text-base font-semibold leading-tight text-fg">{category.name}</span>

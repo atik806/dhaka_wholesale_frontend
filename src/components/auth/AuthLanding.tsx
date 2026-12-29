@@ -161,7 +161,7 @@ export function AuthShell({
       <aside className="velvet relative hidden flex-col justify-between overflow-hidden text-brand-fg lg:flex" style={{ "--light-x": "50%", "--light-y": "20%" } as React.CSSProperties}>
         {staff ? <span /> : <HangingPieces />}
         <div className="p-10 xl:p-14">
-          <p lang="bn" className="enter font-serif text-4xl font-semibold leading-relaxed text-accent xl:text-5xl xl:leading-relaxed">{SITE_MOTTO}</p>
+          <p lang="bn" className="enter font-motto text-4xl font-semibold leading-relaxed text-accent xl:text-5xl xl:leading-relaxed">{SITE_MOTTO}</p>
           <p className="enter mt-3 max-w-[40ch] text-lg leading-relaxed text-brand-fg/80" style={later(100)}>
             {staff ? "Manage orders, stock and your storefront in one place." : "Wholesale prices, delivered anywhere in Bangladesh. Check the parcel, then pay in cash."}
           </p>

@@ -89,8 +89,8 @@ export function ProductGallery({ productId, images, name, index, onIndexChange, 
                     blurDataURL={IMAGE_BLUR_PLACEHOLDER}
                     className="select-none object-cover"
                     sizes="(max-width: 1024px) 100vw, 50vw"
-                    preload={index === 0}
-                    loading={index === 0 ? undefined : "eager"}
+                    loading="eager"
+                    fetchPriority={index === 0 ? "high" : "auto"}
                   />
                 ) : (
                   <span className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted">
@@ -137,7 +137,7 @@ export function ProductGallery({ productId, images, name, index, onIndexChange, 
               className="group relative h-[4.5rem] w-[4.5rem] shrink-0 rounded-xl"
             >
               <span className={cn("absolute inset-0 overflow-hidden rounded-xl bg-surface-2 transition duration-300 ease-soft", i === index ? "scale-[0.86]" : "opacity-75 group-hover:opacity-100")}>
-                <Image src={image} alt="" fill thumb placeholder="blur" blurDataURL={IMAGE_BLUR_PLACEHOLDER} loading="lazy" className="object-cover" sizes="72px" />
+                <Image src={image} alt="" fill placeholder="blur" blurDataURL={IMAGE_BLUR_PLACEHOLDER} loading="lazy" className="object-cover" sizes="72px" />
               </span>
               {i === index && <motion.span layoutId="gallery-ring" aria-hidden="true" transition={{ type: "spring", stiffness: 460, damping: 36 }} className="absolute inset-0 rounded-xl border-2 border-accent" />}
             </button>

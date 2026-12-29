@@ -34,7 +34,7 @@ export function Motto() {
   return (
     <Reveal variant="motto" className="motto text-[1.45rem] sm:text-3xl lg:text-[2.1rem]">
       <span aria-hidden="true" className="motto-thread"><span className="motto-spark" /></span>
-      <p lang="bn" className="relative mx-auto w-fit font-serif font-semibold leading-[1.45] text-accent">
+      <p lang="bn" className="relative mx-auto w-fit font-motto font-semibold leading-[1.45] text-accent">
         {SITE_MOTTO.split(" ").map((word, i) => (
           <Fragment key={word}>
             <span className="motto-word" data-word={word} style={{ "--i": i } as React.CSSProperties} onPointerEnter={swing} onAnimationStart={land}>{word}</span>{" "}

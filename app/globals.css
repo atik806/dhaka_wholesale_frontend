@@ -172,6 +172,7 @@
 
 @theme {
   --font-serif: var(--font-fraunces), var(--font-bangla), Georgia, serif;
+  --font-motto: var(--font-motto-letters), var(--font-bangla), serif;
   --font-sans: var(--font-work-sans), system-ui, sans-serif;
   --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
 

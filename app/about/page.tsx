@@ -56,7 +56,7 @@ export default function AboutPage() {
 
       <section className="bg-surface-2 py-14 text-center sm:py-20">
         <Reveal className="container">
-          <p lang="bn" className="font-serif text-3xl font-semibold leading-relaxed text-fg sm:text-5xl sm:leading-relaxed">{SITE_MOTTO}</p>
+          <p lang="bn" className="font-motto text-3xl font-semibold leading-relaxed text-fg sm:text-5xl sm:leading-relaxed">{SITE_MOTTO}</p>
           <p className="mt-2 text-base text-muted">Honesty is the capital of a business.</p>
           <Link href="/shop" className={buttonClasses({ size: "lg", className: "sheen group mt-7" })}>
             Shop all products
