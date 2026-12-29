@@ -1,19 +1,20 @@
 "use client";
 
-import { useState, ViewTransition } from "react";
+import { useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
-import Image from "@/src/components/ui/Image";
-import { Words } from "@/src/components/motion/Reveal";
+import { CategoryChips } from "@/src/components/category/CategoryChips";
+import { CategoryHero } from "@/src/components/category/CategoryHero";
+import { CategoryStacks } from "@/src/components/category/CategoryStacks";
+import { Reveal, Words } from "@/src/components/motion/Reveal";
 import { Pagination } from "@/src/components/ui/Pagination";
-import { IMAGE_BLUR_PLACEHOLDER } from "@/src/lib/utils";
 import { ProductGrid } from "@/src/components/product/ProductGrid";
 import { Breadcrumbs } from "@/src/components/ui/Breadcrumbs";
 import { Button } from "@/src/components/ui/Button";
 import { EmptyState } from "@/src/components/ui/EmptyState";
 import { ShopSkeleton } from "@/src/components/ui/Skeleton";
-import { useCategory, useCategoryTree, useProducts } from "@/src/hooks/useApi";
+import { useCategories, useCategory, useCategoryTree, useProducts } from "@/src/hooks/useApi";
+import type { CategoryPeeks } from "@/src/lib/category-peek";
 import { countCategoryProducts, findCategoryInTree } from "@/src/lib/category-tree";
 import type { ProductListResult } from "@/src/lib/api";
 import type { Category, Product } from "@/src/types/product";
@@ -22,9 +23,10 @@ interface CategoryPageProps {
   initialCategory?: Category | null;
   /** First page of products from the server render. */
   initialProducts?: ProductListResult;
+  peeks?: CategoryPeeks;
 }
 
-export function CategoryPageClient({ initialCategory, initialProducts }: CategoryPageProps) {
+export function CategoryPageClient({ initialCategory, initialProducts, peeks }: CategoryPageProps) {
   const params = useParams();
   const categorySlug = params.category as string;
   return (
@@ -33,6 +35,7 @@ export function CategoryPageClient({ initialCategory, initialProducts }: Categor
       categorySlug={categorySlug}
       initialCategory={initialCategory}
       initialProducts={initialProducts}
+      peeks={peeks}
     />
   );
 }
@@ -45,7 +48,7 @@ function MoreFromShop({ shown }: { shown: Product[] }) {
   const more = (data?.products ?? []).filter((product) => !shown.some((item) => item.id === product.id)).slice(0, 4);
   if (more.length === 0) return null;
   return (
-    <section className="mt-14 border-t border-line pt-10">
+    <section className="mt-14 overflow-x-clip border-t border-line pb-3 pt-10">
       <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <h2 className="text-2xl font-semibold text-fg sm:text-3xl"><Words>More from the shop</Words></h2>
         <Link href="/shop" className="link-draw pb-0.5 text-[15px] font-semibold text-link">See all products</Link>
@@ -55,10 +58,24 @@ function MoreFromShop({ shown }: { shown: Product[] }) {
   );
 }
 
+/** The way on from the end of a category: the ones beside it. */
+function OtherCategories({ current, peeks }: { current: Category; peeks: CategoryPeeks }) {
+  const { data = [] } = useCategories();
+  const others = data.filter((c) => c.id !== current.id && c.parentId === current.parentId).slice(0, 4);
+  if (others.length === 0) return null;
+  return (
+    <section className="mt-14 overflow-x-clip border-t border-line pb-3 pt-10">
+      <Reveal variant="words"><h2 className="mb-7 text-2xl font-semibold text-fg sm:text-3xl"><Words>Other categories</Words></h2></Reveal>
+      <CategoryStacks categories={others} peeks={peeks} />
+    </section>
+  );
+}
+
 function CategoryPageContent({
   categorySlug,
   initialCategory,
   initialProducts,
+  peeks = {},
 }: CategoryPageProps & { categorySlug: string }) {
   const [page, setPage] = useState(1);
   const limit = 12;
@@ -101,20 +118,7 @@ function CategoryPageContent({
       <div className="container py-5 sm:py-8">
         <Breadcrumbs items={[{ label: "Shop", href: "/shop" }, { label: category.name }]} />
 
-        <header className="velvet relative mb-7 flex min-h-48 items-end overflow-hidden rounded-2xl sm:mb-9 sm:min-h-64" style={{ "--light-x": "20%" } as React.CSSProperties}>
-          {category.image && (
-            <ViewTransition name={`category-${category.id}`} share="photo" default="none">
-              <span className="absolute inset-y-0 right-0 w-3/5 overflow-hidden [mask-image:linear-gradient(90deg,transparent,#000_55%)] sm:w-1/2">
-                <Image src={category.image} alt="" fill sizes="(max-width: 640px) 60vw, 50vw" placeholder="blur" blurDataURL={IMAGE_BLUR_PLACEHOLDER} loading="eager" className="object-cover" />
-              </span>
-            </ViewTransition>
-          )}
-          <div className="relative max-w-[70%] p-5 sm:max-w-[56%] sm:p-9">
-            <h1 className="text-4xl font-semibold leading-[1.08] text-white sm:text-5xl"><Words now>{category.name}</Words></h1>
-            {category.description && <p className="enter mt-2.5 line-clamp-3 max-w-[46ch] text-[15px] leading-relaxed text-white/85 max-sm:hidden" style={{ "--d": "180ms" } as React.CSSProperties}>{category.description}</p>}
-            <p className="enter tabular mt-2.5 text-[15px] font-semibold text-accent" style={{ "--d": "240ms" } as React.CSSProperties}>{total} {total === 1 ? "design" : "designs"}</p>
-          </div>
-        </header>
+        <CategoryHero category={category} total={total} peek={peeks[category.slug]} />
         {category.description && <p className="mb-7 text-[15px] leading-relaxed text-muted sm:hidden">{category.description}</p>}
 
         {treeError && (
@@ -123,20 +127,7 @@ function CategoryPageContent({
             <Button variant="outline" size="sm" className="mt-2" onClick={() => void reloadTree()}>Try again</Button>
           </div>
         )}
-        {children.length > 0 && (
-          <nav aria-label="Subcategories" className="scrollbar-none -mx-4 mb-8 flex gap-2.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0">
-            {children.map((child) => (
-              <Link key={child.id} href={`/shop/${child.slug}`} className="group inline-flex h-12 shrink-0 items-center gap-2.5 rounded-full bg-surface pl-1.5 pr-4 text-sm font-semibold text-fg shadow-[0_0_0_1px_var(--line)] transition-shadow hover:shadow-[0_0_0_2px_var(--accent)]">
-                <span className="relative h-9 w-9 overflow-hidden rounded-full bg-surface-2">
-                  <Image src={child.image || "/placeholder.svg"} alt="" fill thumb sizes="36px" className="object-cover" />
-                </span>
-                {child.name}
-                <span className="tabular font-normal text-muted">{countCategoryProducts(child)}</span>
-                <ArrowRight className="h-4 w-4 text-muted transition-transform duration-300 ease-soft group-hover:translate-x-1" aria-hidden="true" />
-              </Link>
-            ))}
-          </nav>
-        )}
+        <CategoryChips categories={children} peeks={peeks} label="Subcategories" />
 
         <h2 className="sr-only">Products</h2>
         {productsLoading ? <ProductGrid products={[]} loading /> : productError ? (
@@ -150,6 +141,7 @@ function CategoryPageContent({
           <Pagination page={page} totalPages={result.totalPages} onChange={(next) => { setPage(next); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
         )}
         {!productError && result && result.total <= SMALL_CATEGORY && <MoreFromShop shown={result.products} />}
+        <OtherCategories current={category} peeks={peeks} />
       </div>
     </div>
   );

@@ -3,7 +3,10 @@
 import { Fragment, useLayoutEffect, useRef, type CSSProperties, type ElementType, type ReactNode } from "react";
 import { prefersReducedMotion } from "@/src/lib/motion";
 
-export type RevealVariant = "rise" | "left" | "right" | "drop" | "zoom" | "curtain" | "words";
+export type RevealVariant = "rise" | "left" | "right" | "drop" | "zoom" | "curtain" | "words" | "motto" | "deal";
+
+/** The deal is worth watching, so it waits until this much of it is on screen. */
+const DEAL_SEEN = 0.4;
 
 let observer: IntersectionObserver | null = null;
 
@@ -12,12 +15,13 @@ function watch(el: Element) {
   observer ??= new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        (entry.target as HTMLElement).dataset.reveal = "in";
+        const el = entry.target as HTMLElement;
+        if (!entry.isIntersecting || entry.intersectionRatio < (el.dataset.variant === "deal" ? DEAL_SEEN : 0)) continue;
+        el.dataset.reveal = "in";
         observer?.unobserve(entry.target);
       }
     },
-    { rootMargin: "0px 0px -8% 0px", threshold: 0.05 },
+    { rootMargin: "0px 0px -8% 0px", threshold: [0.05, DEAL_SEEN] },
   );
   observer.observe(el);
 }
@@ -42,14 +46,16 @@ export function Reveal({ children, variant = "rise", delay = 0, as: Tag = "div",
 
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el || prefersReducedMotion() || el.getBoundingClientRect().top < window.innerHeight) return;
+    if (!el || prefersReducedMotion()) return;
+    const box = el.getBoundingClientRect();
+    if (box.top + (variant === "deal" ? box.height * DEAL_SEEN : 0) < window.innerHeight) return;
     el.dataset.reveal = "wait";
     watch(el);
     return () => {
       observer?.unobserve(el);
       delete el.dataset.reveal;
     };
-  }, []);
+  }, [variant]);
 
   return (
     <Tag ref={ref} data-variant={variant} className={className} style={{ ...style, "--d": `${delay}ms` } as CSSProperties}>

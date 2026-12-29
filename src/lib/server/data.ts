@@ -10,6 +10,7 @@ import type {
 } from "@/src/lib/api";
 import type { FlashSale } from "@/src/lib/offers";
 import type { Product, Category } from "@/src/types/product";
+import { categoryPeeks, type CategoryPeeks } from "@/src/lib/category-peek";
 import { STORE_DEPARTMENT_SLUG, storeCategories } from "@/src/lib/category-priority";
 
 /**
@@ -53,6 +54,7 @@ async function getJson<T>(url: string, revalidate = PAGE_REVALIDATE): Promise<T 
 export interface HomeData {
   featured: Product[];
   categories: Category[];
+  peeks: CategoryPeeks;
   promo: PromoBannerData | null;
   sale: FlashSale | null;
   reviews: RecentReview[];
@@ -73,6 +75,7 @@ export async function getHomeData(): Promise<HomeData> {
     // Slice to what the sections actually render so the RSC payload stays small.
     featured: onlyStoreProducts((featured?.data ?? []).map(mapProduct), (store?.data ?? []).map(mapProduct)).slice(0, 8),
     categories: storeCategories((categories?.data ?? []).map(mapCategory)).slice(0, 6),
+    peeks: categoryPeeks((store?.data ?? []).map(mapProduct), (categories?.data ?? []).map(mapCategory)),
     promo: promo?.data ?? null,
     sale: sale?.data ?? null,
     reviews: onlyStoreReviews(reviews?.data ?? [], (store?.data ?? []).map(mapProduct)).slice(0, 6),
@@ -129,6 +132,15 @@ export async function fetchCategoryForPage(slug: string): Promise<Category | nul
   }
   const json = (await res.json()) as ApiResponse<BackendCategory>;
   return json?.data ? mapCategory(json.data) : null;
+}
+
+/** Prices, photos and colours for the category links on shop and category pages. Same cached answers as the home page. */
+export async function getCategoryPeeks(): Promise<CategoryPeeks> {
+  const [categories, store] = await Promise.all([
+    getJson<ApiResponse<BackendCategory[]>>("/categories"),
+    getJson<ApiResponse<BackendProduct[]>>(`/products?limit=100&category=${STORE_DEPARTMENT_SLUG}`),
+  ]);
+  return categoryPeeks((store?.data ?? []).map(mapProduct), (categories?.data ?? []).map(mapCategory));
 }
 
 /** True when a category slug belongs to a department hidden from shoppers (Others). */

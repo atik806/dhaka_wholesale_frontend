@@ -37,6 +37,7 @@ import { useToast } from "@/src/providers/ToastProvider";
 import { useProduct, useRelatedProducts, useCategories } from "@/src/hooks/useApi";
 import type { Product } from "@/src/types/product";
 import { trackViewContent } from "@/src/lib/analytics";
+import { withOpeningPhoto } from "@/src/lib/opening-photo";
 
 /** Real units left when the API sends them, so "low stock" is a fact and not a push. */
 function stockLabel(product: Product): string {
@@ -78,7 +79,8 @@ export function ProductPageClient({ initialProduct }: { initialProduct?: Product
     return () => window.clearTimeout(t);
   }, [justAdded]);
 
-  const { data: product, isLoading, error, mutate } = useProduct(slug, initialProduct);
+  const { data, isLoading, error, mutate } = useProduct(slug, initialProduct);
+  const product = withOpeningPhoto(data);
 
   const hasProduct = Boolean(product);
   const viewedId = product?.id;

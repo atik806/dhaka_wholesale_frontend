@@ -9,9 +9,9 @@ import { WhatsAppIcon } from "@/src/components/layout/ChatButtons";
 import { navCategories } from "@/src/lib/category-tree";
 import { formatWhatsAppNumber, whatsAppLink } from "@/src/lib/whatsapp";
 import { SiteLogo } from "@/src/components/brand/SiteLogo";
-import { Reveal, Words } from "@/src/components/motion/Reveal";
-import { Glint } from "@/src/components/motion/Glint";
-import { SITE_MOTTO, SITE_NAME, MESSENGER_URL, SHOP_ADDRESS, SHOP_EMAIL, SUPPORT_HOURS } from "@/src/lib/constants";
+import { Motto } from "@/src/components/layout/Motto";
+import { Reveal } from "@/src/components/motion/Reveal";
+import { SITE_NAME, MESSENGER_URL, SHOP_ADDRESS, SHOP_EMAIL, SUPPORT_HOURS } from "@/src/lib/constants";
 import { OPEN_REPORT_EVENT } from "@/src/components/report/ReportButton";
 
 const FACEBOOK_URL = "https://www.facebook.com/profile.php?id=61588527085764";
@@ -104,16 +104,7 @@ export const Footer = memo(function Footer() {
         </div>
       )}
 
-      {/* The motto */}
-      <div className="container py-14 text-center sm:py-20">
-        <Reveal variant="words" className="relative mx-auto w-fit">
-          <p lang="bn" className="font-serif text-[2rem] font-semibold leading-[1.45] text-accent sm:text-5xl sm:leading-[1.45] lg:text-6xl lg:leading-[1.45]">
-            <Words>{SITE_MOTTO}</Words>
-          </p>
-          <Glint className="-right-4 top-1 sm:-right-8" size={24} />
-          <Glint className="-left-4 bottom-2 sm:-left-8" size={16} delay={1300} />
-        </Reveal>
-      </div>
+      <div className="container py-10 sm:py-14"><Motto /></div>
 
       <div className="container border-t border-brand-fg/10 pb-10 pt-10 sm:pb-14">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-3 lg:grid-cols-[1.7fr_1fr_1fr_1fr]">

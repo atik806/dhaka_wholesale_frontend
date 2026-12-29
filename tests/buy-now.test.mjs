@@ -40,6 +40,7 @@ async function harness(cartColor, selectedColor = "Blue") {
     "@/src/lib/constants": { DELIVERY_TIMES: {} },
     "@/src/lib/motion": { burstGlints() {}, nudge() {} },
     "@/src/lib/analytics": { trackViewContent() {} },
+    "@/src/lib/opening-photo": { withOpeningPhoto: (item) => item },
   };
   for (const [path, name] of [
     ["product/ProductGallery", "ProductGallery"], ["product/ProductGrid", "ProductGrid"], ["product/ReviewSection", "ReviewSection"],

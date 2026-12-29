@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { fetchCategoryForPage, getProductListPage, isHiddenCategorySlug } from "@/src/lib/server/data";
+import { fetchCategoryForPage, getCategoryPeeks, getProductListPage, isHiddenCategorySlug } from "@/src/lib/server/data";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/src/lib/constants";
 import { CategoryPageClient } from "./CategoryPageClient";
 import type { Category } from "@/src/types/product";
@@ -75,6 +75,7 @@ export default async function CategoryPage({ params }: Props) {
 
   // Fetch the category and its first page of products together, not one after the other.
   const productsPromise = getProductListPage(categorySlug, PAGE_SIZE);
+  const peeksPromise = getCategoryPeeks();
   let category: Category | null = null;
   let fetchFailed = false;
   try {
@@ -83,14 +84,15 @@ export default async function CategoryPage({ params }: Props) {
     fetchFailed = true;
   }
   const initialProducts = (await productsPromise) ?? undefined;
+  const peeks = await peeksPromise;
 
   if (fetchFailed) {
-    return <CategoryPageClient initialCategory={null} initialProducts={initialProducts} />;
+    return <CategoryPageClient initialCategory={null} initialProducts={initialProducts} peeks={peeks} />;
   }
 
   if (!category) {
     notFound();
   }
 
-  return <CategoryPageClient initialCategory={category} initialProducts={initialProducts} />;
+  return <CategoryPageClient initialCategory={category} initialProducts={initialProducts} peeks={peeks} />;
 }

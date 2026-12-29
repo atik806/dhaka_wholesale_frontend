@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/src/lib/constants";
-import { getProductListPage } from "@/src/lib/server/data";
+import { getCategoryPeeks, getProductListPage } from "@/src/lib/server/data";
 import { ShopPageClient } from "./ShopPageClient";
 
 // Rebuilt at most every hour (PAGE_REVALIDATE) and right after an admin edit:
@@ -25,6 +25,6 @@ export const metadata: Metadata = {
 };
 
 export default async function ShopPage() {
-  const initialProducts = (await getProductListPage(undefined, PAGE_SIZE)) ?? undefined;
-  return <ShopPageClient initialProducts={initialProducts} />;
+  const [products, peeks] = await Promise.all([getProductListPage(undefined, PAGE_SIZE), getCategoryPeeks()]);
+  return <ShopPageClient initialProducts={products ?? undefined} peeks={peeks} />;
 }

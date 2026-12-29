@@ -6,7 +6,8 @@ import { SlidersHorizontal, X } from "lucide-react";
 import { useSearchParams, useRouter } from "next/navigation";
 import useSWR from "swr";
 import { sortOptions, priceRanges } from "@/src/lib/constants";
-import { useCategories } from "@/src/hooks/useApi";
+import { useCategories, useCategoryTree } from "@/src/hooks/useApi";
+import { CategoryChips } from "@/src/components/category/CategoryChips";
 import { ProductGrid } from "@/src/components/product/ProductGrid";
 import {
   ProductFilters,
@@ -21,6 +22,8 @@ import { Pagination } from "@/src/components/ui/Pagination";
 import { Words } from "@/src/components/motion/Reveal";
 import { ShopSkeleton } from "@/src/components/ui/Skeleton";
 import { fetchProducts, type ProductListResult } from "@/src/lib/api";
+import type { CategoryPeeks } from "@/src/lib/category-peek";
+import { navCategories } from "@/src/lib/category-tree";
 import { cn } from "@/src/lib/utils";
 
 const ITEMS_PER_PAGE = 12;
@@ -31,18 +34,20 @@ const DEFAULT_LIST_KEY = "/shop?sort=popular&page=1";
 interface ShopPageProps {
   /** Unfiltered first page from the server render. */
   initialProducts?: ProductListResult;
+  peeks?: CategoryPeeks;
 }
 
-export function ShopPageClient({ initialProducts }: ShopPageProps) {
+export function ShopPageClient({ initialProducts, peeks }: ShopPageProps) {
   return (
     <Suspense fallback={<ShopSkeleton />}>
-      <ShopPage initialProducts={initialProducts} />
+      <ShopPage initialProducts={initialProducts} peeks={peeks} />
     </Suspense>
   );
 }
 
-function ShopPage({ initialProducts }: ShopPageProps) {
+function ShopPage({ initialProducts, peeks }: ShopPageProps) {
   const { data: categories = [] } = useCategories();
+  const { data: categoryTree = [] } = useCategoryTree();
   // The filter panel writes slugs into ?categories=; older links used names.
   // Resolve either to the slug for the API and to the name for display.
   const CATEGORY_SLUG: Record<string, string> = useMemo(
@@ -226,6 +231,8 @@ function ShopPage({ initialProducts }: ShopPageProps) {
             </div>
           </div>
         </div>
+
+        <CategoryChips categories={navCategories(categoryTree)} peeks={peeks} label="Browse by category" />
 
         {filterChips.length > 0 && (
           <div className="mb-6 flex flex-wrap items-center gap-2">
