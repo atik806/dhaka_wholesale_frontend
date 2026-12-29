@@ -3,8 +3,8 @@
 import { memo } from "react";
 import { Banknote, ChevronDown, Headphones, Mail, MapPin, MessageCircle, MessageSquareWarning, ShieldCheck, Truck } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useCategoryTree, useWhatsAppNumbers } from "@/src/hooks/useApi";
+import { useIsHome } from "@/src/hooks/useIsHome";
 import { WhatsAppIcon } from "@/src/components/layout/ChatButtons";
 import { navCategories } from "@/src/lib/category-tree";
 import { formatWhatsAppNumber, whatsAppLink } from "@/src/lib/whatsapp";
@@ -80,7 +80,7 @@ export const Footer = memo(function Footer() {
   const { data: categoryTree = [] } = useCategoryTree();
   const { numbers: whatsAppNumbers } = useWhatsAppNumbers();
   // The home page already shows these promises right under the hero.
-  const showReassurance = usePathname() !== "/";
+  const showReassurance = !useIsHome();
   const shopLinks = [
     { label: "All products", href: "/shop" },
     ...navCategories(categoryTree).slice(0, 5).map((c) => ({ label: c.name, href: `/shop/${c.slug}` })),
