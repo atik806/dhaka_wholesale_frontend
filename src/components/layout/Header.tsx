@@ -8,6 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import useSWR from "swr";
 import { SiteLogo } from "@/src/components/brand/SiteLogo";
 import { useCategoryTree } from "@/src/hooks/useApi";
+import { useIsPhone } from "@/src/hooks/useIsPhone";
 import { useScrollingDown } from "@/src/hooks/useScrollingDown";
 import { fetchFlashSale } from "@/src/lib/api";
 import { navCategories } from "@/src/lib/category-tree";
@@ -85,8 +86,8 @@ function AccountMenu() {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: -8, scale: 0.96 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
+            initial={{ opacity: 0, transform: "translateY(-8px) scale(0.96)" }}
+            animate={{ opacity: 1, transform: "translateY(0px) scale(1)" }}
             exit={{ opacity: 0, transition: { duration: 0.1 } }}
             transition={{ duration: 0.3, ease: EASE_SOFT }}
             className="absolute right-0 top-full z-50 mt-2 w-64 origin-top-right overflow-hidden rounded-xl border border-line bg-surface p-1.5 text-fg shadow-xl"
@@ -113,6 +114,7 @@ function AccountMenu() {
 }
 
 function CategoryBar({ onMenu }: { onMenu: () => void }) {
+  const isPhone = useIsPhone();
   const pathname = usePathname();
   const { data: tree = [] } = useCategoryTree();
   // Same key as OfferPriceSync, which polls it, so this adds no request.
@@ -140,7 +142,7 @@ function CategoryBar({ onMenu }: { onMenu: () => void }) {
               >
                 {label}
                 {active ? (
-                  <motion.span layoutId="category-underline" aria-hidden="true" transition={{ type: "spring", stiffness: 460, damping: 38 }} className="absolute inset-x-3 bottom-0 h-[3px] rounded-t-full bg-accent" />
+                  <motion.span layoutId={isPhone ? undefined : "category-underline"} aria-hidden="true" transition={{ type: "spring", stiffness: 460, damping: 38 }} className="absolute inset-x-3 bottom-0 h-[3px] rounded-t-full bg-accent max-md:animate-[grow-in_0.35s_var(--ease-soft)]" />
                 ) : (
                   <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-[3px] origin-left scale-x-0 rounded-t-full bg-brand-fg/30 transition-transform duration-300 ease-soft group-hover:scale-x-100" />
                 )}

@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState, ViewTransition } from "react";
+import { useRef, useState } from "react";
+import { PhotoTransition } from "@/src/components/motion/PhotoTransition";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
 import Image from "@/src/components/ui/Image";
@@ -19,9 +20,9 @@ interface ProductGalleryProps {
 }
 
 const slide = {
-  enter: (direction: number) => ({ x: `${direction * 100}%` }),
-  center: { x: 0 },
-  leave: (direction: number) => ({ x: `${direction * -30}%`, opacity: 0.4 }),
+  enter: (direction: number) => ({ transform: `translateX(${direction * 100}%)` }),
+  center: { transform: "translateX(0%)" },
+  leave: (direction: number) => ({ transform: `translateX(${direction * -30}%)`, opacity: 0.4 }),
 };
 
 export function ProductGallery({ productId, images, name, index, onIndexChange, photoRef }: ProductGalleryProps) {
@@ -48,7 +49,7 @@ export function ProductGallery({ productId, images, name, index, onIndexChange, 
 
   return (
     <div className="flex flex-col gap-3 lg:flex-row-reverse">
-      <ViewTransition name={`photo-${productId}`} share="photo" default="none">
+      <PhotoTransition name={`photo-${productId}`}>
         <div
           ref={photoRef}
           onPointerEnter={(event) => event.pointerType === "mouse" && setZoomed(true)}
@@ -69,35 +70,40 @@ export function ProductGallery({ productId, images, name, index, onIndexChange, 
                 initial="enter"
                 animate="center"
                 exit="leave"
-                transition={{ duration: 0.5, ease: EASE_SOFT }}
-                drag={count > 1 && !zoomed ? "x" : false}
-                dragConstraints={{ left: 0, right: 0 }}
-                dragElastic={0.6}
-                dragDirectionLock
-                onDragEnd={(_, info) => {
-                  if (Math.abs(info.offset.x) > 60 || Math.abs(info.velocity.x) > 400) go(info.offset.x < 0 ? 1 : -1);
-                }}
-                className="absolute inset-0 touch-pan-y"
+                transition={{ duration: 0.45, ease: EASE_SOFT }}
+                className="absolute inset-0"
               >
-                {images[index] ? (
-                  <Image
-                    src={images[index]}
-                    alt={count > 1 ? `${name}, photo ${index + 1}` : name}
-                    fill
-                    draggable={false}
-                    placeholder="blur"
-                    blurDataURL={IMAGE_BLUR_PLACEHOLDER}
-                    className="select-none object-cover"
-                    sizes="(max-width: 1024px) 100vw, 50vw"
-                    loading="eager"
-                    fetchPriority={index === 0 ? "high" : "auto"}
-                  />
-                ) : (
-                  <span className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted">
-                    <ImageOff className="h-8 w-8" aria-hidden="true" />
-                    <span className="text-sm">No photo yet</span>
-                  </span>
-                )}
+                {/* The finger moves this one; the slide above runs by itself, even while the next photo loads. */}
+                <motion.div
+                  drag={count > 1 && !zoomed ? "x" : false}
+                  dragConstraints={{ left: 0, right: 0 }}
+                  dragElastic={0.6}
+                  dragDirectionLock
+                  onDragEnd={(_, info) => {
+                    if (Math.abs(info.offset.x) > 60 || Math.abs(info.velocity.x) > 400) go(info.offset.x < 0 ? 1 : -1);
+                  }}
+                  className="absolute inset-0 touch-pan-y"
+                >
+                  {images[index] ? (
+                    <Image
+                      src={images[index]}
+                      alt={count > 1 ? `${name}, photo ${index + 1}` : name}
+                      fill
+                      draggable={false}
+                      placeholder="blur"
+                      blurDataURL={IMAGE_BLUR_PLACEHOLDER}
+                      className="select-none object-cover"
+                      sizes="(max-width: 1024px) 100vw, 50vw"
+                      loading="eager"
+                      fetchPriority={index === 0 ? "high" : "auto"}
+                    />
+                  ) : (
+                    <span className="flex h-full w-full flex-col items-center justify-center gap-2 text-muted">
+                      <ImageOff className="h-8 w-8" aria-hidden="true" />
+                      <span className="text-sm">No photo yet</span>
+                    </span>
+                  )}
+                </motion.div>
               </motion.div>
             </AnimatePresence>
           </div>
@@ -123,7 +129,7 @@ export function ProductGallery({ productId, images, name, index, onIndexChange, 
             </>
           )}
         </div>
-      </ViewTransition>
+      </PhotoTransition>
 
       {count > 1 && (
         <div className="scrollbar-none -mx-4 flex gap-2.5 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-1 lg:max-h-[44rem] lg:w-[5.25rem] lg:shrink-0 lg:flex-col lg:overflow-y-auto lg:overflow-x-visible">

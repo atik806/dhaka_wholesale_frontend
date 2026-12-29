@@ -360,9 +360,9 @@ export function ProductPageClient({ initialProduct }: { initialProduct?: Product
       <AnimatePresence>
         {!isOutOfStock && !actionsVisible && (
           <motion.div
-            initial={{ y: "110%" }}
-            animate={{ y: 0 }}
-            exit={{ y: "110%" }}
+            initial={{ transform: "translateY(110%)" }}
+            animate={{ transform: "translateY(0%)" }}
+            exit={{ transform: "translateY(110%)" }}
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
             className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-line bg-surface px-4 py-2.5 shadow-[0_-8px_24px_hsl(var(--shadow-color)/0.12)] md:hidden"
           >

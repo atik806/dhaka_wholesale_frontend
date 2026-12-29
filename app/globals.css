@@ -442,6 +442,21 @@
   animation: pop-in 0.45s var(--ease-swing) var(--d, 0ms) backwards;
 }
 
+@keyframes toast-in {
+  from {
+    translate: 48px 0;
+    rotate: 2deg;
+  }
+}
+.toast-in {
+  animation: toast-in 0.45s var(--ease-soft);
+}
+@keyframes grow-in {
+  from {
+    scale: 0 1;
+  }
+}
+
 /* Display cards drop onto the hero rail; the swing itself is in HeroSection. */
 @keyframes hang-in {
   from {
@@ -463,9 +478,13 @@
   background-position: 0 100%;
   background-size: 0% 1.5px;
   transition: background-size 0.45s var(--ease-soft), color 0.2s;
-  &:hover,
   &:focus-visible {
     background-size: 100% 1.5px;
+  }
+  @media (hover: hover) {
+    &:hover {
+      background-size: 100% 1.5px;
+    }
   }
 }
 
@@ -484,9 +503,11 @@
     background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
     pointer-events: none;
   }
-  &:hover::before {
-    transform: translateX(420%) skewX(-20deg);
-    transition: transform 0.8s var(--ease-soft);
+  @media (hover: hover) {
+    &:hover::before {
+      transform: translateX(420%) skewX(-20deg);
+      transition: transform 0.8s var(--ease-soft);
+    }
   }
 }
 
@@ -508,6 +529,12 @@
 :hover > .glint {
   opacity: 1;
 }
+/* A touch screen has no pointer to follow, and blending costs it time on every frame. */
+@media (hover: none) {
+  .glint {
+    display: none;
+  }
+}
 
 @keyframes twinkle {
   0%,
@@ -524,8 +551,15 @@
   animation: twinkle 3.2s ease-in-out var(--d, 0ms) 2;
   transform: scale(0);
 }
-.group:hover .twinkle {
-  animation: twinkle 1.8s ease-in-out calc(var(--d, 0ms) / 4) infinite;
+@media (hover: hover) {
+  .group:hover .twinkle {
+    animation: twinkle 1.8s ease-in-out calc(var(--d, 0ms) / 4) infinite;
+  }
+}
+@media (width < 48rem) {
+  .twinkle {
+    animation-iteration-count: 1;
+  }
 }
 
 @keyframes heart-beat {
@@ -710,111 +744,153 @@
 }
 
 /* ---------------------------------------------------------------------------
-   The footer motto (src/components/layout/Motto.tsx)
-   One 10s story, so every part below runs on the same clock (1% = 0.1s).
-   --h is the height of the two people; the hands sit at fixed parts of it.
+   The footer motto (src/components/layout/Motto.tsx, MottoScene.tsx)
+   One visit takes 13s and every part below runs on that clock (1% = 0.13s):
+   0 walk in, 20 pay, 33 bags, 47 a coin comes back, 59 joy, 72 turn, 74 walk off.
+   --h is the height of the people; the hands sit at fixed parts of it.
+   Only transform and opacity move, so phones can play it without effort.
 --------------------------------------------------------------------------- */
 .motto {
   position: relative;
+  overflow-x: clip;
 }
 .motto::before {
   content: "";
   position: absolute;
   inset: -2rem 0;
   margin-inline: auto;
-  max-width: 48rem;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, transparent), transparent);
+  max-width: 60rem;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 14%, transparent), transparent);
 }
 .motto-stage {
-  --h: 7.5rem;
-  --run: calc(100cqw - var(--h) * 1.407);
-  --arc: calc(var(--h) * -0.42);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  @media (width >= 56rem) {
+    flex-direction: row;
+    justify-content: center;
+    gap: clamp(2rem, 5vw, 5rem);
+  }
+}
+.motto-text {
+  text-align: center;
+}
+.motto-scene {
+  --h: 8.25rem;
+  /* From the seller's hand to the customer's. */
+  --run: calc(var(--h) * 0.327);
+  /* From her place at the counter to the edge of the scene. */
+  --walk: calc(100cqw - var(--h) * 1.55);
+  --arc: calc(var(--h) * -0.36);
   position: relative;
   container-type: inline-size;
-  display: grid;
-  grid-template: "seller buyer" auto "text text" auto / auto auto;
-  justify-content: space-between;
-  row-gap: 0.75rem;
-  width: min(100%, 20rem);
-  margin-inline: auto;
+  width: min(100%, 26rem);
+  height: var(--h);
   @media (width >= 40rem) {
-    --h: 8.25rem;
-    grid-template: "seller text buyer" auto / auto 1fr auto;
-    align-items: end;
-    width: min(100%, 39rem);
+    --h: 10rem;
+    width: min(100%, 34rem);
   }
 }
 .motto-seller,
 .motto-buyer {
-  position: relative;
+  position: absolute;
+  bottom: 0;
   height: var(--h);
-  & svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
 }
 .motto-seller {
-  grid-area: seller;
-  aspect-ratio: 132 / 150;
+  left: 0;
+  aspect-ratio: 160 / 150;
 }
 .motto-buyer {
-  grid-area: buyer;
+  left: calc(var(--h) * 1.2);
   aspect-ratio: 110 / 150;
 }
-.motto-text {
-  grid-area: text;
-  text-align: center;
-}
+.motto-body,
+.motto-leg,
 .motto-head,
-.motto-arm {
+.motto-arm,
+.motto-held,
+:is(.motto-seller, .motto-body, .motto-leg, .motto-head, .motto-arm, .motto-held) > svg {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.motto-body {
+  transform-origin: 52% 100%;
+}
+.motto-leg {
+  --step: -13deg;
+  transform-origin: 55.5% 64%;
+  &[data-front] {
+    --step: 13deg;
+    transform-origin: 45.5% 64%;
+  }
 }
 .motto-seller .motto-head {
-  transform-origin: 50% 52%;
+  transform-origin: 60% 52%;
 }
 .motto-buyer .motto-head {
   transform-origin: 53% 42%;
 }
 .motto-seller .motto-arm {
-  transform-origin: 63.6% 60%;
+  transform-origin: 70.6% 59.3%;
 }
 .motto-buyer .motto-arm {
   transform-origin: 44.5% 48%;
 }
+.motto-held {
+  transform-origin: 16.4% 56.7%;
+}
 
 /* Things that change hands: the outer element crosses, the inner one arcs. */
 .motto-fly {
-  --size: 1.35rem;
+  --size: 1.2rem;
   position: absolute;
   top: calc(var(--h) * 0.59 - var(--size) / 2);
-  left: calc(var(--h) * 0.787 - var(--size) / 2);
+  left: calc(var(--h) * 0.993 - var(--size) / 2);
   width: var(--size);
   height: var(--size);
   opacity: 0;
   & > span {
     display: block;
   }
-  &[data-item="parcel"] {
-    --size: 2rem;
-    opacity: 1;
+  &[data-item="bags"] {
+    --size: calc(var(--h) * 0.267);
+    top: calc(var(--h) * 0.553);
   }
   &[data-item="back"] {
-    --size: 1.7rem;
+    --size: 1.5rem;
   }
 }
 .motto-joy {
   position: absolute;
-  top: calc(var(--h) * 0.3);
-  right: calc(var(--h) * 0.62);
+  top: calc(var(--h) * 0.24);
+  left: calc(var(--h) * 1.36);
   & > span {
     position: absolute;
     right: calc(var(--i) * 1.1rem - 0.9rem);
     top: calc((var(--i) - 1) * (var(--i) - 1) * 0.7rem);
     width: calc(1.1rem - var(--i) * 0.15rem);
     transform: scale(0);
+  }
+}
+/* Light catching the jewels in the counter. */
+.motto-gem {
+  position: absolute;
+  top: 74%;
+  left: 17%;
+  width: 0.7rem;
+  height: 0.7rem;
+  transform: scale(0);
+  &[data-gem="1"] {
+    left: 45.5%;
+  }
+  &[data-gem="2"] {
+    top: 0;
+    left: 43%;
   }
 }
 .motto-word {
@@ -832,36 +908,41 @@
   pointer-events: none;
 }
 
-/* The story starts once the people have walked in. */
+/* The story starts once the shop is there. */
 .motto:not([data-reveal="wait"]) {
-  & .motto-fly,
-  & .motto-fly > span,
-  & .motto-arm,
-  & .motto-head,
-  & .motto-joy > span,
-  & .motto-word::after {
-    animation: 10s linear var(--at, 0.9s) infinite;
+  /* :where adds no weight, so the names below win over this shorthand. */
+  & :where(.motto-buyer, .motto-body, .motto-leg, .motto-head, .motto-arm, .motto-held, .motto-gem, .motto-fly, .motto-fly > span, .motto-joy > span),
+  & :where(.motto-word)::after {
+    animation: 13s linear var(--at, 0.7s) infinite backwards;
   }
-  & [data-item="extra"],
-  & [data-item="extra"] > span {
-    --at: 1.25s;
+  /* The next customers come in on the beat, without the first one's wait. */
+  & .motto-buyer[data-next] {
+    --at: 0s;
   }
-  & .motto-joy > span {
-    --at: calc(0.9s + var(--i) * 0.16s);
-    animation-name: motto-joy;
+  & .motto-buyer {
+    animation-name: motto-visit;
   }
-  & .motto-word::after {
-    --at: calc(0.9s + var(--i) * 0.22s);
-    animation-name: motto-light;
+  & .motto-body {
+    animation-name: motto-walk;
   }
-  & .motto-head {
-    animation-name: motto-nod;
+  & .motto-leg {
+    animation-name: motto-legs;
   }
   & .motto-buyer .motto-arm {
     animation-name: motto-buyer-arm;
   }
+  & .motto-held {
+    animation-name: motto-held;
+  }
   & .motto-seller .motto-arm {
     animation-name: motto-seller-arm;
+  }
+  & .motto-scene .motto-head {
+    animation-name: motto-nod;
+  }
+  & [data-item="extra"],
+  & [data-item="extra"] > span {
+    --at: 1s;
   }
   & :is([data-item="pay"], [data-item="extra"]) {
     animation-name: motto-pay;
@@ -869,10 +950,10 @@
       animation-name: motto-pay-arc;
     }
   }
-  & [data-item="parcel"] {
-    animation-name: motto-parcel;
+  & [data-item="bags"] {
+    animation-name: motto-bags;
     & > span {
-      animation-name: motto-parcel-arc;
+      animation-name: motto-bags-arc;
     }
   }
   & [data-item="back"] {
@@ -881,28 +962,229 @@
       animation-name: motto-back-arc;
     }
   }
+  & .motto-joy > span {
+    --at: calc(0.7s + var(--i) * 0.16s);
+    animation-name: motto-joy;
+  }
+  & .motto-word::after {
+    --at: calc(0.7s + var(--i) * 0.22s);
+    animation-name: motto-light;
+  }
+  & .motto-gem {
+    animation-name: motto-gem;
+    animation-duration: 5s;
+    &[data-gem="1"] {
+      --at: 2.4s;
+    }
+    &[data-gem="2"] {
+      --at: 4s;
+    }
+  }
 }
 .motto-stage[data-paused] *,
 .motto-stage[data-paused] *::after {
   animation-play-state: paused !important;
 }
 
-/* 0.8s: the buyer pays, with one coin too many. */
+/* She walks up to the counter, and later back to where she came from. */
+@keyframes motto-visit {
+  0% {
+    transform: translateX(var(--walk));
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  17% {
+    transform: translateX(calc(var(--walk) * 0.09));
+    animation-timing-function: ease-out;
+  }
+  20%,
+  74% {
+    transform: none;
+    animation-timing-function: linear;
+  }
+  94% {
+    opacity: 1;
+  }
+  97%,
+  100% {
+    transform: translateX(var(--walk));
+    opacity: 0;
+  }
+}
+/* Up between two steps, down on each one; at 72% she turns around. */
+@keyframes motto-walk {
+  0%,
+  3.3%,
+  6.6%,
+  9.9%,
+  13.2%,
+  16.5%,
+  20%,
+  72% {
+    transform: translateY(0) scaleX(1);
+  }
+  1.7%,
+  5%,
+  8.3%,
+  11.6%,
+  14.9%,
+  18% {
+    transform: translateY(-1.8%) scaleX(1);
+  }
+  74%,
+  77.3%,
+  80.6%,
+  83.9%,
+  87.2%,
+  90.5%,
+  93.8%,
+  97%,
+  100% {
+    transform: translateY(0) scaleX(-1);
+  }
+  75.7%,
+  79%,
+  82.3%,
+  85.6%,
+  88.9%,
+  92.2%,
+  95.5% {
+    transform: translateY(-1.8%) scaleX(-1);
+  }
+}
+@keyframes motto-legs {
+  0%,
+  6.6%,
+  13.2%,
+  77.3%,
+  83.9%,
+  90.5%,
+  97% {
+    transform: rotate(var(--step));
+    animation-timing-function: ease-in-out;
+  }
+  3.3%,
+  9.9%,
+  16.5%,
+  80.6%,
+  87.2%,
+  93.8% {
+    transform: rotate(calc(var(--step) * -1));
+    animation-timing-function: ease-in-out;
+  }
+  20%,
+  74% {
+    transform: rotate(0deg);
+    animation-timing-function: ease-in-out;
+  }
+}
+/* Down at her side while she walks, out at the counter. */
+@keyframes motto-buyer-arm {
+  0%,
+  6.6%,
+  13.2% {
+    transform: rotate(-78deg);
+    animation-timing-function: ease-in-out;
+  }
+  3.3%,
+  9.9%,
+  16.5% {
+    transform: rotate(-52deg);
+    animation-timing-function: ease-in-out;
+  }
+  20%,
+  24%,
+  71% {
+    transform: rotate(0deg);
+    animation-timing-function: ease-in-out;
+  }
+  22% {
+    transform: rotate(14deg);
+  }
+  74%,
+  80.6%,
+  87.2%,
+  93.8%,
+  100% {
+    transform: rotate(-46deg);
+    animation-timing-function: ease-in-out;
+  }
+  77.3%,
+  83.9%,
+  90.5% {
+    transform: rotate(-38deg);
+    animation-timing-function: ease-in-out;
+  }
+}
+/* Her bags turn against the arm, so they always hang straight down. */
+@keyframes motto-held {
+  0%,
+  42% {
+    transform: rotate(0deg);
+    opacity: 0;
+  }
+  42.1%,
+  71% {
+    transform: rotate(0deg);
+    opacity: 1;
+    animation-timing-function: ease-in-out;
+  }
+  74%,
+  80.6%,
+  87.2%,
+  93.8%,
+  100% {
+    transform: rotate(46deg);
+    opacity: 1;
+    animation-timing-function: ease-in-out;
+  }
+  77.3%,
+  83.9%,
+  90.5% {
+    transform: rotate(38deg);
+    opacity: 1;
+    animation-timing-function: ease-in-out;
+  }
+}
+@keyframes motto-seller-arm {
+  0%,
+  18%,
+  45%,
+  62%,
+  100% {
+    transform: rotate(7deg);
+    animation-timing-function: ease-in-out;
+  }
+  21%,
+  31%,
+  42%,
+  48%,
+  57% {
+    transform: rotate(0deg);
+    animation-timing-function: ease-in-out;
+  }
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+/* She pays, with one coin too many. */
 @keyframes motto-pay {
   0%,
-  7% {
+  21% {
     transform: translateX(var(--run));
     opacity: 0;
   }
-  8% {
+  21.5% {
     transform: translateX(var(--run));
     opacity: 1;
   }
-  21% {
+  28% {
     transform: none;
     opacity: 1;
   }
-  22%,
+  28.5%,
   100% {
     transform: none;
     opacity: 0;
@@ -910,77 +1192,80 @@
 }
 @keyframes motto-pay-arc {
   0%,
-  8% {
+  21.5% {
     transform: none;
     animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
   }
-  14.5% {
+  24.7% {
     transform: translateY(var(--arc)) rotate(-180deg);
     animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
   }
-  21%,
+  28%,
   100% {
     transform: rotate(-360deg);
   }
 }
-/* 3s: the parcel goes over. A new one is on the counter for the next round. */
-@keyframes motto-parcel {
+/* The seller brings out the bags and hands them over. From 42% she holds them (motto-held);
+   these stay in the same place a little longer, in case she runs a moment late. */
+@keyframes motto-bags {
   0%,
-  30% {
-    transform: none;
-    opacity: 1;
-  }
-  44%,
-  90% {
-    transform: translateX(var(--run));
-    opacity: 1;
-  }
-  93% {
-    transform: translateX(var(--run));
-    opacity: 0;
-  }
-  93.1%,
-  95% {
+  32% {
     transform: none;
     opacity: 0;
   }
-  98%,
-  100% {
+  33%,
+  36% {
     transform: none;
     opacity: 1;
+    animation-timing-function: ease-in-out;
+  }
+  42%,
+  45% {
+    transform: translate(var(--run), calc(var(--h) * -0.05));
+    opacity: 1;
+  }
+  45.1%,
+  100% {
+    transform: translate(var(--run), calc(var(--h) * -0.05));
+    opacity: 0;
   }
 }
-@keyframes motto-parcel-arc {
+@keyframes motto-bags-arc {
   0%,
-  30% {
+  32% {
+    transform: scale(0.4);
+    animation-timing-function: ease-out;
+  }
+  34%,
+  36% {
     transform: none;
-    animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
+    animation-timing-function: ease-out;
   }
-  37% {
-    transform: translateY(var(--arc)) rotate(7deg);
-    animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
+  39% {
+    transform: translateY(calc(var(--arc) * 0.35)) rotate(-6deg);
+    animation-timing-function: ease-in;
   }
-  44%,
+  42%,
   100% {
     transform: none;
   }
 }
-/* 5.4s: the seller gives the extra coin back. */
+/* The seller gives the extra coin back. */
 @keyframes motto-back {
   0%,
-  53% {
+  49% {
     transform: none;
     opacity: 0;
   }
-  54% {
+  49.5% {
     transform: none;
     opacity: 1;
   }
-  69% {
+  58% {
     transform: translateX(var(--run));
     opacity: 1;
   }
-  71%,
+  59%,
   100% {
     transform: translateX(var(--run));
     opacity: 0;
@@ -988,121 +1273,86 @@
 }
 @keyframes motto-back-arc {
   0%,
-  54% {
+  49.5% {
     transform: none;
     animation-timing-function: cubic-bezier(0.2, 0.6, 0.4, 1);
   }
-  61.5% {
-    transform: translateY(calc(var(--arc) * 1.15)) rotate(180deg) scale(1.15);
+  53.7% {
+    transform: translateY(calc(var(--arc) * 1.2)) rotate(180deg) scale(1.15);
     animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4);
   }
-  69%,
+  58%,
   100% {
-    transform: translateY(-0.9rem) rotate(360deg);
-  }
-}
-@keyframes motto-buyer-arm {
-  0%,
-  3%,
-  14%,
-  38%,
-  50%,
-  64%,
-  76%,
-  100% {
-    transform: none;
-    animation-timing-function: ease-in-out;
-  }
-  8% {
-    transform: rotate(16deg);
-  }
-  44% {
-    transform: rotate(-7deg);
-  }
-  69% {
-    transform: rotate(10deg);
-  }
-}
-@keyframes motto-seller-arm {
-  0%,
-  17%,
-  28%,
-  38%,
-  50%,
-  62%,
-  100% {
-    transform: none;
-    animation-timing-function: ease-in-out;
-  }
-  22% {
-    transform: rotate(7deg);
-  }
-  31% {
-    transform: rotate(-13deg);
-  }
-  55% {
-    transform: rotate(-18deg);
+    transform: rotate(360deg);
   }
 }
 @keyframes motto-nod {
   0%,
-  69%,
-  84%,
+  59%,
+  70%,
   100% {
     transform: none;
     animation-timing-function: ease-in-out;
   }
-  73%,
-  80% {
+  62%,
+  67% {
     transform: translateY(2%) rotate(5deg);
   }
-  76.5% {
+  64.5% {
     transform: rotate(-3deg);
   }
 }
 @keyframes motto-joy {
   0%,
+  58%,
   69%,
-  82%,
   100% {
     transform: scale(0);
     animation-timing-function: ease-in-out;
   }
-  75% {
+  63% {
     transform: scale(1) rotate(60deg);
   }
 }
 @keyframes motto-light {
   0%,
-  69%,
-  86%,
+  59%,
+  74%,
   100% {
     opacity: 0;
     animation-timing-function: ease-in-out;
   }
-  75% {
+  64% {
     opacity: 1;
   }
 }
+@keyframes motto-gem {
+  0%,
+  16%,
+  100% {
+    transform: scale(0);
+    animation-timing-function: ease-in-out;
+  }
+  8% {
+    transform: scale(1) rotate(60deg);
+  }
+}
 
-/* The people walk in from their own side and the words rise between them. */
+/* The shop slides in and the words rise beside it; then the first customer comes. */
 [data-reveal="wait"][data-variant="motto"] {
   opacity: 1;
-  & :is(.motto-seller, .motto-buyer, .motto-word, .motto-fly) {
+  & :is(.motto-seller, .motto-buyer, .motto-word) {
     opacity: 0;
   }
   & .motto-seller {
     translate: -2.5rem 0;
-  }
-  & .motto-buyer {
-    translate: 2.5rem 0;
   }
   & .motto-word {
     translate: 0 60%;
   }
 }
 [data-reveal="in"][data-variant="motto"] {
-  & :is(.motto-seller, .motto-buyer) {
+  & .motto-seller {
     transition:
       opacity 0.4s,
       translate 0.7s var(--ease-soft);
@@ -1111,7 +1361,7 @@
     transition:
       opacity 0.4s,
       translate 0.6s var(--ease-soft);
-    transition-delay: calc(0.25s + var(--i) * 0.09s);
+    transition-delay: calc(0.15s + var(--i) * 0.09s);
   }
 }
 
@@ -1128,8 +1378,13 @@
     --open: 17;
   }
 }
-.stack:is(:hover, :focus-visible, :active) {
+.stack:is(:focus-visible, :active) {
   --fan: 1;
+}
+@media (hover: hover) {
+  .stack:hover {
+    --fan: 1;
+  }
 }
 .stack-print {
   position: absolute;
@@ -1155,10 +1410,16 @@
   translate: calc(var(--fan) * 9%) 0;
   scale: 0.95;
 }
-.stack:is(:hover, :focus-visible, :active) .stack-front {
+.stack:is(:focus-visible, :active) .stack-front {
   translate: 0 -5%;
   scale: 1.03;
-  box-shadow: 0 22px 34px -14px hsl(var(--shadow-color) / 0.55);
+}
+@media (hover: hover) {
+  .stack:hover .stack-front {
+    translate: 0 -5%;
+    scale: 1.03;
+    box-shadow: 0 22px 34px -14px hsl(var(--shadow-color) / 0.55);
+  }
 }
 .stack-shine {
   position: absolute;
@@ -1311,6 +1572,15 @@ input[type="radio"] {
 }
 @keyframes page-out {
   to {
+    opacity: 0;
+  }
+}
+/* Phones: the new page only fades in (see RootClient.tsx). */
+.page-fade {
+  animation: page-fade 0.2s ease-out;
+}
+@keyframes page-fade {
+  from {
     opacity: 0;
   }
 }

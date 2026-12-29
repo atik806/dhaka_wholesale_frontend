@@ -1,7 +1,7 @@
 "use client";
 
-import { ViewTransition } from "react";
 import Link from "next/link";
+import { PhotoTransition } from "@/src/components/motion/PhotoTransition";
 import Image from "@/src/components/ui/Image";
 import { Reveal } from "@/src/components/motion/Reveal";
 import { Skeleton } from "@/src/components/ui/Skeleton";
@@ -40,11 +40,11 @@ function Stack({ category, peek }: { category: Category; peek?: CategoryPeek }) 
           </span>
         ))}
         <span className="stack-print stack-front bg-surface-2">
-          <ViewTransition name={`category-${category.id}`} share="photo" default="none">
+          <PhotoTransition name={`category-${category.id}`}>
             <span className="absolute inset-0 overflow-hidden rounded-[inherit]">
               <Image src={front || "/placeholder.svg"} alt="" fill sizes="(max-width: 640px) 128px, 152px" placeholder="blur" blurDataURL={IMAGE_BLUR_PLACEHOLDER} className="object-cover" />
             </span>
-          </ViewTransition>
+          </PhotoTransition>
           <span aria-hidden="true" className="glint" />
           <span aria-hidden="true" className="stack-shine" />
         </span>

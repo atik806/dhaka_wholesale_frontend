@@ -62,9 +62,9 @@ export function Modal({
             aria-describedby={description ? descriptionId : undefined}
             aria-label={title ? undefined : "Dialog"}
             tabIndex={-1}
-            initial={{ opacity: 0, y: 56, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 32, transition: { duration: 0.16 } }}
+            initial={{ opacity: 0, transform: "translateY(56px) scale(0.97)" }}
+            animate={{ opacity: 1, transform: "translateY(0px) scale(1)" }}
+            exit={{ opacity: 0, transform: "translateY(32px) scale(1)", transition: { duration: 0.16 } }}
             transition={{ duration: 0.45, ease: EASE_SOFT }}
             className={cn(
               "relative w-full bg-surface border border-line shadow-xl",

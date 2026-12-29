@@ -56,9 +56,9 @@ export function MenuDrawer({ open, onClose }: { open: boolean; onClose: () => vo
             aria-modal="true"
             aria-label="Menu"
             tabIndex={-1}
-            initial={{ x: "-100%" }}
-            animate={{ x: 0 }}
-            exit={{ x: "-100%", transition: { duration: 0.22, ease: "easeIn" } }}
+            initial={{ transform: "translateX(-100%)" }}
+            animate={{ transform: "translateX(0%)" }}
+            exit={{ transform: "translateX(-100%)", transition: { duration: 0.22, ease: "easeIn" } }}
             transition={{ duration: 0.5, ease: EASE_SOFT }}
             className="fixed inset-y-0 left-0 z-[90] flex w-[min(100vw-3rem,23rem)] flex-col bg-surface shadow-xl"
           >

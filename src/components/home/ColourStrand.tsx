@@ -10,6 +10,7 @@ import { Reveal } from "@/src/components/motion/Reveal";
 import { SectionHeader } from "@/src/components/ui/Section";
 import { useAddToCart } from "@/src/hooks/useAddToCart";
 import { useFeaturedProducts } from "@/src/hooks/useApi";
+import { useIsPhone } from "@/src/hooks/useIsPhone";
 import { useCartStore } from "@/src/store/useCartStore";
 import { EASE_SOFT } from "@/src/lib/motion";
 import { cn, formatPrice, swatchStyle, IMAGE_BLUR_PLACEHOLDER } from "@/src/lib/utils";
@@ -59,6 +60,7 @@ export function ColourStrand({ fallbackData }: { fallbackData?: Product[] }) {
   const photoRef = useRef<HTMLDivElement>(null);
   const strandRef = useRef<HTMLDivElement>(null);
   const addToCart = useAddToCart();
+  const isPhone = useIsPhone();
   const picked = beads.find((bead) => bead.key === pickedKey) ?? beads[0];
   const inCart = useCartStore((s) => s.items.some((i) => i.product.id === picked?.product.id && i.selectedColor === picked?.color.name));
 
@@ -77,7 +79,7 @@ export function ColourStrand({ fallbackData }: { fallbackData?: Product[] }) {
 
   return (
     <section
-      className="overflow-hidden border-y border-line py-12 transition-colors duration-700 sm:py-20"
+      className="overflow-hidden border-y border-line py-12 duration-700 sm:py-20 md:transition-colors"
       style={{ backgroundColor: `color-mix(in oklab, ${picked.color.hex} 16%, var(--surface))` }}
     >
       <div className="container">
@@ -134,10 +136,10 @@ export function ColourStrand({ fallbackData }: { fallbackData?: Product[] }) {
               <motion.div
                 key={picked.key}
                 className="absolute inset-0"
-                initial={{ clipPath: "circle(0% at 50% 0%)" }}
-                animate={{ clipPath: "circle(130% at 50% 0%)" }}
+                initial={isPhone ? { opacity: 0, clipPath: "circle(130% at 50% 0%)" } : { opacity: 1, clipPath: "circle(0% at 50% 0%)" }}
+                animate={{ opacity: 1, clipPath: "circle(130% at 50% 0%)" }}
                 exit={{ opacity: 1, transition: { duration: 0.7 } }}
-                transition={{ duration: 0.75, ease: EASE_SOFT }}
+                transition={{ duration: isPhone ? 0.35 : 0.75, ease: EASE_SOFT }}
               >
                 <Image src={picked.color.image} alt={`${picked.product.name} in ${picked.color.name}`} fill sizes="(max-width: 768px) 100vw, 50vw" placeholder="blur" blurDataURL={IMAGE_BLUR_PLACEHOLDER} className="object-cover" />
               </motion.div>
@@ -148,9 +150,9 @@ export function ColourStrand({ fallbackData }: { fallbackData?: Product[] }) {
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={picked.key}
-                initial={{ opacity: 0, x: 22 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -14, transition: { duration: 0.12 } }}
+                initial={{ opacity: 0, transform: "translateX(22px)" }}
+                animate={{ opacity: 1, transform: "translateX(0px)" }}
+                exit={{ opacity: 0, transform: "translateX(-14px)", transition: { duration: 0.12 } }}
                 transition={{ duration: 0.4, ease: EASE_SOFT }}
               >
                 <p className="font-serif text-4xl font-semibold tracking-tight text-fg sm:text-5xl">{picked.color.name}</p>

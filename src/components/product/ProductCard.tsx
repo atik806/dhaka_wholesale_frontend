@@ -1,6 +1,8 @@
 "use client";
 
-import { useRef, useState, memo, useEffect, ViewTransition } from "react";
+import { useRef, useState, memo, useEffect } from "react";
+import { PhotoTransition } from "@/src/components/motion/PhotoTransition";
+import { useIsPhone } from "@/src/hooks/useIsPhone";
 import { AnimatePresence, motion } from "framer-motion";
 import { Heart, ShoppingBag, X } from "lucide-react";
 import Image from "@/src/components/ui/Image";
@@ -58,6 +60,7 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
   const colors = product.variants?.colors ?? [];
   const showAdded = justAdded || inCart;
   const isOutOfStock = product.stock === "out-of-stock";
+  const isPhone = useIsPhone();
 
   const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -100,12 +103,13 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
     : null;
 
   return (
-    // Sorting or filtering glides the cards that stay to their new places.
-    <motion.div layout="position" transition={{ duration: 0.5, ease: EASE_SOFT }} className="h-full">
+    // Sorting or filtering glides the cards that stay to their new places. A phone would
+    // have to measure every card on every page change for it, so there they just move.
+    <motion.div layout={isPhone ? false : "position"} transition={{ duration: 0.5, ease: EASE_SOFT }} className="h-full">
     <Reveal delay={(index % 4) * 70} className="h-full">
       <div className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-surface shadow-[0_0_0_1px_var(--line)] transition duration-500 ease-soft hover:-translate-y-1 hover:shadow-[0_0_0_1px_var(--line-strong),0_22px_40px_-14px_hsl(var(--shadow-color)/0.3)]">
         {/* The photo travels to the product page when the card is opened. */}
-        <ViewTransition name={`photo-${product.id}`} share="photo" default="none">
+        <PhotoTransition name={`photo-${product.id}`}>
         <div ref={photoRef} onPointerMove={trackGlint} className="relative aspect-[4/5] overflow-hidden bg-surface-2">
           <Link
             href={`/product/${product.slug}`}
@@ -209,14 +213,14 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
           <AnimatePresence>
             {pickingColor && (
               <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, transform: "translateY(12px)" }}
+                animate={{ opacity: 1, transform: "translateY(0px)" }}
+                exit={{ opacity: 0, transform: "translateY(12px)" }}
                 transition={{ duration: 0.18 }}
                 role="group"
                 aria-label={`Choose a colour for ${product.name}`}
                 onKeyDown={(e) => e.key === "Escape" && setPickingColor(false)}
-                className="absolute inset-x-2 bottom-2 z-20 max-h-[calc(100%-1rem)] overflow-y-auto rounded-lg border border-line bg-surface/95 p-1.5 shadow-lg backdrop-blur-sm min-[360px]:p-2 sm:p-2.5"
+                className="absolute inset-x-2 bottom-2 z-20 max-h-[calc(100%-1rem)] overflow-y-auto rounded-lg border border-line bg-surface/95 p-1.5 shadow-lg min-[360px]:p-2 sm:p-2.5"
               >
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <p className="whitespace-nowrap text-[12px] font-semibold text-fg">Pick a colour</p>
@@ -277,7 +281,7 @@ export const ProductCard = memo(function ProductCard({ product, index = 0 }: Pro
             />
           </button>
         </div>
-        </ViewTransition>
+        </PhotoTransition>
 
         {/* Content */}
         <div className="flex flex-1 flex-col p-3 sm:p-3.5">

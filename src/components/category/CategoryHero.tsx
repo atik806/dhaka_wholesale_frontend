@@ -1,5 +1,5 @@
-import { ViewTransition } from "react";
 import Image from "@/src/components/ui/Image";
+import { PhotoTransition } from "@/src/components/motion/PhotoTransition";
 import { Words } from "@/src/components/motion/Reveal";
 import { categoryPhotos, type CategoryPeek } from "@/src/lib/category-peek";
 import { cn, formatPrice, IMAGE_BLUR_PLACEHOLDER, swatchStyle } from "@/src/lib/utils";
@@ -42,7 +42,7 @@ export function CategoryHero({ category, total, peek }: { category: Category; to
             const image = <Image src={photo} alt="" fill sizes={photos.length === 1 ? "(max-width: 768px) 42vw, 480px" : "(max-width: 768px) 42vw, 260px"} placeholder="blur" blurDataURL={IMAGE_BLUR_PLACEHOLDER} loading={i === 0 ? "eager" : "lazy"} className="object-cover" />;
             return (
               <div key={photo} className={cn("relative h-full w-full overflow-hidden rounded-xl bg-brand md:h-[21rem] md:w-auto", photos.length === 1 ? "md:aspect-[3/2]" : "md:aspect-[3/4]", FROM_WIDTH[i], i > 0 && "unroll")} style={later(120 + i * 110)}>
-                {i === 0 ? <ViewTransition name={`category-${category.id}`} share="photo" default="none"><span className="absolute inset-0 overflow-hidden">{image}</span></ViewTransition> : image}
+                {i === 0 ? <PhotoTransition name={`category-${category.id}`}><span className="absolute inset-0 overflow-hidden">{image}</span></PhotoTransition> : image}
               </div>
             );
           })}

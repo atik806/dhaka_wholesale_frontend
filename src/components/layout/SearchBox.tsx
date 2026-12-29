@@ -259,9 +259,9 @@ export function SearchBox({ className, onOpenChange }: { className?: string; onO
             data-results
             // Keeps focus in the field, so a click here is not taken for leaving the search.
             onMouseDown={(event) => event.preventDefault()}
-            initial={{ opacity: 0, y: -10, scaleY: 0.96 }}
-            animate={{ opacity: 1, y: 0, scaleY: 1 }}
-            exit={{ opacity: 0, y: -6, transition: { duration: 0.12 } }}
+            initial={{ opacity: 0, transform: "translateY(-10px) scaleY(0.96)" }}
+            animate={{ opacity: 1, transform: "translateY(0px) scaleY(1)" }}
+            exit={{ opacity: 0, transform: "translateY(-6px) scaleY(1)", transition: { duration: 0.12 } }}
             transition={{ duration: 0.35, ease: EASE_SOFT }}
             className="absolute inset-x-0 top-full z-50 mt-2.5 max-h-[70vh] origin-top overflow-y-auto rounded-2xl border border-line bg-surface shadow-xl"
           >
@@ -296,8 +296,8 @@ export function MobileSearch({ className }: { className?: string }) {
             aria-modal="true"
             aria-label="Search"
             tabIndex={-1}
-            initial={{ opacity: 0, y: -16 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0, transform: "translateY(-16px)" }}
+            animate={{ opacity: 1, transform: "translateY(0px)" }}
             exit={{ opacity: 0, transition: { duration: 0.12 } }}
             transition={{ duration: 0.3, ease: EASE_SOFT }}
             className="fixed inset-0 z-[70] flex h-dvh flex-col bg-surface md:hidden"
