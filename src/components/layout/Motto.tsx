@@ -1,27 +1,33 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Reveal } from "@/src/components/motion/Reveal";
 import { SITE_MOTTO } from "@/src/lib/constants";
-import { Bags, Coin, Customer, Glimmer, Shop } from "./MottoScene";
+
+/** The drawings are big and at the very bottom of the page, so they come only when someone gets near. */
+const MottoScene = dynamic(() => import("./MottoScene"), { ssr: false });
 
 /**
- * The shop's motto, "Honesty is the capital of business", acted out beside the
- * words. A customer walks up to a jewellery shop and pays; the seller hands over
- * the bags, finds a coin too many and gives it back; the words light up and she
- * walks away with her shopping. Then the next one comes: a bride, a city girl, a
- * village girl, a schoolgirl. It all pauses while it is off the screen.
+ * The shop's motto, "Honesty is the capital of business", beside a small story of
+ * what it promises: a delivery man who goes from door to door (MottoScene.tsx).
+ * The story pauses while it is off the screen.
  */
 export function Motto() {
   const stage = useRef<HTMLDivElement>(null);
-  const [visit, setVisit] = useState(0);
+  const [near, setNear] = useState(false);
 
   useEffect(() => {
     const el = stage.current;
     if (!el) return;
-    const observer = new IntersectionObserver(([entry]) => el.toggleAttribute("data-paused", !entry.isIntersecting));
-    observer.observe(el);
-    return () => observer.disconnect();
+    const seen = new IntersectionObserver(([entry]) => el.toggleAttribute("data-paused", !entry.isIntersecting));
+    const coming = new IntersectionObserver(([entry]) => entry.isIntersecting && setNear(true), { rootMargin: "800px" });
+    seen.observe(el);
+    coming.observe(el);
+    return () => {
+      seen.disconnect();
+      coming.disconnect();
+    };
   }, []);
 
   return (
@@ -34,21 +40,7 @@ export function Motto() {
             </Fragment>
           ))}
         </p>
-        {/* The bags are always there, so their clock decides when the next customer comes. */}
-        <div aria-hidden="true" className="motto-scene" onAnimationIteration={(event) => event.animationName === "motto-bags" && setVisit((n) => n + 1)}>
-          <Shop />
-          {/* Only the customer who is there is on the page. */}
-          <span key={visit} className="motto-buyer" data-next={visit > 0 || undefined}>
-            <span className="motto-body"><Customer visit={visit} /></span>
-          </span>
-          <span className="motto-fly" data-item="pay"><span><Coin /></span></span>
-          <span className="motto-fly" data-item="extra"><span><Coin /></span></span>
-          <span className="motto-fly" data-item="bags"><span><Bags visit={visit} /></span></span>
-          <span className="motto-fly" data-item="back"><span><Coin /></span></span>
-          <span className="motto-joy">
-            {[0, 1, 2].map((i) => <span key={i} style={{ "--i": i } as CSSProperties}><Glimmer /></span>)}
-          </span>
-        </div>
+        <div aria-hidden="true" className="motto-frame">{near && <MottoScene />}</div>
       </div>
     </Reveal>
   );
