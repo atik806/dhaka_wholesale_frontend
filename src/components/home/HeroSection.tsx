@@ -7,8 +7,11 @@ import Link from "next/link";
 import { buttonClasses } from "@/src/components/ui/Button";
 import { Words } from "@/src/components/motion/Reveal";
 import { Glint } from "@/src/components/motion/Glint";
+import { OfferClock, OfferHeadline, useLiveSale } from "@/src/components/home/HeroOffer";
 import { useFeaturedProducts } from "@/src/hooks/useApi";
 import { prefersReducedMotion } from "@/src/lib/motion";
+import type { FlashSale } from "@/src/lib/offers";
+import { swing, type Hanging } from "@/src/lib/swing";
 import { formatPrice, safeImage, IMAGE_BLUR_PLACEHOLDER } from "@/src/lib/utils";
 import type { Product } from "@/src/types/product";
 
@@ -26,44 +29,14 @@ const THREADS = [34, 74, 46, 92, 38, 68, 52, 84];
 const EAGER = 4; // the first two, all a phone shows, also get priority
 
 /** Shown only when the catalogue cannot be reached. */
-const FALLBACK = [{ id: "shop", href: "/shop", image: "/og-home.jpg", name: "Browse the collection", price: null }];
+const FALLBACK = [{ id: "shop", href: "/shop", image: "/og-home.jpg", name: "Browse the collection", price: null, was: null }];
 
 interface HeroSectionProps {
   /** Server-rendered featured products; SWR keeps their prices fresh. */
   fallbackData?: Product[];
-}
-
-interface Hanging {
-  el: HTMLElement;
-  /** The swing that is playing: angle and speed at every step of it. */
-  angles: number[];
-  speeds: number[];
-  play?: Animation;
-}
-
-const STEP = 1 / 60;
-
-/**
- * Works the whole swing out at once and hands it to the browser, which then
- * plays it smoothly even while the page is busy.
- */
-function swing(card: Hanging, force: number) {
-  const at = card.play?.playState === "running" ? Math.round(Number(card.play.currentTime) / 1000 / STEP) : Infinity;
-  let angle = card.angles[at] ?? 0;
-  let speed = Math.max(-90, Math.min(90, (card.speeds[at] ?? 0) + force));
-  card.angles = [angle];
-  card.speeds = [speed];
-  while ((Math.abs(angle) > 0.04 || Math.abs(speed) > 0.4) && card.angles.length < 400) {
-    speed += (-36 * angle - 1.7 * speed) * STEP;
-    angle = Math.max(-15, Math.min(15, angle + speed * STEP));
-    card.angles.push(angle);
-    card.speeds.push(speed);
-  }
-  card.play?.cancel();
-  card.play = card.el.animate(
-    { transform: card.angles.filter((_, i) => i % 3 === 0).map((a) => `rotate(${a.toFixed(2)}deg)`) },
-    { duration: card.angles.length * STEP * 1000 },
-  );
+  /** The sale as the server last knew it, and when that was, so a running offer is in the first paint. */
+  fallbackSale?: FlashSale | null;
+  renderedAt?: number;
 }
 
 /**
@@ -122,11 +95,12 @@ function useSwing(count: number) {
   return { scrollerRef, brush, slide };
 }
 
-export function HeroSection({ fallbackData }: HeroSectionProps = {}) {
+export function HeroSection({ fallbackData, fallbackSale, renderedAt = 0 }: HeroSectionProps = {}) {
+  const sale = useLiveSale(fallbackSale, renderedAt);
   const { data } = useFeaturedProducts(fallbackData);
   const products = data ?? fallbackData ?? [];
   const cards = products.length
-    ? products.map((p) => ({ id: p.id, href: `/product/${p.slug}`, image: safeImage(p.images), name: p.name, price: p.price as number | null }))
+    ? products.map((p) => ({ id: p.id, href: `/product/${p.slug}`, image: safeImage(p.images), name: p.name, price: p.price as number | null, was: p.originalPrice && p.originalPrice > p.price ? p.originalPrice : null }))
     : FALLBACK;
   const lowest = products.length ? Math.min(...products.map((p) => p.price)) : null;
   const { scrollerRef, brush, slide } = useSwing(cards.length);
@@ -143,15 +117,23 @@ export function HeroSection({ fallbackData }: HeroSectionProps = {}) {
       <div className="velvet relative overflow-hidden" onPointerMove={moveLight}>
         <div className="container grid gap-y-2 lg:min-h-[35rem] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-12 xl:min-h-[38rem]">
           <div className="relative z-10 flex flex-col justify-center pb-6 pt-10 sm:pt-14 lg:py-16">
-            <h1 className="max-w-[14ch] text-[2.35rem] font-semibold leading-[1.05] text-brand-fg sm:text-5xl lg:text-[3.35rem] xl:text-[3.9rem]">
-              <Words now>Hair clips, brooches and earrings at wholesale prices</Words>
-            </h1>
+            {/* While a sale runs, its name and time left stand in for the usual headline. */}
+            {sale ? (
+              <>
+                <OfferHeadline title={sale.title} />
+                <OfferClock sale={sale} renderedAt={renderedAt} />
+              </>
+            ) : (
+              <h1 className="max-w-[14ch] text-[2.35rem] font-semibold leading-[1.05] text-brand-fg sm:text-5xl lg:text-[3.35rem] xl:text-[3.9rem]">
+                <Words now>Fashion Accessories at wholesale prices</Words>
+              </h1>
+            )}
             <p className="enter mt-5 max-w-[42ch] text-base leading-relaxed text-brand-fg/80 sm:text-[17px]" style={{ "--d": "380ms" } as React.CSSProperties}>
-              Sourced direct from suppliers{lowest ? <>, from <span className="tabular font-semibold text-accent">{formatPrice(lowest)}</span> a piece</> : null}. Order online and pay cash when the parcel reaches your door.
+              {sale ? "Prices are already reduced" : "Sourced direct from suppliers"}{lowest ? <>, from <span className="tabular font-semibold text-accent">{formatPrice(lowest)}</span> a piece</> : null}. Order online and pay cash when the parcel reaches your door.
             </p>
             <div className="enter mt-7 flex flex-wrap items-center gap-x-6 gap-y-4" style={{ "--d": "480ms" } as React.CSSProperties}>
-              <Link href="/shop" className={buttonClasses({ size: "lg", className: "sheen group" })}>
-                Shop all products
+              <Link href={sale ? "/offers" : "/shop"} className={buttonClasses({ size: "lg", className: "sheen group" })}>
+                {sale ? "Shop the offer" : "Shop all products"}
                 <ArrowRight className="h-4 w-4 transition-transform duration-300 ease-soft group-hover:translate-x-1" />
               </Link>
               <Link href="/shop?sort=newest" className="link-draw pb-1 text-[15px] font-semibold text-brand-fg">
@@ -199,7 +181,10 @@ export function HeroSection({ fallbackData }: HeroSectionProps = {}) {
                       </span>
                       <span className="mt-2.5 block line-clamp-2 min-h-[2.1rem] text-[13px] font-medium leading-snug">{card.name}</span>
                       <span className="mt-1 flex items-center justify-between pb-0.5">
-                        <span className="tabular text-base font-bold">{card.price === null ? "Shop" : formatPrice(card.price)}</span>
+                        <span className="tabular flex items-baseline gap-1.5 text-base font-bold">
+                          {card.price === null ? "Shop" : formatPrice(card.price)}
+                          {card.was && <s className="text-[13px] font-medium text-[#5b6873]"><span className="sr-only">Normally </span>{formatPrice(card.was)}</s>}
+                        </span>
                         <ArrowRight aria-hidden="true" className="h-4 w-4 -translate-x-1.5 opacity-0 transition duration-300 ease-soft group-hover:translate-x-0 group-hover:opacity-100" />
                       </span>
                     </Link>

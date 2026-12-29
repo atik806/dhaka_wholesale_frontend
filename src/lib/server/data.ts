@@ -57,6 +57,8 @@ export interface HomeData {
   peeks: CategoryPeeks;
   promo: PromoBannerData | null;
   sale: FlashSale | null;
+  /** When this was put together. */
+  at: number;
   reviews: RecentReview[];
 }
 
@@ -78,6 +80,7 @@ export async function getHomeData(): Promise<HomeData> {
     peeks: categoryPeeks((store?.data ?? []).map(mapProduct), (categories?.data ?? []).map(mapCategory)),
     promo: promo?.data ?? null,
     sale: sale?.data ?? null,
+    at: Date.now(),
     reviews: onlyStoreReviews(reviews?.data ?? [], (store?.data ?? []).map(mapProduct)).slice(0, 6),
   };
 }
